@@ -1,0 +1,44 @@
+.portfolio-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px 14px; margin-bottom: 15px; }
+.portfolio-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+.portfolio-filters button { display: inline-flex; align-items: center; gap: 6px; min-height: 35px; padding-inline: 10px; border: 1px solid transparent; border-radius: 9px; color: var(--muted); font-size: .82rem; font-weight: 700; white-space: nowrap; }
+.portfolio-filters button:hover { background: var(--surface-soft); }
+.portfolio-filters button[aria-pressed="true"] { border-color: var(--action-border); color: var(--action-ink); background: var(--action-soft); }
+.portfolio-filters button span { display: grid; place-items: center; min-width: 19px; min-height: 18px; padding-inline: 3px; border-radius: 6px; color: var(--muted); background: var(--surface-soft); font-size: .72rem; font-variant-numeric: tabular-nums; }
+.portfolio-filters button[aria-pressed="true"] span { color: #fff; background: var(--action); }
+.portfolio-controls .search-input { flex: 0 1 235px; min-height: 39px; border-color: var(--border); }
+
+.portfolio-list { display: grid; gap: 13px; }
+.portfolio-skeleton { min-height: 145px; border-radius: 16px; }
+.event-card { display: grid; grid-template-columns: clamp(155px, 17vw, 242px) minmax(0, 1fr) auto; align-items: stretch; gap: clamp(12px, 1.8vw, 24px); padding: 10px; border: 1px solid var(--border); border-radius: 16px; background: #fff; box-shadow: 0 6px 19px #141d3109; }
+.event-card:focus-within, .event-card:hover { border-color: var(--action-border); box-shadow: 0 8px 24px #141d3111; }
+.event-cover { position: relative; align-self: stretch; overflow: hidden; min-height: 122px; margin: 0; border-radius: 10px; background: linear-gradient(140deg, var(--midnight), var(--midnight-2)); }
+.event-cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.event-cover figcaption { position: absolute; inset-inline-start: 8px; bottom: 8px; padding: 3px 7px; border-radius: 5px; color: #fff; background: #141d31e8; font-size: .66rem; }
+.event-card-content { display: flex; min-width: 0; flex-direction: column; align-self: center; gap: 8px; padding-block: 5px; }
+.event-card h2 { color: var(--midnight); font: 800 clamp(1.02rem, 1.7vw, 1.42rem)/1.2 "Manrope", system-ui, sans-serif; letter-spacing: -.031em; overflow-wrap: anywhere; text-align: start; }
+.event-meta, .event-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 13px; margin: 0; padding: 0; list-style: none; }
+.event-meta li, .event-facts li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.event-meta li { color: var(--muted); font-size: .83rem; overflow-wrap: anywhere; }
+.event-meta svg, .event-facts svg { flex: none; color: var(--action-ink); }
+.event-facts { gap: 6px; margin-top: 2px; }
+.event-facts li { padding: 4px 8px; border-radius: 7px; color: var(--action-ink); background: var(--action-soft); font-size: .76rem; font-weight: 730; }
+.event-card-actions { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 4px 4px 4px 0; }
+.event-card-actions > span { gap: 6px; }
+.event-card-actions > span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.event-card-links { display: flex; align-items: center; gap: 7px; }
+.event-open { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 37px; padding-inline: 11px; border: 1px solid var(--action-border); border-radius: 8px; color: var(--action-ink); background: var(--action-soft); font-size: .83rem; font-weight: 760; white-space: nowrap; }
+.event-open:hover { border-color: var(--action-border); background: var(--action-soft); }
+.event-card-links .icon-link { flex: none; width: 37px; height: 37px; }
+
+@media (max-width: 700px) {
+  .portfolio-controls .search-input { flex: 1 1 min(250px, 100%); }
+  .event-card { grid-template-columns: clamp(120px, 27vw, 190px) minmax(0,1fr); }
+  .event-card-actions { grid-column: 1/-1; flex-direction: row; align-items: center; padding: 8px 0 0; border-top: 1px solid var(--border); }
+}
+
+@media (max-width: 515px) {
+  .portfolio-filters button { padding-inline: 6px; }
+  .event-card { grid-template-columns: minmax(0,1fr); }
+  .event-cover { min-height: clamp(130px, 41vw, 195px); }
+  .event-card-content { padding-inline: 2px; }
+}

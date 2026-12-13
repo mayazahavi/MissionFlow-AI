@@ -1,0 +1,37 @@
+# Environment and secrets
+.env
+*.env.local
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+backend/data/
+
+# Node
+node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Generated working files
+tmp/
+output/
+
+
+# Packaging and alternate local environments
+*.egg-info/
+.venv-*/
+.env.*
+!.env.example
