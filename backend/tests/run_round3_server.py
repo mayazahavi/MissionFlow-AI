@@ -13,6 +13,7 @@ from alembic.config import Config
 
 from app.ai.providers import AIProviderError, MockAIProvider
 from app.config import get_settings
+from tests.round4_provider import scenario_output
 
 
 class Round3Provider(MockAIProvider):
@@ -20,6 +21,7 @@ class Round3Provider(MockAIProvider):
     model = "round3-test-fixtures"
     simulated = False
     failed_answers = set()
+    scenario_timeouts = set()
 
     async def run(self, role, instruction, data, schema):
         context = data.get("context", {})
@@ -28,7 +30,35 @@ class Round3Provider(MockAIProvider):
         text = data.get("text", "")
         answers = data.get("manager_clarification") or ""
         payload = {}
-        if role == "event_setup" and "Staff Availability Test" in text:
+        if role == "scenario":
+            marker = "Controlled provider timeout. "
+            if text.startswith(marker) and activities:
+                event_key = next(iter(activities.values()))
+                if event_key in self.scenario_timeouts:
+                    data = {**data, "text": text.removeprefix(marker)}
+                else:
+                    self.scenario_timeouts.add(event_key)
+            answers = data.get("clarification_answers", [])
+            if answers and answers[-1].startswith(marker) and activities:
+                event_key = next(iter(activities.values()))
+                if event_key in self.scenario_timeouts:
+                    data = {**data, "clarification_answers": [*answers[:-1], answers[-1].removeprefix(marker)]}
+                else:
+                    self.scenario_timeouts.add(event_key)
+            return schema.model_validate(scenario_output(data))
+        if role == "event_setup" and "Round 4 End-to-End Lab" in text:
+            payload = {"name": "Round 4 End-to-End Lab", "venue": "Tel Aviv, Israel", "timezone": "Asia/Jerusalem",
+                       "expected_attendance": 100, "local_starts_at": "2027-04-15T09:00", "local_ends_at": "2027-04-15T17:00",
+                       "resource_placeholders": [
+                           {"draft_id": "a", "name": "Room A", "kind": "ROOM", "capacity": 100},
+                           {"draft_id": "b", "name": "Room B", "kind": "ROOM", "capacity": 100},
+                           {"draft_id": "proj", "name": "Portable Projector", "kind": "EQUIPMENT", "quantity": 2, "capabilities": ["Portable Projector"]},
+                       ], "activities": [
+                           {"draft_id": f"demo-{suffix}", "title": f"Product Demonstration {suffix}", "duration_minutes": 60,
+                            "attendance": 50, "resource_requirements": [{"kind": "EQUIPMENT", "capability": "Portable Projector", "units": 1}]}
+                           for suffix in ("A", "B")
+                       ]}
+        elif role == "event_setup" and "Staff Availability Test" in text:
             payload = {
                 "name": "Staff Availability Test", "venue": "Tel Aviv, Israel", "timezone": "Asia/Jerusalem",
                 "local_starts_at": "2027-04-13T09:00", "local_ends_at": "2027-04-13T17:00",
@@ -53,6 +83,11 @@ class Round3Provider(MockAIProvider):
             }
         elif role == "event_setup" and "Asia/Jerusalem" in text:
             payload = {"timezone": "Asia/Jerusalem"}
+        elif role == "planning" and "mandatory for this preview" in text and "Product Demonstration A" in text:
+            rooms = {row["name"]: row["id"] for row in context["rooms"]}
+            payload = {"constraints": [{"activity_id": activities[f"Product Demonstration {suffix}"], "room_id": rooms[f"Room {suffix}"],
+                                        "fixed_start": "2027-04-15T11:00:00+03:00", "fixed_end": "2027-04-15T12:00:00+03:00"}
+                                       for suffix in ("A", "B")]}
         elif role == "planning" and re.search(r"\bfrom \d\d:\d\d to \d\d:\d\d in ", text):
             rooms = {row["name"]: row["id"] for row in context["rooms"]}
             event_start = context["event"]["starts_at"]
@@ -79,15 +114,17 @@ class Round3Provider(MockAIProvider):
             if "Projector" in text:
                 window = re.search(r"from (\d\d:\d\d) to (\d\d:\d\d)", text)
                 start, end = window.groups() if window else ("10:30", "13:00")
-                units = [int(number) for number in re.findall(r"unit #(\d+)", text)]
+                units = [int(number) for number in re.findall(r"Portable Projector (?:unit )?#(\d+)", text)]
                 payload = {"type": "EQUIPMENT_UNAVAILABLE", "unavailability": {
                     "resource_id": resources["Portable Projector"], "starts_at": start, "ends_at": end,
                     "unavailable_quantity": len(units) if units else 1 if "Exactly one" in text else 2 if "Both" in text else None,
                     "unit_numbers": units,
                 }, "preserve_activity_ids": list(activities.values()) if "remain fixed" in text else []}
             elif "Innovation Room will be unavailable" in text:
+                window = re.search(r"from (\d\d:\d\d) to (\d\d:\d\d)", text)
+                start, end = window.groups() if window else ("10:30", "12:30")
                 payload = {"type": "ROOM_UNAVAILABLE", "unavailability": {
-                    "resource_id": resources["Innovation Room"], "starts_at": "10:30", "ends_at": "12:30",
+                    "resource_id": resources["Innovation Room"], "starts_at": start, "ends_at": end,
                 }}
             elif "Sarah Levi" in text:
                 payload = {"type": "STAFF_UNAVAILABLE", "unavailability": {
@@ -122,9 +159,27 @@ def main():
         raise RuntimeError("Browser QA requires a fresh isolated Playwright database.")
     command.upgrade(Config("alembic.ini"), "head")
     if settings.ai_provider == "mock":
-        from app.api import planning
+        from app.api import planning, simulations
 
         planning.build_provider = lambda _: Round3Provider()
+        solve = simulations.solve_schedule
+
+        def solve_for_browser(event, *args, **kwargs):
+            if event.name == "Round 4 Zero Search Budget":
+                kwargs["time_limit"] = 0
+            return solve(event, *args, **kwargs)
+
+        simulations.solve_schedule = solve_for_browser
+        narrate = simulations._narrate
+        failed_narrations = set()
+
+        async def narrate_for_browser(request, event, evidence):
+            if event.name == "Round 4 Narration Recovery" and event.id not in failed_narrations:
+                failed_narrations.add(event.id)
+                raise AIProviderError("AI_TIMEOUT", "The explanation timed out.", retryable=True)
+            return await narrate(request, event, evidence)
+
+        simulations._narrate = narrate_for_browser
     uvicorn.run("app.main:app", host="127.0.0.1", port=int(sys.argv[1]))
 
 

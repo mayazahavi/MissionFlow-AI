@@ -822,6 +822,8 @@ def impact_for_diff(
     diff: list[dict[str, Any]],
     event: Event | None = None,
     weights: tuple[int, int, int, int] = (40, 30, 20, 10),
+    *,
+    simulation_score: bool = False,
 ) -> dict[str, Any]:
     total_delay = 0
     total_advance = 0
@@ -869,7 +871,7 @@ def impact_for_diff(
                 staff_reassignments += max(removed, added)
             else:
                 equipment_reassignments += max(removed, added)
-    changed = len(diff)
+    changed = len({item["activity_id"] for item in diff})
     if event is not None:
         activity_scale, seconds_scale, assignment_scale = disruption_scales(event)
         minutes_scale = seconds_scale / 60
@@ -878,19 +880,19 @@ def impact_for_diff(
         minutes_scale = max(1, total_delay)
     score = (
         weights[0] * changed / activity_scale
-        + weights[1] * weighted_deviation / minutes_scale
+        + weights[1] * (total_delay if simulation_score else weighted_deviation) / minutes_scale
         + weights[2] * room_moves / activity_scale
-        + weights[3] * (staff_reassignments + equipment_reassignments) / assignment_scale
+        + weights[3] * (staff_reassignments + (0 if simulation_score else equipment_reassignments)) / assignment_scale
     )
     return {
         "changed_activities": changed,
         "total_delay_minutes": round(total_delay, 2),
         "total_advance_minutes": round(total_advance, 2),
-        "absolute_shift_minutes": round(total_delay + total_advance, 2),
+        "absolute_shift_minutes": total_delay + total_advance if simulation_score else round(total_delay + total_advance, 2),
         "room_moves": room_moves,
         "room_assignments": room_assignments,
         "activities_scheduled": timed_assignments,
         "staff_reassignments": staff_reassignments,
         "equipment_reassignments": equipment_reassignments,
-        "disruption_score": round(score, 2),
+        "disruption_score": score if simulation_score else round(score, 2),
     }

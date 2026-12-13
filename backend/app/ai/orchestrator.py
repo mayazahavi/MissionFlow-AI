@@ -563,11 +563,11 @@ class AIOrchestrator:
             "proposals": [ProposalRead.model_validate(item) for item in proposals],
         }
 
-    async def interpret_scenario(self, event: Event, text: str) -> ScenarioHypothesis:
+    async def interpret_scenario(self, event: Event, text: str, answers: list[str] | None = None) -> ScenarioHypothesis:
         context = event_context(event)
-        extracted = await self.scenario_agent.run(text, context)
+        extracted = await self.scenario_agent.run(text, context, answers)
         return (
-            ground_scenario(event, extracted, context)
+            ground_scenario(event, extracted, context, "\n".join([text, *(answers or [])]))
             if isinstance(extracted, ScenarioExtraction)
             else extracted
         )

@@ -1,5 +1,7 @@
 # PRD v4 requirements traceability
 
+The [QA Round 4 verification report](qa-round-4.md) maps the Simulation workflow and supporting requirements to browser, API, solver and real Gemini evidence.
+
 | Requirement | Implementation and evidence |
 | --- | --- |
 | FR-01 Event lifecycle | Owned event drafts, metadata, UTC dates and lifecycle actions. API regression and browser journey. |

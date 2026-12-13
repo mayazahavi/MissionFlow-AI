@@ -120,8 +120,11 @@ export const api = {
     send<Incident>(`/incidents/${id}/confirm`, { base_version, facts }),
   generate: (id: string) => send<PlanResult & { incident: Incident }>(`/incidents/${id}/generate`),
   cancelIncident: (id: string) => send<Incident>(`/incidents/${id}/cancel`),
-  interpretScenario: (id: string, text: string) =>
-    send<{ base_version: number; hypothesis: Hypothesis }>(`/events/${id}/simulate/interpret`, { text }),
+  interpretScenario: (id: string, text: string, answers: string[], base_version: number,
+    previous_hypothesis?: Hypothesis, signal?: AbortSignal) =>
+    request<{ base_version: number; hypothesis: Hypothesis }>(`/events/${id}/simulate/interpret`, {
+      method: "POST", body: JSON.stringify({ text, answers, base_version, previous_hypothesis }), signal,
+    }),
 
   login: (email: string, password: string) =>
     request<{ access_token: string; token_type: "bearer"; user: User }>("/auth/login", {
@@ -190,10 +193,15 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ base_version: baseVersion }),
     }),
-  simulate: (eventId: string, payload: Record<string, unknown>) =>
+  simulate: (eventId: string, payload: Record<string, unknown>, signal?: AbortSignal) =>
     request<SimulationResult>(`/events/${eventId}/simulate`, {
       method: "POST",
       body: JSON.stringify(payload),
+      signal,
+    }),
+  narrateScenario: (eventId: string, token: string, signal?: AbortSignal) =>
+    request<NonNullable<SimulationResult["explanation"]>>(`/events/${eventId}/simulate/narrate`, {
+      method: "POST", body: JSON.stringify({ token }), signal,
     }),
   history: (eventId: string) => request<AuditEvent[]>(`/events/${eventId}/history`),
 };

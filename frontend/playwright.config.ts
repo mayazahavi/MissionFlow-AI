@@ -10,16 +10,18 @@ const venvPython = process.platform === "win32" ? ".venv/Scripts/python.exe" : "
 const python = process.env.MISSIONFLOW_BACKEND_PYTHON ?? (existsSync(path.resolve("../backend", venvPython)) ? venvPython : "python");
 const liveAI = process.env.MISSIONFLOW_E2E_LIVE_AI === "1";
 const round3 = process.env.MISSIONFLOW_E2E_ROUND3 === "1";
-const backendPort = round3 ? (liveAI ? 18002 : 18001) : 18000;
-const frontendPort = round3 ? (liveAI ? 15175 : 15174) : 15173;
+const round4 = process.env.MISSIONFLOW_E2E_ROUND4 === "1";
+const backendPort = round4 ? (liveAI ? 18004 : 18003) : round3 ? (liveAI ? 18002 : 18001) : 18000;
+const frontendPort = backendPort - 2827;
 
 const databaseUrl = `sqlite:///${databasePath.replaceAll("\\", "/")}`;
 const reportSuffix = process.env.MISSIONFLOW_E2E_REPORT_SUFFIX ?? (liveAI ? "live" : "controlled");
+const suiteReport = round4 ? `round4-${reportSuffix}` : round3 ? `round3-${reportSuffix}` : undefined;
 const reporter: ReporterDescription[] = [
   ["list"],
-  ["html", { open: "never", outputFolder: round3 ? `playwright-report/round3-${reportSuffix}` : "playwright-report" }],
+  ["html", { open: "never", outputFolder: suiteReport ? `playwright-report/${suiteReport}` : "playwright-report" }],
 ];
-if (round3) reporter.push(["json", { outputFile: `test-results/round3-${reportSuffix}.json` }]);
+if (suiteReport) reporter.push(["json", { outputFile: `test-results/${suiteReport}.json` }]);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -39,7 +41,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: round3 ? `"${python}" -m tests.run_round3_server ${backendPort}` : `"${python}" -m uvicorn app.main:app --host 127.0.0.1 --port ${backendPort}`,
+      command: round3 || round4 ? `"${python}" -m tests.run_round3_server ${backendPort}` : `"${python}" -m uvicorn app.main:app --host 127.0.0.1 --port ${backendPort}`,
       cwd: "../backend",
       url: `http://127.0.0.1:${backendPort}/health`,
       reuseExistingServer: false,
@@ -50,7 +52,7 @@ export default defineConfig({
         ENVIRONMENT: "test",
         ENABLE_DEMO_SEED: "false",
         AI_PROVIDER: liveAI ? "gemini" : "mock",
-        ...(liveAI ? { GEMINI_MODEL: "gemini-3.5-flash-lite", AI_REQUESTS_PER_MINUTE: "8", AI_REQUESTS_PER_DAY: "30" } : {}),
+        ...(liveAI ? { GEMINI_MODEL: "gemini-3.5-flash-lite", AI_REQUESTS_PER_MINUTE: "8", AI_REQUESTS_PER_DAY: round4 ? "12" : "30" } : {}),
         CORS_ORIGINS: `http://127.0.0.1:${frontendPort}`,
       },
     },

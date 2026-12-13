@@ -227,6 +227,17 @@ export interface AuditEvent {
   created_at: string;
 }
 
+export interface SimulationImpact {
+  changed_activities: number;
+  total_delay_minutes: number;
+  total_advance_minutes: number;
+  absolute_shift_minutes: number;
+  room_moves: number;
+  staff_reassignments: number;
+  equipment_reassignments: number;
+  disruption_score: number;
+}
+
 export interface SimulationResult {
   event_id: string;
   base_version: number;
@@ -237,11 +248,16 @@ export interface SimulationResult {
   hypothetical_diff: ChangeDiff[];
   alternatives?: ChangeDiff[][];
   alternative_titles?: string[];
+  alternative_impacts?: SimulationImpact[];
+  alternative_tradeoffs?: string[][];
+  hypothetical_impact?: SimulationImpact;
+  effective_capacity?: Record<string, [string, string, number][]>;
   outage_windows?: { resource_id: string; starts_at: string; ends_at: string; hypothetical: boolean }[];
   search_status?: string;
   search_reason?: string | null;
   explanation?: { summary: string; tradeoffs: string[] };
   narration_error?: string | null;
+  narration_retry_token?: string | null;
 }
 
 export interface ApiErrorShape {

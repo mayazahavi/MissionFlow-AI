@@ -16,6 +16,7 @@ from app.ai.contracts import (
 )
 from app.models import Event
 from app.services.constraints import as_utc
+from app.schemas import ActivitySchedulingRule, SavedPrecedence
 
 _DAY = timedelta(days=1)
 _REPORTED_TIME = re.compile(
@@ -61,7 +62,7 @@ def _dates_for_window(
 
 
 def resolve_outage_window(
-    event: Event, starts_at: str | None, ends_at: str | None
+    event: Event, starts_at: str | None, ends_at: str | None, *, infer_overnight: bool = True
 ) -> tuple[tuple[datetime, datetime] | None, str | None]:
     """Return one grounded UTC window or a clarification question."""
     if not starts_at or not ends_at:
@@ -75,6 +76,8 @@ def resolve_outage_window(
     zone = ZoneInfo(event.timezone)
     event_start, event_end = as_utc(event.starts_at), as_utc(event.ends_at)
     overnight = end_clock.replace(tzinfo=None) < start_clock.replace(tzinfo=None)
+    if overnight and not infer_overnight and (not start_day or not end_day):
+        return None, "The outage end appears to be before its start. Specify both dates if it crosses midnight."
     matches = set()
     ordered = False
     try:
@@ -121,6 +124,75 @@ def _resolve_id(reference: str | None, entries: list[dict]) -> str | None:
         )
     }
     return next(iter(matches)) if len(matches) == 1 else None
+
+
+def _explicit_activity_gaps(clauses: list[str], activities: list[dict], questions: list[str]) -> list[SavedPrecedence]:
+    gaps = {}
+    for clause in clauses:
+        if re.search(r"\b(?:if possible|preferably|ideally)\b|ככל האפשר|אם אפשר|עדיף", clause):
+            continue
+        amount = re.search(
+            r"\b(?:minimum (?:gap|interval) of|at least)\s+(\d+)\s+minutes?\b"
+            r"|\b(\d+)[ -]minute\s+minimum (?:gap|interval)\b"
+            r"|(?:לפחות|מרווח מינימלי של)\s+(\d+)\s+דקות",
+            clause,
+        )
+        bounds = re.search(
+            r"\bbetween\s+(?:the\s+)?(?:end|finish) of\s+(.+?)\s+and\s+(?:the\s+)?start of\s+(.+)$"
+            r"|בין\s+(?:ה)?סיום\s+(.+?)\s+(?:ל(?:ה)?תחילת|ו(?:ה)?תחילת)\s+(.+)$",
+            clause,
+        )
+        if not amount or not bounds:
+            continue
+        before, after = (value.strip(" \"'“”") for value in bounds.groups() if value is not None)
+        predecessor = _resolve_id(before, activities)
+        successor = _resolve_id(after, activities)
+        value = next(value for value in amount.groups() if value is not None)
+        if not predecessor or not successor or predecessor == successor:
+            questions.append("Which two existing activities does the required gap apply to, and which finishes first?")
+        elif len(value) > 4 or int(value) > 1440:
+            questions.append("What is the required gap in minutes? Enter a value between 0 and 1,440.")
+        else:
+            edge = (predecessor, successor)
+            gaps[edge] = max(int(value), gaps.get(edge, 0))
+    return [SavedPrecedence(predecessor_id=first, successor_id=last, minimum_gap_minutes=gap)
+            for (first, last), gap in gaps.items()]
+
+
+def _explicit_preservation(event: Event, clauses: list[str], context: dict, questions: list[str]) -> list[ActivitySchedulingRule]:
+    current = {row.id: row for row in event.activities}
+    protected = set()
+    zone = ZoneInfo(event.timezone)
+    for clause in clauses:
+        named_slot = re.fullmatch(
+            r"(?:keep\s+(.+?)|(.+?)\s+must (?:stay|remain))\s+in\s+(.+?)\s+from\s+(\d\d:\d\d)\s+to\s+(\d\d:\d\d)",
+            clause,
+        )
+        existing = re.fullmatch(
+            r"all (?:times and rooms|rooms and times) are flexible except\s+(.+)"
+            r"|(.+?)\s+must (?:stay|remain) at (?:its )?(?:current|existing|original) (?:time and room|room and time)",
+            clause,
+        )
+        if not named_slot and not existing:
+            continue
+        if named_slot:
+            imperative, subject, room, start, end = named_slot.groups()
+            name = imperative or subject
+        else:
+            name = next(value for value in existing.groups() if value is not None)
+        activity_id = _resolve_id(name.strip(" \"'“”"), context["activities"])
+        activity = current.get(activity_id)
+        if activity is None or not activity.starts_at or not activity.ends_at or not activity.room_id:
+            questions.append("Which scheduled activity should stay at its current time and room?")
+            continue
+        if named_slot:
+            room_id = _resolve_id(room.strip(" \"'“”"), [row for row in context["resources"] if row["kind"] == "ROOM"])
+            clocks = tuple(as_utc(value).astimezone(zone).strftime("%H:%M") for value in (activity.starts_at, activity.ends_at))
+            if room_id != activity.room_id or clocks != (start, end):
+                questions.append(f"Should {activity.title} keep its current room and time, or move to the newly specified slot?")
+                continue
+        protected.add(activity.id)
+    return [ActivitySchedulingRule(activity_id=key, preserve=True) for key in sorted(protected)]
 
 
 def _equipment_facts(reported: ReportedUnavailability, kind: str, questions: list[str]):
@@ -228,13 +300,28 @@ def canonical_incident_locks(event: Event, facts: IncidentFacts) -> IncidentFact
 
 
 def ground_scenario(
-    event: Event, extraction: ScenarioExtraction, context: dict
+    event: Event, extraction: ScenarioExtraction, context: dict, source: str
 ) -> ScenarioHypothesis:
     windows = []
-    questions = list(extraction.clarification_questions)
+    def is_baseline_policy(item: str) -> bool:
+        phrase = _key(item).strip(". ")
+        if re.fullmatch(r"(?:minimi[sz]e (?:disruption|changes)|do not cancel (?:any )?activities)", phrase):
+            return True
+        if not re.match(r"^(?:preserve|keep|retain)\b", phrase):
+            return False
+        permitted = {"preserve", "keep", "retain", "all", "any", "the", "original", "existing", "and", "their",
+                     "activity", "activities", "session", "sessions", "durations", "duration", "requirements",
+                     "equipment", "staff", "dependencies", "constraints", "intact", "unchanged"}
+        return set(re.findall(r"[a-z]+", phrase)) <= permitted
+
+    questions = [*extraction.clarification_questions, *[
+        f"This edit is outside the simulation's supported inputs: {item}"
+        for item in extraction.unsupported_requirements
+        if not is_baseline_policy(item)
+    ]]
     for outage in extraction.unavailability:
         resource_id = _resolve_id(outage.resource_id, context["resources"])
-        window, question = resolve_outage_window(event, outage.starts_at, outage.ends_at)
+        window, question = resolve_outage_window(event, outage.starts_at, outage.ends_at, infer_overnight=False)
         if not resource_id:
             questions.append("Which existing resource is unavailable in this scenario?")
         if question:
@@ -242,6 +329,11 @@ def ground_scenario(
         if resource_id and window:
             row = next(row for row in context["resources"] if row["id"] == resource_id)
             quantity, numbers = _equipment_facts(outage, row["kind"], questions)
+            if row["kind"] == "EQUIPMENT" and (
+                (quantity or 0) > row["quantity"] or any(number > row["quantity"] for number in numbers)
+            ):
+                questions.append(f"Confirm the unavailable units of {row['name']}. The number must be within its inventory.")
+                continue
             if row["kind"] == "EQUIPMENT" and row.get("quantity", 1) > 1 and quantity is None:
                 questions.append(f"How many units of {row['name']} are unavailable?")
                 continue
@@ -249,9 +341,78 @@ def ground_scenario(
                 Unavailability(resource_id=resource_id, starts_at=window[0], ends_at=window[1],
                                unavailable_quantity=quantity, unit_numbers=numbers)
             )
+    from app.services.planning_rules import map_rules, merge_rules, rule_ids, rule_room_ids
+
+    rules = extraction.planning_rules
+    ids = {ref: _resolve_id(ref, context["activities"]) for ref in rule_ids(rules)}
+    rooms = {ref: _resolve_id(ref, [row for row in context["resources"] if row["kind"] == "ROOM"])
+             for ref in rule_room_ids(rules)}
+    if None in ids.values() or None in rooms.values():
+        questions.append("Which existing activities and rooms do the hypothetical rules refer to?")
+        rules = type(rules)()
+    else:
+        rules = map_rules(rules, ids, rooms)
+    activity_names = {row["id"]: row["title"] for row in context["activities"]}
+    clauses = [part.strip() for part in re.split(r"[.!?;\n]", _key(source.replace("\n", "; ")))]
+    explicit_gaps = _explicit_activity_gaps(clauses, context["activities"], questions)
+    explicit_pairs = {(item.predecessor_id, item.successor_id) for item in explicit_gaps}
+    rules = rules.model_copy(update={"dependencies": [
+        *(item for item in rules.dependencies if (item.predecessor_id, item.successor_id) not in explicit_pairs),
+        *explicit_gaps,
+    ]})
+    locking_clauses = [clause for clause in clauses if (
+        re.search(r"\b(?:keep|stay|remain|preserve|fixed|unchanged|except|must not move)\b|שמור|לשמור|להשאיר|למעט|מלבד|לקבע", clause)
+        and re.search(r"\b(?:times?|rooms?|slots?|schedule|placement|fixed|unchanged)\b|\d{1,2}:\d{2}|שעה|שעות|זמן|חדר|מיקום|שיבוץ|קבוע", clause)
+    )]
+    def confirms_placement(activity_id: str) -> bool:
+        name = _key(activity_names[activity_id])
+        for clause in locking_clauses:
+            exception = re.search(r"\bexcept\b|למעט|מלבד", clause)
+            if exception:
+                if name in clause[exception.end():]:
+                    return True
+            elif name in clause or re.search(r"\b(?:all|both|every)\b|כל הפעילויות|שתיהן", clause):
+                return True
+        return False
+
+    grounded_rules = [
+        row.model_copy(update={"preserve": False}) if row.preserve and not confirms_placement(row.activity_id)
+        else row for row in rules.constraints
+    ]
+    rules = rules.model_copy(update={"constraints": [row for row in grounded_rules
+                                                     if row.model_dump(exclude={"activity_id"}, exclude_defaults=True)]})
+    protected = _explicit_preservation(event, clauses, context, questions)
+    delays = []
+    for delay in extraction.speaker_delays:
+        activity_id = _resolve_id(delay.activity_id, context["activities"])
+        if not activity_id:
+            questions.append("Which activity is affected by the speaker delay?")
+        if delay.delay_minutes is None and not delay.earliest_start:
+            questions.append("How many minutes late will the speaker arrive, or what is the earliest start time?")
+        if not activity_id:
+            continue
+        activity = next(row for row in event.activities if row.id == activity_id)
+        earliest = []
+        if delay.delay_minutes is not None and activity.starts_at:
+            earliest.append(as_utc(activity.starts_at) + timedelta(minutes=delay.delay_minutes))
+        if delay.earliest_start:
+            zone = ZoneInfo(event.timezone)
+            try:
+                day, clock = _parse_reported_time(delay.earliest_start)
+                day = day or as_utc(activity.starts_at or event.starts_at).astimezone(zone).date()
+                arrivals = _utc_times(day, clock, zone)
+                if len(arrivals) != 1:
+                    raise ValueError("Arrival is ambiguous")
+                earliest.append(arrivals.pop())
+            except (ValueError, OverflowError):
+                questions.append(f"What is the exact arrival time and date for {activity.title}?")
+        if earliest:
+            delays.append(ActivitySchedulingRule(activity_id=activity_id, earliest_start=max(earliest)))
+        elif delay.delay_minutes is not None:
+            questions.append(f"What is the earliest start time and date for {activity.title}?")
     return ScenarioHypothesis(
-        changes=extraction.changes,
+        changes=[type(row).model_validate(row.model_dump(exclude_none=True)) for row in extraction.changes],
         unavailability=windows,
         clarification_questions=list(dict.fromkeys(questions))[:10],
-        planning_rules=extraction.planning_rules,
+        planning_rules=merge_rules(rules, type(rules)(constraints=[*delays, *protected])),
     )

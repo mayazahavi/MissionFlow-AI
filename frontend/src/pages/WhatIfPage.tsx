@@ -2,101 +2,167 @@ import { DateTimeField } from "../components/DateTimeField";
 import { ValidatedForm } from "../components/ValidatedForm";
 import { ComparisonTimeline } from "../components/ComparisonTimeline";
 import { Clock, FlaskConical, GitCompareArrows, Plus, Sparkles } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { AIToolHeader, DiagnosticList, DiffTable, Failure, ReviewDisclosure, ReviewExplanation, Stepper, WorkspaceBanner, WorkspaceSectionTitle } from "../components/WorkspaceUI";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { useWorkspace } from "../features/events/WorkspaceContext";
-import { api } from "../lib/api";
+import { ApiError, api } from "../lib/api";
 import { summarizePlanningRules } from "../lib/planningRules";
-import type { Hypothesis, SimulationResult, Unavailability } from "../lib/types";
-import { localInput, timezoneISO } from "../lib/utils";
+import type { Hypothesis, PlanningRules, SimulationImpact, SimulationResult, Unavailability } from "../lib/types";
+import { formatDate, formatTime, localInput, timezoneISO } from "../lib/utils";
+
+type Stage = "analysis" | "computation" | "explanation";
+const hasOffset = (value: string) => /(?:Z|[+-]\d{2}:\d{2})$/i.test(value);
+
+function Metrics({ impact }: { impact: SimulationImpact }) {
+  return <dl className="review-metrics" aria-label="Computed plan metrics">
+    {([["Activities changed", impact.changed_activities], ["Minutes delayed", impact.total_delay_minutes],
+      ["Minutes advanced", impact.total_advance_minutes], ["Total shift in minutes", impact.absolute_shift_minutes],
+      ["Room changes", impact.room_moves], ["Staff changes", impact.staff_reassignments],
+      ["Equipment changes", impact.equipment_reassignments], ["Disruption score", impact.disruption_score]] as const)
+      .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+  </dl>;
+}
 
 export function WhatIfPage() {
-  const { snapshot } = useWorkspace();
+  const { snapshot, refetch } = useWorkspace();
   const { event, resources, activities } = snapshot;
   const [text, setText] = useState("");
   const [hypothesis, setHypothesis] = useState<Hypothesis>();
   const [baseVersion, setBaseVersion] = useState(0);
   const [closures, setClosures] = useState<Unavailability[]>([]);
   const [changes, setChanges] = useState<Hypothesis["changes"]>([]);
+  const [rules, setRules] = useState<PlanningRules>();
   const [manual, setManual] = useState(false);
-  const [clarified, setClarified] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [answer, setAnswer] = useState("");
+  const [answers, setAnswers] = useState<string[]>([]);
+  const [analyzedText, setAnalyzedText] = useState("");
+  const [stage, setStage] = useState<Stage>();
+  const operation = useRef<AbortController | null>(null);
+  const description = useRef<HTMLTextAreaElement>(null);
+  const resultSection = useRef<HTMLElement>(null);
   const [error, setError] = useState<unknown>();
   const [result, setResult] = useState<SimulationResult>();
-  const requirements = summarizePlanningRules(hypothesis?.planning_rules, event.timezone,
+  const busy = stage !== undefined;
+  const stale = Boolean((hypothesis || manual) && baseVersion !== event.version);
+  const needsReanalysis = Boolean(hypothesis && text.trim() !== analyzedText);
+  const displayClock = (value: string) => hasOffset(value) ? localInput(value, event.timezone) : value;
+  const instant = (value: string) => hasOffset(value) ? value : timezoneISO(value, event.timezone);
+  const requirements = summarizePlanningRules(rules, event.timezone,
     id => activities.find(row => row.id === id)?.title ?? "Missing activity",
     id => resources.find(row => row.id === id)?.name ?? "Missing room");
   useEffect(() => { toast.dismiss(); }, []);
-  useEffect(() => { if (result) window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, [result]);
+  useEffect(() => () => operation.current?.abort(), []);
+  useEffect(() => { if (result) resultSection.current?.focus(); }, [result]);
 
-  async function interpret(form: FormEvent) {
-    form.preventDefault();
-    if (busy) return;
-    setError(null); setBusy(true); setResult(undefined); setClarified(false);
+  async function perform<T>(which: Stage, action: (signal: AbortSignal) => Promise<T>, accept: (value: T) => void) {
+    if (operation.current) return;
+    const active = new AbortController();
+    operation.current = active;
+    setError(undefined);
+    setStage(which);
     try {
-      const response = await api.interpretScenario(event.id, text);
+      const value = await action(active.signal);
+      if (!active.signal.aborted) accept(value);
+    } catch (caught) {
+      if (active.signal.aborted) return;
+      setError(caught);
+      if (caught instanceof ApiError && caught.code === "STALE_SCENARIO") void refetch();
+    } finally {
+      if (operation.current === active) {
+        operation.current = null;
+        setStage(undefined);
+      }
+    }
+  }
+
+  async function interpret(form: FormEvent, followUp = false) {
+    form.preventDefault();
+    if (operation.current) return;
+    const raw = text.trim();
+    if (raw.length < 3 || raw.length > 5000) {
+      setError(new Error("Enter a scenario description between 3 and 5,000 characters."));
+      return;
+    }
+    const answerText = answer.trim();
+    const next = followUp ? (answers.at(-1) === answerText ? answers : [...answers, answerText].slice(-5))
+      : raw === analyzedText ? answers : [];
+    if (followUp && !answer.trim()) return;
+    setResult(undefined);
+    await perform("analysis", signal => api.interpretScenario(event.id, raw, next, event.version,
+      followUp && !stale ? hypothesis : undefined, signal), response => {
       setHypothesis(response.hypothesis); setBaseVersion(response.base_version); setManual(false);
-      setClosures(response.hypothesis.unavailability.map(row => ({ ...row, starts_at: localInput(row.starts_at, event.timezone), ends_at: localInput(row.ends_at, event.timezone) })));
-      setChanges(response.hypothesis.changes.map(row => ({ ...row, starts_at: localInput(row.starts_at, event.timezone), ends_at: localInput(row.ends_at, event.timezone) })));
-    } catch (caught) { setError(caught); } finally { setBusy(false); }
+      setRules(response.hypothesis.planning_rules);
+      setAnswers(next); setAnswer(""); setAnalyzedText(raw);
+      setClosures(response.hypothesis.unavailability);
+      setChanges(response.hypothesis.changes);
+    });
   }
 
   async function run(form: FormEvent) {
     form.preventDefault();
-    if (busy) return;
-    setError(null); setBusy(true); setResult(undefined);
-    try {
+    if (operation.current || stale || needsReanalysis || hypothesis?.clarification_questions.length) return;
+    setResult(undefined);
+    await perform("computation", async signal => {
       const unavailability = closures.map(row => ({
-        ...row, starts_at: timezoneISO(row.starts_at, event.timezone), ends_at: timezoneISO(row.ends_at, event.timezone),
+        ...row, starts_at: instant(row.starts_at), ends_at: instant(row.ends_at),
       }));
       const typedChanges = changes.map(row => ({
-        ...row, starts_at: row.starts_at ? timezoneISO(row.starts_at, event.timezone) : undefined,
-        ends_at: row.ends_at ? timezoneISO(row.ends_at, event.timezone) : undefined,
+        ...row, starts_at: row.starts_at ? instant(row.starts_at) : undefined,
+        ends_at: row.ends_at ? instant(row.ends_at) : undefined,
       }));
-      const scenario = { base_version: manual ? event.version : baseVersion, hypothesis: {
-        changes: typedChanges, unavailability, clarification_questions: [], planning_rules: hypothesis?.planning_rules,
+      const scenario = { base_version: baseVersion, hypothesis: {
+        changes: typedChanges, unavailability, clarification_questions: [], planning_rules: rules,
       } };
-      setResult(await api.simulate(event.id, scenario));
-    } catch (caught) { setError(caught); } finally { setBusy(false); }
+      return api.simulate(event.id, scenario, signal);
+    }, setResult);
   }
 
   function reset() {
+    operation.current?.abort(); operation.current = null; setStage(undefined);
     setText(""); setHypothesis(undefined); setResult(undefined); setError(null); setManual(false); setClosures([]); setChanges([]);
+    setRules(undefined); setAnswers([]); setAnswer(""); setAnalyzedText("");
+    requestAnimationFrame(() => description.current?.focus());
   }
 
-  const scenarioInput = <ValidatedForm className="grid gap-3" onSubmit={interpret}>
+  const scenarioInput = <ValidatedForm className="grid gap-3" onSubmit={form => interpret(form)}>
       <AIToolHeader title="AI scenario simulator" />
-      <label><span className="field-label">What would you like to simulate?</span><textarea className="field-textarea" required minLength={3} maxLength={5000}
+      <label><span className="field-label">What would you like to simulate?</span><textarea ref={description} className="field-textarea" required minLength={3} maxLength={5000}
         dir="auto" rows={3} placeholder="If Main Hall becomes unavailable on the event day from 11:00 to 14:00…" value={text} onChange={e => setText(e.target.value)} /></label>
-      <div className="flex flex-wrap gap-2"><Button type="submit" className="ai-button" loading={busy && !hypothesis && !manual}><Sparkles size={17} />Review AI hypothesis</Button>
+      <div className="flex flex-wrap gap-2"><Button type="submit" className="ai-button" loading={stage === "analysis"} disabled={busy}><Sparkles size={17} />Review AI hypothesis</Button>
         <Button type="button" variant="secondary" disabled={busy} onClick={click => {
           click.preventDefault();
-          setManual(true); setHypothesis(undefined); setResult(undefined); setError(null); setChanges([]);
+          setManual(true); setBaseVersion(event.version); setHypothesis(undefined); setRules(undefined); setResult(undefined); setError(null); setChanges([]);
           setClosures([{ resource_id: "", starts_at: "", ends_at: "" }]);
         }}>Manual room closure</Button></div>
     </ValidatedForm>;
   return <>
-    <WorkspaceBanner icon={FlaskConical} title="Simulations"
+    <WorkspaceBanner icon={FlaskConical} title="Simulations" metadata={<span>{event.name} · Version {event.version} · Active schedule stays unchanged</span>}
       action={result ? <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setResult(undefined)}>Edit scenario</Button><Button onClick={reset}>New scenario</Button></div> :
-      (hypothesis || text || manual) && <Button variant="secondary" disabled={busy} onClick={reset}>Reset scenario</Button>} />
+      (hypothesis || text || manual || busy) && <Button variant="secondary" onClick={reset}>Reset scenario</Button>} />
+    <p className="sr-only" role="status">{stage === "analysis" ? "Analyzing scenario" : stage === "computation" ? "Running simulation" : stage === "explanation" ? "Retrying AI explanation" : ""}</p>
     <div className={result ? "workspace-steps" : "workspace-steps narrow-form"}><Stepper steps={["Describe", "Review hypothesis", "Results"]} current={result ? 2 : hypothesis || manual ? 1 : 0} /></div>
     {!result && (hypothesis || manual ? <div className="narrow-form">
       <ReviewDisclosure title="Edit scenario description">{scenarioInput}</ReviewDisclosure>
     </div> : <section className="surface-card section-pad ai-tool-panel narrow-form">{scenarioInput}</section>)}
     <Failure error={error} />
+    {!result && Boolean(hypothesis?.clarification_questions.length) && <ValidatedForm className="surface-card section-pad grid gap-3 narrow-form mt-3" onSubmit={form => interpret(form, true)}>
+      <h2 className="font-semibold">Clarify the scenario</h2>
+      <ul className="list-disc pl-5">{hypothesis?.clarification_questions.map(question => <li key={question}>{question}</li>)}</ul>
+      <label><span className="field-label">Clarification answer</span><textarea className="field-textarea" dir="auto" value={answer}
+        onChange={e => setAnswer(e.target.value)} maxLength={1500} required rows={2} /></label>
+      <div><Button type="submit" loading={stage === "analysis"} disabled={busy}>Analyze with updated details</Button></div>
+    </ValidatedForm>}
     {!result && (hypothesis || manual) && <ValidatedForm className="surface-card section-pad narrow-form workspace-review-card grid gap-3 mt-3" onSubmit={run}>
       <WorkspaceSectionTitle title="Review hypothetical changes" icon={GitCompareArrows} />
-      <div className="workspace-review-meta"><Badge tone="action">Simulation only</Badge><span className="workspace-inline-meta"><Clock size={15} aria-hidden />{event.timezone}</span></div>
+      <div className="workspace-review-meta"><Badge tone="action">Simulation only</Badge><span className="workspace-inline-meta"><Clock size={15} aria-hidden />{event.timezone} · Version {baseVersion}</span></div>
       {requirements.length > 0 && <section className="workspace-context-note">
         <h3 className="font-semibold">Hypothetical requirements</h3>
         <ul className="list-disc ps-5">{requirements.map((line, index) => <li key={index}>{line}</li>)}</ul>
       </section>}
-      {hypothesis?.clarification_questions.length ? <div className="soft-card p-3"><p>Answer in the description or correct the hypothesis below.</p><ul className="list-disc pl-5">{hypothesis.clarification_questions.map(q => <li key={q}>{q}</li>)}</ul>
-        <label className="check-line mt-3"><input type="checkbox" checked={clarified} onChange={e => setClarified(e.target.checked)} />I resolved these questions in the scenario shown below</label></div> : null}
       {closures.map((row, index) => {
         const equipment = resources.find(item => item.id === row.resource_id && item.kind === "EQUIPMENT");
         return <fieldset className="edit-row field-grid" key={index} disabled={busy}><legend>Resource unavailability</legend>
@@ -106,7 +172,7 @@ export function WhatIfPage() {
           } : v))}>
           <option value="">Choose resource</option>{resources.filter(r => r.is_active).map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
         {(["starts_at", "ends_at"] as const).map(key => <DateTimeField key={key} label={key === "starts_at" ? "From" : "Until"}
-          includeTime required value={row[key]} onChange={next => setClosures(values => values.map((v,i) => i === index ? { ...v, [key]: next } : v))} />)}
+          includeTime required value={displayClock(row[key])} onChange={next => setClosures(values => values.map((v,i) => i === index ? { ...v, [key]: next } : v))} />)}
         {equipment && <label><span className="field-label">Unavailable units</span><input className="field-input" type="number" required
           min={1} max={equipment.quantity} value={row.unavailable_quantity ?? (equipment.quantity === 1 ? 1 : "")}
           onChange={e => setClosures(values => values.map((v,i) => i === index ? {
@@ -120,38 +186,76 @@ export function WhatIfPage() {
           onChange={e => setChanges(values => values.map((v,i) => i === index ? { ...v, activity_id: e.target.value } : v))}>
           <option value="">Choose activity</option>{activities.filter(a => a.status !== "CANCELLED").map(a => <option key={a.id} value={a.id}>{a.title}</option>)}</select></label>
         {(["starts_at", "ends_at"] as const).map(key => <DateTimeField key={key} label={key === "starts_at" ? "New start" : "New end"}
-          includeTime value={row[key] ?? ""} onChange={next => setChanges(values => values.map((v,i) => i === index ? { ...v, [key]: next } : v))} />)}
+          includeTime value={displayClock(row[key] ?? "")} onChange={next => setChanges(values => values.map((v,i) => i === index ? { ...v, [key]: next } : v))} />)}
         <label><span className="field-label">New room</span><select className="field-select" value={row.room_id ?? ""}
           onChange={e => setChanges(values => values.map((v,i) => i === index ? { ...v, room_id: e.target.value || undefined } : v))}>
           <option value="">Keep current room</option>{resources.filter(r => r.is_active && r.kind === "ROOM").map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
         <Button type="button" variant="ghost" onClick={() => setChanges(values => values.filter((_, i) => i !== index))}>Remove change</Button>
       </fieldset>)}
+      <ReviewDisclosure title="Keep activities fixed">
+        <fieldset disabled={busy} className="grid gap-2"><legend className="sr-only">Keep activities fixed</legend>
+          {activities.filter(row => row.starts_at && row.status !== "CANCELLED").map(row => <label key={row.id} className="check-line">
+            <input type="checkbox" disabled={row.locked} checked={row.locked || Boolean(rules?.constraints?.some(rule => rule.activity_id === row.id && rule.preserve))}
+              onChange={e => {
+                const checked = e.target.checked;
+                setRules(previous => {
+                  const existing = previous ?? { dependencies: [], exclusive_activity_ids: [], non_overlap: [] };
+                  const constraints = (existing.constraints ?? []).filter(rule => rule.activity_id !== row.id || !rule.preserve);
+                  return { ...existing, constraints: checked ? [...constraints, { activity_id: row.id, preserve: true }] : constraints };
+                });
+              }} />{row.title}{row.locked && " (saved lock)"}
+          </label>)}
+        </fieldset>
+      </ReviewDisclosure>
       <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => setClosures(rows => [...rows, { resource_id: "", starts_at: "", ends_at: "" }])}><Plus size={16} />Add outage</Button>
         <Button type="button" variant="secondary" onClick={() => setChanges(rows => [...rows, { activity_id: "" }])}><Plus size={16} />Add activity change</Button></div>
-      {!manual && baseVersion !== event.version && <p className="inline-error">Event version changed. Interpret the description again.</p>}
-      <div><Button type="submit" loading={busy} disabled={(!manual && baseVersion !== event.version) || (!changes.length && !closures.length && !requirements.length) || Boolean(hypothesis?.clarification_questions.length && !clarified)}>Run simulation</Button></div>
+      {stale && <p className="inline-error" role="status">Event version changed. Interpret the description again, or reset and review a new manual scenario.</p>}
+      {needsReanalysis && <p className="field-hint" role="status">Review the edited description before running the simulation.</p>}
+      <div><Button type="submit" loading={stage === "computation"} disabled={busy || stale || needsReanalysis || (!changes.length && !closures.length && !requirements.length) || Boolean(hypothesis?.clarification_questions.length)}>Run simulation</Button></div>
     </ValidatedForm>}
-    {result && <section className="surface-card section-pad review-content">
+    {result && stale && <p className="inline-error" role="status">This result used version {result.base_version}. The event has changed. Edit or reset the scenario to use the current version.</p>}
+    {result && !stale && <section ref={resultSection} tabIndex={-1} className="surface-card section-pad review-content" aria-label="Simulation result">
       <WorkspaceSectionTitle title="Simulation result" icon={GitCompareArrows} action={<Badge tone="verified">Active schedule unchanged</Badge>} />
+      {result.search_status === "NO_IMPACT" && <p role="status">No scheduled activity is affected. No recovery changes are needed.</p>}
+      {result.search_status === "INFEASIBLE" && <p role="status"><strong>No feasible plan.</strong> {result.search_reason}</p>}
+      {["SEARCH_LIMIT", "SEARCH_ERROR", "MISSING_DATA"].includes(result.search_status ?? "") && <p role="status">{result.search_reason}</p>}
+      {result.search_status === "FEASIBLE" && Boolean(result.alternatives?.length) && <p className="field-hint">The recommended option has the lowest disruption score among the verified alternatives shown.</p>}
       <ComparisonTimeline snapshot={snapshot} diff={result.hypothetical_diff} windows={result.outage_windows} />
       {result.explanation && <ReviewExplanation summary={result.explanation.summary} tradeoffs={result.explanation.tradeoffs} />}
-      {result.narration_error && <p className="inline-error">The AI explanation is unavailable. You can still review the computed results.</p>}
+      {result.narration_error && <div role="status" className="soft-card p-3">
+        <p>The AI explanation is unavailable. The computed results are available below.</p>
+        {result.narration_retry_token && <Button variant="secondary" loading={stage === "explanation"} onClick={() => {
+          void perform("explanation", signal => api.narrateScenario(event.id, result.narration_retry_token!, signal), explanation =>
+            setResult(previous => previous && { ...previous, explanation, narration_error: null, narration_retry_token: null }));
+        }}>Retry AI explanation</Button>}
+      </div>}
       <dl className="review-metrics">
         <div><dt>Affected activities</dt><dd>{result.affected_activity_ids.length}</dd></div>
         <div><dt>Violations</dt><dd>{result.validation.violations.length}</dd></div>
         <div><dt>Base version</dt><dd>{result.base_version}</dd></div>
       </dl>
+      {result.affected_activity_ids.length > 0 && <div><h3 className="font-semibold">Directly affected activities</h3><ul className="workspace-activity-chips">{result.affected_activity_ids.map(id => <li key={id}><Badge>{activities.find(row => row.id === id)?.title ?? "Former activity"}</Badge></li>)}</ul></div>}
       <div><DiagnosticList snapshot={snapshot} result={result.validation} /></div>
-      {result.search_status && result.search_status !== "FEASIBLE" && <p className="muted">{result.search_reason ?? "No verified alternative was found."}</p>}
       {Boolean(result.alternatives?.length) && <div className="review-content">
         <h3 className="font-semibold">Recovery alternatives</h3>
-        {result.alternatives?.map((diff, index) => <ReviewDisclosure key={index} title={result.alternative_titles?.[index] ?? `Alternative ${index + 1}`}>
+        {result.alternatives?.map((diff, index) => <ReviewDisclosure key={index} title={`${result.alternative_titles?.[index] ?? `Alternative ${index + 1}`}${index === 0 ? " · Recommended" : ""}`}>
+          <p className="field-hint">Verified against the reviewed scenario. Remaining violations: 0.</p>
+          {result.alternative_impacts?.[index] && <Metrics impact={result.alternative_impacts[index]} />}
           <ComparisonTimeline snapshot={snapshot} diff={diff} windows={result.outage_windows} />
           {diff.length > 0 && <ReviewDisclosure title="Change details"><DiffTable snapshot={snapshot} diff={diff} /></ReviewDisclosure>}
+          {Boolean(result.alternative_tradeoffs?.[index]?.length) && <ReviewDisclosure title="Trade-offs against the recommended option"><ul className="list-disc pl-5">
+            {result.alternative_tradeoffs?.[index].map(line => <li key={line}>{line}</li>)}
+          </ul></ReviewDisclosure>}
         </ReviewDisclosure>)}
       </div>}
       <ReviewDisclosure title="Scenario details">
-        {result.affected_activity_ids.length > 0 && <div><h3 className="font-semibold">Affected activities</h3><ul className="workspace-activity-chips">{result.affected_activity_ids.map(id => <li key={id}><Badge>{activities.find(row => row.id === id)?.title ?? "Former activity"}</Badge></li>)}</ul></div>}
+        {result.hypothetical_diff.length > 0 && result.hypothetical_impact && <Metrics impact={result.hypothetical_impact} />}
+        {Object.entries(result.effective_capacity ?? {}).map(([key, windows]) => <div key={key}>
+          <h3 className="font-semibold">Effective availability · {resources.find(row => row.id === key)?.name}</h3>
+          <ul className="list-disc pl-5">{windows.map(([from, to, units]) => <li key={from}>
+            {formatDate(from, event.timezone)} · {formatTime(from, event.timezone)} to {formatDate(to, event.timezone)} · {formatTime(to, event.timezone)} · {units} {units === 1 ? "unit" : "units"} available
+          </li>)}</ul>
+        </div>)}
         <DiffTable snapshot={snapshot} diff={result.hypothetical_diff} />
       </ReviewDisclosure>
     </section>}

@@ -1,5 +1,12 @@
 # v4 implementation and verification
 
+## QA Round 4
+
+- Round 4 closed with 152 backend passes, 71 distinct controlled Chromium cases and all eight real Gemini scenarios verified. Round 3 controlled regression passed 31 cases.
+- Simulation reviews now validate event ownership, version, resource eligibility, quantities, operating windows and approved outages before running recovery on an isolated snapshot.
+- Each returned recovery option is independently verified and ranked from computed impact. Scenario clarification, stale results, solver limits and narration-only retry have distinct states.
+- The [Round 4 verification report](docs/qa-round-4.md) separates real Gemini, controlled Chromium, backend checks and remaining evidence. See the [checkpoint log](docs/qa-round-4-progress.md) for the latest executable run and next outstanding cases.
+
 ## QA Round 3
 
 - Confirming the event time zone now normalizes and saves extracted availability for rooms, staff and equipment. Drafts retain local clocks for time-zone edits and keep ambiguous dates open for review.

@@ -215,13 +215,34 @@ class ScenarioHypothesis(Contract):
     planning_rules: CrossActivityRules = Field(default_factory=CrossActivityRules)
 
 
+class ScenarioSpeakerDelay(Contract):
+    activity_id: str | None = None
+    delay_minutes: int | None = Field(default=None, strict=True, ge=0, le=1440)
+    earliest_start: str | None = Field(default=None, max_length=40)
+
+
 class ScenarioExtraction(Contract):
     changes: list[ActivityChange] = Field(default_factory=list, max_length=100)
     unavailability: list[ReportedUnavailability] = Field(default_factory=list, max_length=50)
     clarification_questions: list[str] = Field(default_factory=list, max_length=10)
     planning_rules: CrossActivityRules = Field(default_factory=CrossActivityRules)
+    speaker_delays: list[ScenarioSpeakerDelay] = Field(default_factory=list, max_length=25)
+    unsupported_requirements: list[str] = Field(default_factory=list, max_length=10)
+
+
+class ScenarioInput(NarrativeInput):
+    answers: list[Annotated[str, Field(min_length=1, max_length=1500)]] = Field(
+        default_factory=list, max_length=5
+    )
+    base_version: int | None = Field(default=None, ge=1)
+    previous_outages: list[Unavailability] = Field(default_factory=list, max_length=50)
+    previous_hypothesis: ScenarioHypothesis | None = None
 
 
 class ScenarioRun(Contract):
     base_version: int = Field(ge=1)
     hypothesis: ScenarioHypothesis
+
+
+class ScenarioNarrationRetry(Contract):
+    token: str = Field(min_length=1, max_length=250_000)
