@@ -35,7 +35,7 @@ export function App() {
     <Route path="/app" element={<Navigate to="/events" replace />} />
     <Route path="/app/events/*" element={<LegacyEvent />} />
     <Route path="/events" element={<ProtectedRoute><AppHomePage /></ProtectedRoute>} />
-    <Route path="/events/new" element={<ProtectedRoute><CreateEventPage /></ProtectedRoute>} />
+    <Route path="/events/new" element={<ProtectedRoute managerOnly><CreateEventPage /></ProtectedRoute>} />
     <Route path="/events/:eventId" element={<ProtectedRoute><WorkspaceLayout /></ProtectedRoute>}>
       <Route index element={<Navigate to="overview" replace />} />
       <Route path="overview" element={<OverviewPage />} />

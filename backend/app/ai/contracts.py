@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, NaiveDatetime, field_validator, model_validator
 
+from app.ai.language import ResponsePreference
 from app.models import ResourceKind
 from app.schemas import (
     ActivityChange,
@@ -90,7 +91,7 @@ class DraftScheduling(Contract):
 
 
 class DraftContent(DraftBasics, DraftScheduling):
-    pass
+    response_preference: ResponsePreference = Field(default_factory=ResponsePreference, json_schema_extra={"x-provider-omit": True})
 
 
 class DraftUpdate(Contract):
@@ -100,6 +101,10 @@ class DraftUpdate(Contract):
 
 class ClarifyDraft(DraftUpdate, NarrativeInput):
     pass
+
+
+class SchedulePrompt(NarrativeInput):
+    previous_response_preference: ResponsePreference | None = None
 
 
 SchedulePreference = ActivitySchedulingRule
@@ -209,6 +214,7 @@ class ConfirmIncident(Contract):
 
 
 class ScenarioHypothesis(Contract):
+    response_preference: ResponsePreference = Field(default_factory=ResponsePreference, json_schema_extra={"x-provider-omit": True})
     changes: list[ActivityChange] = Field(default_factory=list, max_length=100)
     unavailability: list[Unavailability] = Field(default_factory=list, max_length=50)
     clarification_questions: list[str] = Field(default_factory=list, max_length=10)

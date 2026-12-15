@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import (
@@ -10,6 +10,7 @@ from pydantic import (
     ConfigDict,
     EmailStr,
     Field,
+    StringConstraints,
     field_validator,
     model_validator,
 )
@@ -73,7 +74,7 @@ def valid_timezone(value: str | None) -> str | None:
 
 
 class VenueCreate(BaseModel):
-    name: str = Field(min_length=2, max_length=180)
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=180)]
     address: str = Field(default="", max_length=320)
     notes: str = Field(default="", max_length=2000)
 
@@ -105,7 +106,8 @@ class EventCreate(BaseModel):
 
 
 class EventUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=3, max_length=180)
+    model_config = ConfigDict(extra="forbid")
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=180)] | None = None
     description: str | None = Field(default=None, max_length=4000)
     timezone: str | None = Field(default=None, min_length=1, max_length=80)
     starts_at: AwareDatetime | None = None

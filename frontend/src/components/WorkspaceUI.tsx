@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
+import { useAuth } from "../features/auth/AuthContext";
 import { api, ApiError } from "../lib/api";
 import type { ChangeDiff, EventSnapshot, Proposal, ValidationResult } from "../lib/types";
 import { formatDate, formatTime } from "../lib/utils";
@@ -136,9 +137,9 @@ export function ReviewExplanation({ summary, tradeoffs }: { summary: string; tra
   const points = tradeoffs?.filter(point => point.trim());
   return <section className="review-explanation">
     <Sparkles size={18} aria-hidden />
-    <div><h3>AI explanation</h3><p>{summary}</p>
+    <div><h3>AI explanation</h3><p dir="auto">{summary}</p>
       {Boolean(points?.length) && <details><summary className="text-link">Trade-offs</summary>
-        <ul>{points?.map(text => <li key={text}>{text}</li>)}</ul></details>}
+        <ul>{points?.map(text => <li key={text} dir="auto">{text}</li>)}</ul></details>}
     </div>
   </section>;
 }
@@ -148,11 +149,12 @@ export function ProposalDetail({ proposal, snapshot }: { proposal: Proposal; sna
 }
 
 function ProposalBody({ proposal, snapshot }: { proposal: Proposal; snapshot: EventSnapshot }) {
+  const canManage = useAuth().user?.role === "MANAGER";
   const [narration, setNarration] = useState<Proposal>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const current = narration ?? proposal;
-  const canRetry = current.status === "VALIDATED" && current.base_version === snapshot.event.version &&
+  const canRetry = canManage && current.status === "VALIDATED" && current.base_version === snapshot.event.version &&
     snapshot.event.status !== "COMPLETED" && snapshot.event.status !== "ARCHIVED";
 
   async function retry() {

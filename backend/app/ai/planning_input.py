@@ -1,11 +1,11 @@
-from calendar import month_name
-from datetime import date, time, timedelta
+from datetime import time, timedelta
 import re
 from zoneinfo import ZoneInfo
 
 from app.ai.activity_declarations import activity_key
 from app.ai.contracts import PlanningIntent
-from app.ai.incident_facts import _utc_times
+from app.ai.incident_facts import _utc_times, event_day_for_clock
+from app.ai.language import prose
 from app.models import Event
 from app.schemas import ActivitySchedulingRule, SavedPrecedence, NonOverlap
 from app.services.constraints import as_utc
@@ -18,10 +18,10 @@ _REQUIRED_RANGE = re.compile(
     r"\b(?:must|has to|have to)\b[^.?!\n]{0,65}\bfrom\s+" + _CLOCK + r"\s+(?:to|until)\s+" + _CLOCK,
     re.I,
 )
-_MONTHS = {name.casefold(): index for index, name in enumerate(month_name) if name}
-_DATE = re.compile(
-    r"\b(?:\d{4}-\d{2}-\d{2}|(?:" + "|".join(_MONTHS) + r")\s+\d{1,2},?\s+\d{4})\b", re.I
+_CLOCK_RANGE = re.compile(
+    r"(?<![\d:+-])" + _CLOCK + r"\s*(?:[-–—]|to\b|until\b)\s*" + _CLOCK, re.I,
 )
+_PLACEMENT_REQUEST = re.compile(r"\b(?:schedule|place|must|has to|have to)\b|שבץ|שבצי|לשבץ|חייב|מחייב", re.I)
 _BOTH = re.compile(r"\bboth\s+(?:activities|sessions)\b|שתי\s+הפעילויות", re.I)
 
 
@@ -72,32 +72,13 @@ def _lookup(entries, label):
     return {alias: next(iter(ids)) for alias, ids in aliases.items() if len(ids) == 1}
 
 
-def _day_for_clock(text: str, event: Event, zone: ZoneInfo) -> date | None:
-    dates = set()
-    for match in _DATE.finditer(text):
-        value = match[0]
-        try:
-            if value[0].isdigit():
-                dates.add(date.fromisoformat(value))
-            else:
-                month, day, year = value.casefold().replace(",", "").split()
-                dates.add(date(int(year), _MONTHS[month], int(day)))
-        except ValueError:
-            return None
-    if dates:
-        return next(iter(dates)) if len(dates) == 1 else None
-    first = as_utc(event.starts_at).astimezone(zone).date()
-    last = (as_utc(event.ends_at) - timedelta(microseconds=1)).astimezone(zone).date()
-    return first if first == last else None
-
-
 def _explicit_starts(event, text, activities, rooms):
     zone = ZoneInfo(event.timezone)
     placements = {}
     required_ends = {}
     required_rooms = {}
     questions = []
-    if re.search(
+    if not activities or re.search(
         r"\b(?:UTC|GMT)\b|[+-]\d{2}:\d{2}|\b(?:Africa|America|Asia|Atlantic|Australia|Europe|Indian|Pacific)/",
         text,
         re.I,
@@ -108,9 +89,17 @@ def _explicit_starts(event, text, activities, rooms):
             required_rooms,
             questions,
         )  # The model handles explicitly requested foreign zones.
-    day = _day_for_clock(text, event, zone)
-    for clause in re.split(r"[;\n]+|(?<=[.!?])\s+", text):
+    titles = "|".join(re.escape(row.title) for row in sorted(activities, key=lambda row: -len(row.title)))
+    placement_boundary = rf"\s+(?:and(?:\s+(?:schedule|place))?|ואת|וכן(?:\s+את)?)\s+(?=(?:{titles})(?!\w))"
+    clauses = [
+        (clause, sentence)
+        for sentence in re.split(r"[;\n]+|(?<=[.!?])\s+", text)
+        for clause in re.split(placement_boundary, sentence, flags=re.I)
+    ]
+    for clause, sentence in clauses:
         clocks = list(_EXACT_CLOCK.finditer(clause)) or list(_REQUIRED_RANGE.finditer(clause))
+        if not clocks and _PLACEMENT_REQUEST.search(sentence):
+            clocks = list(_CLOCK_RANGE.finditer(clause))
         if len(clocks) != 1 or re.search(
             r"\b(?:prefer|if possible|could)\b|אם אפשר|מעדיפ", clause, re.I
         ):
@@ -121,11 +110,13 @@ def _explicit_starts(event, text, activities, rooms):
             names = activities
         if not names:
             continue
+        day = event_day_for_clock(clause, event, zone) or event_day_for_clock(sentence, event, zone) or event_day_for_clock(text, event, zone)
         clock = time(int(clocks[0][1]), int(clocks[0][2]))
         times = _utc_times(day, clock, zone) if day else set()
         if len(times) != 1:
             questions.append(
-                "Specify the date and time zone offset for the requested exact start time."
+                prose("Specify the date and time zone offset for the requested exact start time.",
+                      "מה התאריך וההיסט מאזור זמן UTC של שעת ההתחלה המבוקשת?")
             )
             continue
         at = times.pop()
@@ -134,7 +125,8 @@ def _explicit_starts(event, text, activities, rooms):
             end_clock = time(int(clocks[0][3]), int(clocks[0][4]))
             end_options = _utc_times(day + timedelta(days=end_clock < clock), end_clock, zone)
             if len(end_options) != 1:
-                questions.append("Specify the time zone offset at the required end time.")
+                questions.append(prose("Specify the time zone offset at the required end time.",
+                                       "מה ההיסט מאזור זמן UTC של שעת הסיום המבוקשת?"))
                 continue
             end = end_options.pop()
         destinations = [

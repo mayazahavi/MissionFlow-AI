@@ -18,6 +18,7 @@ from typing import Any, TypeVar
 from zoneinfo import ZoneInfo
 
 import httpx
+from app.ai.language import prose_instruction
 from pydantic import BaseModel, ValidationError
 
 from app.config import Settings
@@ -462,13 +463,15 @@ class StructuredLiveProvider(AIProvider):
         )
         return await self.run(
             "impact_narrator",
-            "Explain only the supplied verified facts in clear professional English. Use the supplied session names, room names and local clock times. "
+            "Explain only the supplied verified facts in clear professional language. Use the supplied session names, room names and local clock times. "
             "Never use field names, codes, internal IDs or UTC conversions. Say sessions overlap only when a supplied violation explicitly says they overlap. "
             "Two sessions meeting at an endpoint do not overlap. Describe computed impact and why the ranked option is preferred; do not infer new facts, staffing or benefits."
-            + scenario_evidence,
+            + scenario_evidence
+            + prose_instruction(event_context.get("response_language", "en")),
             {
                 "Verified schedule changes": diff,
                 "Computed impact": {key.replace("_", " "): value for key, value in impact.items()},
+                "response_language": event_context.get("response_language", "en"),
             },
             ImpactNarrative,
         )

@@ -28,8 +28,7 @@ test("account and workspace controls fit a short desktop and narrow mobile scree
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Get started", exact: true })).toBeInViewport();
   await page.getByRole("link", { name: "Get started", exact: true }).click();
-  await expect(page).toHaveURL(/\/login$/);
-  await page.getByRole("link", { name: "Create an account" }).click();
+  await expect(page).toHaveURL(/\/register$/);
   await expect(page.getByRole("button", { name: "Create account" })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: testInfo.outputPath("registration-short-desktop.png") });
   await page.getByRole("link", { name: "Sign in", exact: true }).click();

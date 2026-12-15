@@ -99,6 +99,7 @@ See [Cloud deployment](docs/deployment.md) for the production settings, free-tie
 - Frontend from `frontend`: `pnpm test`, `pnpm typecheck`, and `pnpm build`.
 - E2E from `frontend`: `pnpm exec playwright install chromium` once, then `pnpm test:e2e`. The harness runs test-only Mock AI with a fresh SQLite database. Set `MISSIONFLOW_BACKEND_PYTHON` if the Backend environment is in another location.
 - [QA Round 3](docs/qa-round-3.md) and its [completion matrix](docs/qa-round-3-completion.md) include the browser regression, standalone Gemini checks and execution evidence.
+- [QA Round 5](docs/qa-round-5.md) records the remaining-screen verification and bounded Gemini cases. The [checkpoint](docs/qa-round-5-progress.md) records remaining acceptance work.
 - Secret scan on Windows from the root: `.\tests\secret-scan.ps1`.
 - Python adds `tzdata` for IANA time zones on Windows and on minimal hosts. The implementation uses the existing React, TanStack Query, Radix Dialog, Tailwind CSS, Lucide, FastAPI, SQLAlchemy, Psycopg, OR-Tools and HTTPX dependencies. The optional OpenAI SDK remains available. Gemini requests use the native REST interface through HTTPX.
 - [Implementation progress](IMPLEMENTATION_PROGRESS.md), [requirements traceability](docs/requirements-traceability.md), and [test evidence](tests/test-run-ledger.md) record current validation and release gaps.

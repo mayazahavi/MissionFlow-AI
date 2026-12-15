@@ -34,6 +34,7 @@ from app.ai.contracts import (
 from app.ai.draft_merge import ground_draft_timezone, merge_draft
 from app.ai.planning_input import ground_planning_intent, preference_context
 from app.ai.incident_facts import ground_incident, ground_scenario
+from app.ai.language import ResponsePreference, prose, response_preference, select_response_language
 from app.ai.providers import AIProvider, AIProviderError, trace_id, workflow_deadline
 from app.config import Settings
 from app.models import (
@@ -152,6 +153,16 @@ def clarification_history(incident: Incident) -> list[str]:
     return (incident.interpretation or {}).get("_clarifications", [])
 
 
+def incident_response_preference(incident: Incident) -> ResponsePreference:
+    stored = (incident.interpretation or {}).get("_response_preference")
+    if stored is not None:
+        return ResponsePreference.model_validate(stored)
+    policy = select_response_language(incident.raw_text)
+    for answer in clarification_history(incident):
+        policy = select_response_language(answer, policy)
+    return policy
+
+
 def report_for_gap_review(incident: Incident) -> str:
     original = incident.raw_text
     corrections = [text for text in clarification_history(incident)
@@ -183,7 +194,9 @@ def facts_problems(event: Event, facts: IncidentFacts, report: str = "") -> list
     problems = [
         question for question in facts.clarification_questions
         if facts.type != "SPEAKER_DELAY" or not re.search(
-            r"speaker|affected activit|delayed activit|delay|minutes late|מרצה|איחור|פעילות", question, re.I
+            r"^(?:(?:which|what) (?:speaker(?:\s*\?| is (?:running late|delayed))"
+            r"|activity is (?:affected|delayed))|how many minutes (?:late|of delay)"
+            r"|איזו פעילות מושפעת|בכמה דקות (?:יאחר|המרצה יאחר))", question.strip(), re.I
         )
     ]
     rooms = {row.id for row in event.resources if row.is_active and row.kind == ResourceKind.ROOM}
@@ -196,14 +209,14 @@ def facts_problems(event: Event, facts: IncidentFacts, report: str = "") -> list
     if _gap_requires_review(event, facts, report):
         problems.append("Review the required time gap. Specify which activity must end first, which follows, and the minimum gap in minutes.")
     if facts.activity_id and facts.activity_id not in activity_ids:
-        problems.append("Which activity in this event is affected?")
+        problems.append(prose("Which activity in this event is affected?", "איזו פעילות באירוע מושפעת?"))
     if set(facts.preserve_activity_ids) - activity_ids:
-        problems.append("Which existing activities should stay fixed?")
+        problems.append(prose("Which existing activities should stay fixed?", "אילו פעילויות צריכות להישאר בשיבוץ הקיים?"))
     if facts.type == "SPEAKER_DELAY":
         if not facts.activity_id:
-            problems.append("Which activity is affected by the speaker delay?")
+            problems.append(prose("Which activity is affected by the speaker delay?", "איזו פעילות מושפעת מהאיחור של המרצה?"))
         if not facts.delay_minutes:
-            problems.append("How many minutes late will the speaker arrive?")
+            problems.append(prose("How many minutes late will the speaker arrive?", "בכמה דקות יאחר המרצה?"))
     if facts.type == "SPEAKER_DELAY" and facts.activity_id in activity_ids:
         affected = next(row for row in event.activities if row.id == facts.activity_id)
         if affected.starts_at is None:
@@ -216,19 +229,22 @@ def facts_problems(event: Event, facts: IncidentFacts, report: str = "") -> list
         if (not facts.unavailability and not facts.clarification_questions) or (
             facts.unavailability and facts.unavailability.resource_id not in valid
         ):
-            problems.append("Which resource is unavailable, and during what time window?")
+            problems.append(prose("Which resource is unavailable, and during what time window?", "איזה משאב אינו זמין ובאילו שעות?"))
         elif facts.unavailability and (
             facts.unavailability.ends_at <= as_utc(event.starts_at)
             or facts.unavailability.starts_at >= as_utc(event.ends_at)
         ):
-            problems.append("Which part of the event operating window is affected?")
+            problems.append(prose("Which part of the event operating window is affected?",
+                                  "באילו שעות במהלך האירוע המשאב אינו זמין?"))
         if facts.unavailability and (resource := valid.get(facts.unavailability.resource_id)):
             if not valid_outage_quantity(resource, facts.unavailability):
-                problems.append(f"Review the unavailable quantity and unit numbers for {resource.name}.")
+                problems.append(prose(f"Review the unavailable quantity and unit numbers for {resource.name}.",
+                                      f"נא לבדוק את הכמות ומספרי היחידות של {resource.name} שאינן זמינות."))
             elif kind == "EQUIPMENT" and resource.quantity > 1 and facts.unavailability.unavailable_quantity is None:
-                problems.append(f"How many units of {resource.name} are unavailable? The inventory contains {resource.quantity} units.")
+                problems.append(prose(f"How many units of {resource.name} are unavailable? The inventory contains {resource.quantity} units.",
+                                      f"כמה יחידות של {resource.name} אינן זמינות? המלאי כולל {resource.quantity} יחידות."))
     if facts.type == "UNKNOWN":
-        problems.append("Describe a delay or a room, staff or equipment outage.")
+        problems.append(prose("Describe a delay or a room, staff or equipment outage.", "תארו את האיחור או את חוסר הזמינות של חדר, איש צוות או ציוד."))
     return list(dict.fromkeys(problems))
 
 
@@ -251,13 +267,18 @@ class AIOrchestrator:
     async def create_draft(
         self, text: str, draft: DraftContent | None = None, saved: DraftContent | None = None
     ) -> DraftContent:
+        previous = saved if saved is not None else draft
+        language = select_response_language(text, previous.response_preference if previous is not None else None)
+        response_preference.set(language)
         extracted = await self.event_setup.run(text, draft)
+        extracted.response_preference = language
         ground_draft_timezone(extracted, draft, text)
         extracted = merge_draft(extracted, draft, saved, text)
         if extracted.starts_at and extracted.ends_at and extracted.ends_at <= extracted.starts_at:
             extracted.ends_at = None
             extracted.missing_fields.append("Event end")
-            extracted.clarification_questions = ["When does the event end after it starts?", *extracted.clarification_questions][:10]
+            question = prose("When does the event end after it starts?", "מתי האירוע מסתיים? שעת הסיום חייבת להיות אחרי שעת ההתחלה.")
+            extracted.clarification_questions = [question, *extracted.clarification_questions][:10]
         return DraftContent.model_validate(extracted.model_dump())
 
     def incident_response(self, incident: Incident, proposals=()) -> AnalyzeResponse:
@@ -277,9 +298,12 @@ class AIOrchestrator:
         context = event_context(event)
         context["activity_hint"] = incident.activity_id
         history = clarification_history(incident)
+        language = select_response_language(clarification, incident_response_preference(incident))
+        response_preference.set(language)
         if clarification and (not history or history[-1] != clarification):
             history = [*history, clarification][-6:]
-            incident.interpretation = {**(incident.interpretation or {}), "_clarifications": history}
+            incident.interpretation = {**(incident.interpretation or {}), "_clarifications": history,
+                                       "_response_preference": language.model_dump()}
             db.commit()
         if history and incident.interpretation_version == event.version:
             context["previous_unconfirmed_interpretation"] = incident.confirmed_facts or self.incident_response(incident).incident.interpretation
@@ -296,7 +320,8 @@ class AIOrchestrator:
                         extracted = IncidentExtraction.model_validate({**extracted.model_dump(), field: previous[field]})
             partial = previous.get("reported_unavailability") if previous.get("type") == extracted.type else None
             facts = (
-                ground_incident(event, extracted, context, ReportedUnavailability.model_validate(partial) if partial else None)
+                ground_incident(event, extracted, context, ReportedUnavailability.model_validate(partial) if partial else None,
+                                report="\n".join([incident.raw_text, *history]))
                 if isinstance(extracted, IncidentExtraction)
                 else extracted
             )
@@ -305,6 +330,7 @@ class AIOrchestrator:
             self.fail_incident(db, incident, exc)
             raise
         incident.interpretation = {**facts.model_dump(mode="json"), "_clarifications": history,
+                                   "_response_preference": language.model_dump(),
                                    "_analysis_version": INCIDENT_ANALYSIS_VERSION}
         incident.interpretation_version = event.version
         incident.confirmed_facts = None
@@ -333,8 +359,11 @@ class AIOrchestrator:
         db.commit()
 
     async def plan(
-        self, db: Session, event: Event, text: str, incident: Incident | None = None
+        self, db: Session, event: Event, text: str, incident: Incident | None = None,
+        prior_language: ResponsePreference | None = None,
     ) -> dict:
+        language = incident_response_preference(incident) if incident else select_response_language(text, prior_language)
+        response_preference.set(language)
         facts = IncidentFacts.model_validate(incident.confirmed_facts) if incident else None
         base_version = event.version
         context = event_context(event)
@@ -381,6 +410,7 @@ class AIOrchestrator:
             return {
                 "status": "NEEDS_CLARIFICATION",
                 "base_version": base_version,
+                "response_preference": language,
                 "proposals": [],
                 "questions": [
                     *intent.clarification_questions,
@@ -389,7 +419,7 @@ class AIOrchestrator:
                         for value in intent.unsupported_requirements
                     ],
                 ]
-                or ["Which existing activities or rooms did you mean?"],
+                or [prose("Which existing activities or rooms did you mean?", "לאילו פעילויות או חדרים קיימים התכוונתם?")],
             }
         logistics_context = event_context(event, logistics=True)
         try:
@@ -433,6 +463,7 @@ class AIOrchestrator:
             return {
                 "status": search.status,
                 "base_version": base_version,
+                "response_preference": language,
                 "proposals": [],
                 "reason": search.reason,
             }
@@ -454,6 +485,7 @@ class AIOrchestrator:
             return {
                 "status": "NO_CHANGES",
                 "base_version": base_version,
+                "response_preference": language,
                 "proposals": [],
                 "reason": "The existing plan already satisfies these constraints.",
             }
@@ -522,6 +554,7 @@ class AIOrchestrator:
                         "computed_tradeoffs": alternative_tradeoffs(impact, recommended) if index > 1 else [],
                         "advisory_errors": advisory_errors,
                         "narration_error": narration_error,
+                        "response_preference": language.model_dump(),
                         "solver_seed": self.settings.solver_seed,
                         "solver_max_seconds": self.settings.solver_max_seconds,
                         "planning_intent": intent.model_dump(mode="json"),
@@ -552,6 +585,7 @@ class AIOrchestrator:
             return {
                 "status": "SEARCH_LIMIT",
                 "base_version": base_version,
+                "response_preference": language,
                 "proposals": [],
                 "reason": "No independently validated schedule.",
             }
@@ -560,17 +594,26 @@ class AIOrchestrator:
         return {
             "status": "FEASIBLE",
             "base_version": base_version,
+            "response_preference": language,
             "proposals": [ProposalRead.model_validate(item) for item in proposals],
         }
 
-    async def interpret_scenario(self, event: Event, text: str, answers: list[str] | None = None) -> ScenarioHypothesis:
+    async def interpret_scenario(
+        self, event: Event, text: str, answers: list[str] | None = None, prior_language: ResponsePreference | None = None,
+    ) -> ScenarioHypothesis:
+        language = prior_language or select_response_language(text)
+        turns = (answers or [])[-1:] if prior_language is not None else (answers or [])
+        for answer in turns:
+            language = select_response_language(answer, language)
+        response_preference.set(language)
         context = event_context(event)
         extracted = await self.scenario_agent.run(text, context, answers)
-        return (
+        hypothesis = (
             ground_scenario(event, extracted, context, "\n".join([text, *(answers or [])]))
             if isinstance(extracted, ScenarioExtraction)
             else extracted
         )
+        return hypothesis.model_copy(update={"response_preference": language})
 
 
 def _claim(db: Session, incident: Incident, target: IncidentStatus) -> None:

@@ -4,6 +4,7 @@ The controlled responses belong to the browser fixtures. Production startup
 does not import this module.
 """
 
+import os
 import re
 import sys
 
@@ -161,7 +162,12 @@ def main():
     if settings.ai_provider == "mock":
         from app.api import planning, simulations
 
-        planning.build_provider = lambda _: Round3Provider()
+        if os.environ.get("MISSIONFLOW_E2E_ROUND5") == "1":
+            from tests.round5_provider import Round5Provider
+
+            planning.build_provider = lambda _: Round5Provider()
+        else:
+            planning.build_provider = lambda _: Round3Provider()
         solve = simulations.solve_schedule
 
         def solve_for_browser(event, *args, **kwargs):

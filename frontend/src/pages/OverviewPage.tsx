@@ -17,7 +17,7 @@ import "./overview.css";
 const number = new Intl.NumberFormat("en");
 
 export function OverviewPage() {
-  const { snapshot, refetch } = useWorkspace();
+  const { snapshot, refetch, canManage } = useWorkspace();
   const { event, activities, resources } = snapshot;
   const root = `/events/${event.id}`;
   const startDate = formatDate(event.starts_at, event.timezone);
@@ -64,8 +64,8 @@ export function OverviewPage() {
       {event.expected_attendance != null && <span><UsersRound size={14} aria-hidden />{number.format(event.expected_attendance)} expected</span>}
       <Link className="overview-plan-version" to={`${root}/settings`}>Plan v{event.version}</Link>
     </>}
-      action={live ? <Link className="action-link" to={`${root}/incidents/report`}><Plus size={15} aria-hidden />Report incident</Link> :
-        planning ? <Link className="action-link" to={`${root}/${event.status === "READY" ? "settings" : "schedule"}`}>
+      action={live && canManage ? <Link className="action-link" to={`${root}/incidents/report`}><Plus size={15} aria-hidden />Report incident</Link> :
+        planning && canManage ? <Link className="action-link" to={`${root}/${event.status === "READY" ? "settings" : "schedule"}`}>
           {event.status === "READY" ? <><Play size={14} aria-hidden />Review activation</> : <>Continue planning<ArrowRight size={15} aria-hidden /></>}
         </Link> : undefined} />
 
@@ -99,6 +99,9 @@ export function OverviewPage() {
         {history.isLoading ? <span role="status">Loading history…</span> : history.isError ? <>
           <span>History unavailable</span><button className="text-link" onClick={() => void history.refetch()}>Retry</button>
         </> : <span><Check size={14} aria-hidden />No changes recorded</span>}
+      </div>}
+      {latest && history.isRefetchError && <div className="overview-update-entry overview-muted" role="status">
+        <span>Latest change could not be refreshed.</span><button className="text-link" onClick={() => void history.refetch()}>Retry history</button>
       </div>}
       <Link className="text-link overview-panel-link" to={`${root}/history`}>History <ArrowRight size={15} aria-hidden /></Link>
     </section>

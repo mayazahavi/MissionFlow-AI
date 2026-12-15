@@ -305,7 +305,13 @@ export interface ChangeDiff {
   after?: unknown;
 }
 
+export interface ResponsePreference {
+  language: "en" | "he";
+  explicit: boolean;
+}
+
 export interface DraftContent {
+  response_preference?: ResponsePreference;
   name?: string | null;
   description?: string | null;
   venue?: string | null;
@@ -344,6 +350,7 @@ export interface DraftSession {
 }
 
 export interface PlanResult {
+  response_preference?: ResponsePreference;
   status: string;
   base_version: number;
   proposals: Proposal[];
@@ -352,6 +359,7 @@ export interface PlanResult {
 }
 
 export interface Hypothesis {
+  response_preference?: ResponsePreference;
   changes: ActivityChange[];
   unavailability: Unavailability[];
   clarification_questions: string[];

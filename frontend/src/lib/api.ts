@@ -15,6 +15,7 @@ import type {
   Incident,
   Proposal,
   Resource,
+  ResponsePreference,
   SimulationResult,
   User,
 } from "./types";
@@ -50,13 +51,20 @@ function getToken() {
   return window.sessionStorage.getItem("missionflow_token");
 }
 
+const expiredSessionListeners = new Set<() => void>();
+
+export function onSessionExpired(listener: () => void) {
+  expiredSessionListeners.add(listener);
+  return () => { expiredSessionListeners.delete(listener); };
+}
+
 async function request<T>(
   path: string,
   init: RequestInit & { version?: number } = {},
 ): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/json");
-  const token = getToken();
+  const token = path === "/auth/login" || path === "/auth/register" ? null : getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.version !== undefined) headers.set("If-Match", String(init.version));
   let response: Response;
@@ -64,8 +72,10 @@ async function request<T>(
     response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
+    if (token && token !== getToken()) throw new DOMException("The session changed.", "AbortError");
     throw new ApiError(0, { detail: "Couldn’t connect to MissionFlow AI. Check your connection and try again." });
   }
+  if (token && token !== getToken()) throw new DOMException("The session changed.", "AbortError");
   if (!response.ok) {
     let body: ApiErrorShape = { detail: `Request failed (${response.status})` };
     try {
@@ -73,11 +83,17 @@ async function request<T>(
     } catch {
       // Preserve the generic error when the server did not return JSON.
     }
+    if (token && token !== getToken()) throw new DOMException("The session changed.", "AbortError");
     const retryAfter = [429, 503, 504].includes(response.status) ? response.headers.get("Retry-After") : null;
+    if (response.status === 401 && token) {
+      expiredSessionListeners.forEach(listener => listener());
+    }
     throw new ApiError(response.status, body, retryAfter);
   }
   if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  const body = (await response.json()) as T;
+  if (token && token !== getToken()) throw new DOMException("The session changed.", "AbortError");
+  return body;
 }
 
 type TokenResponse = { access_token: string; token_type: "bearer"; user: User };
@@ -107,8 +123,8 @@ export const api = {
     send<EventSummary>(`/events/${id}/planning-rules`, rules, version, "PATCH"),
   explainProposal: (id: string) => send<Proposal>(`/proposals/${id}/explain`),
   rejectProposal: (id: string) => send<Proposal>(`/proposals/${id}/reject`),
-  plan: (id: string, version: number, text: string) =>
-    send<PlanResult>(`/events/${id}/schedule/plan`, { text }, version),
+  plan: (id: string, version: number, text: string, previous_response_preference?: ResponsePreference) =>
+    send<PlanResult>(`/events/${id}/schedule/plan`, { text, previous_response_preference }, version),
   updateResource: (id: string, resource: string, version: number, body: Record<string, unknown>) =>
     send<Resource>(`/events/${id}/resources/${resource}`, body, version, "PATCH"),
   restoreResource: (id: string, resource: string, incident: string, version: number) =>
@@ -131,7 +147,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
-  me: () => request<User>("/auth/me"),
+  me: (signal?: AbortSignal) => request<User>("/auth/me", { signal }),
   capabilities: () =>
     request<{
       ai_provider: string;

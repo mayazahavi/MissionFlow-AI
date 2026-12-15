@@ -108,7 +108,7 @@ test("populated screens and drawers stay readable across viewport sizes", async 
         const readiness = page.getByRole("region", { name: "Event readiness" });
         await expect(attention.getByRole("link", { name: /Review incident/ })).toHaveCount(1);
         await expect(attention.getByText(longReport)).toHaveCount(0);
-        await expect(readiness.getByText("4 / 5 checks complete")).toBeVisible();
+  await expect(readiness.getByText("5 / 6 checks complete")).toBeVisible();
         await expect(readiness.getByRole("link", { name: "Rooms configured, complete" })).toBeHidden();
         const latestChange = page.getByRole("region", { name: "Latest change" });
         await expect(latestChange.getByRole("link", { name: /Activity created.*Opening keynote/i })).toBeVisible();
@@ -142,7 +142,9 @@ test("populated screens and drawers stay readable across viewport sizes", async 
     const audit = page.getByRole("dialog", { name: "Audit details" });
     await expect(audit.getByText("Event-local time")).toBeVisible();
     await expect(audit.getByText(description, { exact: true })).toBeHidden();
-    await expect(audit.getByText("Request ID", { exact: true })).toHaveCount(0);
+    await expect(audit.getByText("Request ID", { exact: true })).toBeHidden();
+    await audit.getByText("Audit references", { exact: true }).click();
+    await expect(audit.getByText("Request ID", { exact: true })).toBeVisible();
     await expect(audit.getByText("Technical details", { exact: true })).toHaveCount(0);
     await expect(audit.getByText("Version", { exact: true })).toHaveCount(0);
     await expect(audit.locator("pre")).toHaveCount(0);

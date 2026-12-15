@@ -62,7 +62,7 @@ function CapabilityPreview({ theme }: { theme: typeof capabilities[number]["them
 }
 
 export function LandingPage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const destination = user ? "/events" : "/login";
   return <div className="marketing">
     <header className="marketing-header">
@@ -70,8 +70,10 @@ export function LandingPage() {
         <Logo light />
         <nav aria-label="Product"><a href="#features">Capabilities</a><a href="#how-it-works">How it works</a></nav>
         <div className="marketing-account">
-          <Link className="marketing-enter" to={destination}>{user ? "My Events" : "Sign in"}</Link>
-          {!user && <Link className="marketing-enter marketing-register" to="/register">Sign up</Link>}
+          {loading ? <span role="status">Checking your session…</span> : <>
+            <Link className="marketing-enter" to={destination}>{user ? "My Events" : "Sign in"}</Link>
+            {!user && <Link className="marketing-enter marketing-register" to="/register">Sign up</Link>}
+          </>}
         </div>
       </div>
     </header>
@@ -86,7 +88,7 @@ export function LandingPage() {
           <h1 id="landing-title">Plan the event.<br /><span>Run the show.</span></h1>
           <p className="marketing-intro">Build schedules, respond to disruptions, and test changes before they go live.</p>
           <div className="landing-actions">
-            <Link className="action-link" to={destination}>{user ? "Open workspace" : "Get started"}<ArrowRight size={18} aria-hidden /></Link>
+            {!loading && <Link className="action-link" to={user ? "/events" : "/register"}>{user ? "Open workspace" : "Get started"}<ArrowRight size={18} aria-hidden /></Link>}
             <a className="landing-secondary" href="#how-it-works">See how it works<ArrowDown size={16} aria-hidden /></a>
           </div>
         </div>
@@ -119,6 +121,6 @@ export function LandingPage() {
         </div>
       </section>
     </main>
-    <footer className="public-container marketing-footer"><Logo /><Link className="text-link" to={destination}>{user ? "My Events" : "Sign in"}</Link></footer>
+    <footer className="public-container marketing-footer"><Logo />{!loading && <Link className="text-link" to={destination}>{user ? "My Events" : "Sign in"}</Link>}</footer>
   </div>;
 }

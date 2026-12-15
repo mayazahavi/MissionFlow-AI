@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.dependencies import CurrentUser, DBSession, ManagerUser, request_id
-from app.models import ActivityStatus, AuditEvent, Event, EventStatus, ResourceKind, User, Venue
+from app.models import ActivityStatus, AuditEvent, Event, EventStatus, ResourceKind, User, Venue, new_id
 from app.schemas import AuditRead, CrossActivityRules, EventRead, EventSave, EventSnapshot, EventUpdate
 from app.services.constraints import ConstraintService, as_utc, has_dependency_cycle
 from app.services.events import (
@@ -194,14 +194,13 @@ def update_event(
             for key, value in payload.venue.model_dump().items():
                 setattr(event.venues[0], key, value)
         elif payload.venue:
-            event.venues.append(Venue(**payload.venue.model_dump()))
+            event.venues.append(Venue(id=new_id(), **payload.venue.model_dump()))
         elif not any(resource.venue_id for resource in event.resources):
             event.venues.clear()
         else:
             raise HTTPException(422, detail="Reassign venue resources before clearing the venue")
     if event.status == EventStatus.LIVE:
         _require_ready(event)
-    db.flush()
     after = event_read(event).model_dump(mode="json")
     fields = {
         key: {"before": before[key], "after": after[key]}
@@ -292,6 +291,6 @@ def history(event_id: str, db: DBSession, user: CurrentUser) -> list[AuditRead]:
             select(AuditEvent, User.full_name)
             .join(User, User.id == AuditEvent.actor_id)
             .where(AuditEvent.event_id == event_id)
-            .order_by(AuditEvent.created_at.desc())
+            .order_by(AuditEvent.created_at.desc(), AuditEvent.new_version.desc(), AuditEvent.id.desc())
         )
     ]

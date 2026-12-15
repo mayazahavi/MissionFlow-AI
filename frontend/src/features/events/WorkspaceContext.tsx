@@ -1,6 +1,7 @@
 import { useOutletContext } from "react-router-dom";
 
 import type { EventSnapshot } from "../../lib/types";
+import { useAuth } from "../auth/AuthContext";
 
 export interface WorkspaceContextValue {
   snapshot: EventSnapshot;
@@ -8,6 +9,8 @@ export interface WorkspaceContextValue {
 }
 
 export function useWorkspace() {
-  return useOutletContext<WorkspaceContextValue>();
+  const context = useOutletContext<WorkspaceContextValue>();
+  const { user } = useAuth();
+  return { ...context, canManage: user?.role === "MANAGER" };
 }
 

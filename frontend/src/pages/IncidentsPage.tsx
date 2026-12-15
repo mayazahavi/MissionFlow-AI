@@ -70,13 +70,13 @@ export function IncidentsPage() {
 }
 
 function IncidentList() {
-  const { snapshot } = useWorkspace();
+  const { snapshot, canManage } = useWorkspace();
   const event = snapshot.event;
   const query = useQuery({ queryKey: ["incidents", event.id], queryFn: () => api.incidents(event.id),
     refetchInterval: query => query.state.data?.some(row => row.status === "OPTIONS_READY") ? 30_000 : false });
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<IncidentFilter>("all");
-  const readonly = event.status === "COMPLETED" || event.status === "ARCHIVED";
+  const readonly = !canManage || event.status === "COMPLETED" || event.status === "ARCHIVED";
   const root = `/events/${event.id}/incidents`;
   const incidents = query.data ?? [];
   const now = Date.now();
@@ -161,7 +161,7 @@ function IncidentList() {
 }
 
 function ReportIncident() {
-  const { snapshot } = useWorkspace();
+  const { snapshot, canManage } = useWorkspace();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -170,10 +170,10 @@ function ReportIncident() {
   const { event, activities } = snapshot;
   const creation = useCreationRequest<{ text: string; activity: string }>(user!.id, `incident:${event.id}`);
   const root = `/events/${event.id}/incidents`;
-  const readonly = event.status === "COMPLETED" || event.status === "ARCHIVED";
+  const readonly = !canManage || event.status === "COMPLETED" || event.status === "ARCHIVED";
 
   async function save(payload?: { text: string; activity: string }) {
-    if (busy || (readonly && payload)) return;
+    if (busy || readonly) return;
     setBusy(true); setError(null);
     try {
       const incident = await creation.send(({ text, activity }, key) => api.createIncident(event.id, text, activity, key), payload);
@@ -206,7 +206,7 @@ function ReportIncident() {
 function IncidentRoute({ id, plans }: { id: string; plans: boolean }) {
   const { snapshot } = useWorkspace();
   const [edits, setEdits] = useState({ id, text: "" });
-  const query = useQuery({ queryKey: ["incident", id], queryFn: async () => {
+  const query = useQuery({ queryKey: ["incident", id, snapshot.event.id], queryFn: async () => {
     const incident = await api.incident(id);
     if (incident.event_id !== snapshot.event.id) throw Error("This incident does not belong to the selected event.");
     return incident;
@@ -220,13 +220,13 @@ function IncidentRoute({ id, plans }: { id: string; plans: boolean }) {
 function IncidentFlow({ incident, plansScreen, clarification, setClarification }: {
   incident: Incident; plansScreen: boolean; clarification: string; setClarification: (text: string) => void;
 }) {
-  const { snapshot, refetch } = useWorkspace();
+  const { snapshot, refetch, canManage } = useWorkspace();
   const navigate = useNavigate();
   const event = snapshot.event;
   const root = `/events/${event.id}/incidents`;
   const incidentPath = `${root}/${incident.id}`;
   const active = snapshot.activities.filter(row => row.status !== "CANCELLED");
-  const terminal = ["RESOLVED", "CANCELLED"].includes(incident.status) || ["COMPLETED", "ARCHIVED"].includes(event.status);
+  const terminal = !canManage || ["RESOLVED", "CANCELLED"].includes(incident.status) || ["COMPLETED", "ARCHIVED"].includes(event.status);
   const stale = incident.analysis_needs_review || (incident.interpretation_version !== null && incident.interpretation_version !== event.version);
   const refreshPlans = plansNeedRefresh(incident, event.version);
   const hasPlans = incident.status === "RESOLVED" || (incident.status === "OPTIONS_READY" && !refreshPlans);
@@ -266,8 +266,9 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
   }
 
   async function refresh(updated?: Incident) {
-    if (updated) queryClient.setQueryData(["incident", incident.id], updated);
-    else await queryClient.invalidateQueries({ queryKey: ["incident", incident.id] });
+    const queryKey = ["incident", incident.id, event.id];
+    if (updated) queryClient.setQueryData(queryKey, updated);
+    else await queryClient.invalidateQueries({ queryKey });
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["incidents", event.id] }),
       queryClient.invalidateQueries({ queryKey: ["proposals", incident.id] }),
@@ -368,7 +369,7 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
       </section>}
     </section> : <section className="surface-card section-pad grid gap-5 mt-5">
       <AIToolHeader title="Incident interpretation" />
-      {initial.clarification_questions?.length ? <div className="soft-card p-3"><h3 className="font-semibold">Details to confirm</h3><ul className="list-disc pl-5">{initial.clarification_questions.map(text => <li key={text}>{text}</li>)}</ul></div> : null}
+      {initial.clarification_questions?.length ? <div className="soft-card p-3"><h3 className="font-semibold">Details to confirm</h3><ul className="list-disc pl-5">{initial.clarification_questions.map(text => <li key={text} dir="auto">{text}</li>)}</ul></div> : null}
       {incident.interpretation && !stale && <>
         <ValidatedForm onSubmit={confirm} className="grid gap-4">
           <fieldset className="field-grid" disabled={terminal || Boolean(pending) || Boolean(generationReady)}>
@@ -434,7 +435,7 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
           <Button variant="ghost" disabled={Boolean(pending)} onClick={() => setCancel(true)}>Cancel incident</Button>
         </div>
       </div>}
-      {terminal && hasPlans && <Link className="text-link" to={`${incidentPath}/plans`}>View approved plan</Link>}
+      {terminal && hasPlans && <Link className="text-link" to={`${incidentPath}/plans`}>{incident.status === "RESOLVED" ? "View approved plan" : "View plans"}</Link>}
     </section>}
     <Dialog open={approve && Boolean(current)} onOpenChange={open => !pending && setApprove(open)} title="Confirm schedule changes"
       description="Apply only the verified changes shown below to the event. Approval records a new plan version in History.">

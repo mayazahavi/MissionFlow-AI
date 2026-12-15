@@ -58,7 +58,7 @@ export function Shell({ event, children }: { event?: EventSummary; children: Rea
       <div className="workspace-sidebar-content">
       <nav className="workspace-nav" aria-label="Portfolio">
         <NavLink to="/events" end title="My Events" aria-label="My Events" onClick={() => closeMenu()}><CalendarDays size={18} aria-hidden /><span>My Events</span></NavLink>
-        <NavLink to="/events/new" title="Create Event" aria-label="Create Event" onClick={() => closeMenu()}><Plus size={18} aria-hidden /><span>Create Event</span></NavLink>
+        {user?.role === "MANAGER" && <NavLink to="/events/new" title="Create Event" aria-label="Create Event" onClick={() => closeMenu()}><Plus size={18} aria-hidden /><span>Create Event</span></NavLink>}
       </nav>
       {event && <>
         <label className="event-picker"><span>Event workspace</span>
@@ -126,5 +126,10 @@ export function WorkspaceLayout() {
   if (snapshot.isLoading) return <Shell><LoadingState label="Loading your event" /></Shell>;
   const accessLost = snapshot.error instanceof ApiError && [401, 403, 404].includes(snapshot.error.status);
   if (!snapshot.data || accessLost) return <Shell><ErrorState message={snapshot.error?.message ?? "Event unavailable"} onRetry={() => snapshot.refetch()} /></Shell>;
-  return <Shell event={snapshot.data.event}><div className="event-workspace"><Outlet key={eventId} context={{ snapshot: snapshot.data, refetch: snapshot.refetch }} /></div></Shell>;
+  return <Shell event={snapshot.data.event}><div className="event-workspace">
+    {snapshot.isRefetchError && <div className="workspace-context-note" role="status">
+      Event data could not be refreshed. The last loaded version is shown. <button type="button" className="text-link" onClick={() => void snapshot.refetch()}>Retry event refresh</button>
+    </div>}
+    <Outlet key={eventId} context={{ snapshot: snapshot.data, refetch: snapshot.refetch }} />
+  </div></Shell>;
 }

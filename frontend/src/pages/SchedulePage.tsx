@@ -18,11 +18,11 @@ import { api } from "../lib/api";
 import { summarizePlanningRules } from "../lib/planningRules";
 import { scheduleIssues } from "../lib/scheduleIssues";
 import { queryClient } from "../lib/query";
-import type { PlanningRules, PlanResult } from "../lib/types";
+import type { PlanningRules, PlanResult, ResponsePreference } from "../lib/types";
 import { formatDate, formatTime, localDayStart, localInput } from "../lib/utils";
 
 export function SchedulePage() {
-  const { snapshot, refetch } = useWorkspace();
+  const { snapshot, refetch, canManage } = useWorkspace();
   const { event, resources, activities } = snapshot;
   const [params, setParams] = useSearchParams();
   const selected = params.get("activity");
@@ -35,12 +35,13 @@ export function SchedulePage() {
   const [planner, setPlanner] = useState(false);
   const [preferences, setPreferences] = useState("");
   const [result, setResult] = useState<PlanResult>();
+  const [responsePreference, setResponsePreference] = useState<ResponsePreference>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [plannerError, setPlannerError] = useState<unknown>();
   const [showDiagnostics, setShowDiagnostics] = useState(!snapshot.validation.feasible);
   const [removal, setRemoval] = useState<{ lines: string[]; rules: PlanningRules; version: number }>();
-  const readonly = event.status === "ARCHIVED" || event.status === "COMPLETED";
+  const readonly = !canManage || event.status === "ARCHIVED" || event.status === "COMPLETED";
   const savedPreviews = useQuery({
     queryKey: ["schedule-previews", event.id, event.version],
     queryFn: () => api.schedulePreviews(event.id), enabled: planner && !readonly,
@@ -122,7 +123,12 @@ export function SchedulePage() {
 
   async function generate() {
     setBusy(true); setPlannerError(null); setResult(undefined);
-    try { setResult(await api.plan(event.id, event.version, preferences)); await savedPreviews.refetch(); }
+    try {
+      const preview = await api.plan(event.id, event.version, preferences, responsePreference);
+      if (preview.response_preference) setResponsePreference(preview.response_preference);
+      setResult(preview);
+      await savedPreviews.refetch();
+    }
     catch (caught) { setPlannerError(caught); } finally { setBusy(false); }
   }
 
@@ -224,7 +230,10 @@ export function SchedulePage() {
         }}>Review latest saved preview</Button>
       </div>}
       {!result && savedPreviews.isError && <Failure error={savedPreviews.error} />}
-      {result && !proposal && <div className="soft-card p-3 mt-4" role="status">{result.reason ?? result.questions?.join(" ") ?? result.status.replaceAll("_", " ")}</div>}
+      {result && !proposal && <div className="soft-card p-3 mt-4" role="status">
+        {result.questions?.length ? <ul className="list-disc ps-5">{result.questions.map(question => <li key={question} dir="auto">{question}</li>)}</ul> :
+          result.reason ?? result.status.replaceAll("_", " ")}
+      </div>}
       {proposal && <div className="review-content">
         <ProposalDetail snapshot={snapshot} proposal={proposal} />
         {preview.length > 0 && <ReviewDisclosure title="Full proposed timetable"><ul className="item-stack">{preview.map(item =>

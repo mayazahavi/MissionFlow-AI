@@ -314,6 +314,28 @@ function EventWizard({ initial }: { initial?: DraftSession }) {
             <ResourceRequirementFields value={item.resourceRequirements} disabled={busy} onChange={resourceRequirements => setActivities(rows => rows.map(row => row.id === item.id ? { ...row, resourceRequirements } : row))} />
           </details>
           <label className="check-line mt-2"><input type="checkbox" checked={rules.exclusive_activity_ids.includes(item.id)} onChange={e => setRules(previous => ({ ...previous, exclusive_activity_ids: e.target.checked ? [...previous.exclusive_activity_ids, item.id] : previous.exclusive_activity_ids.filter(id => id !== item.id) }))} />Runs alone across all rooms</label>
+          {activities.length > 1 && <details className="form-section mt-2">
+            <summary>Dependencies <ChevronDown size={16} aria-hidden /></summary>
+            <div className="grid gap-2">
+              {activities.filter(row => row.id !== item.id && row.title.trim()).map(row => {
+                const dependency = rules.dependencies.find(rule => rule.predecessor_id === row.id && rule.successor_id === item.id);
+                return <div className="grid gap-2" key={row.id}>
+                  <label className="check-line"><input type="checkbox" checked={Boolean(dependency)} onChange={e => {
+                    const include = e.target.checked;
+                    setRules(previous => ({ ...previous, dependencies: include
+                      ? [...previous.dependencies, { predecessor_id: row.id, successor_id: item.id, minimum_gap_minutes: 0 }]
+                      : previous.dependencies.filter(rule => rule.predecessor_id !== row.id || rule.successor_id !== item.id) }));
+                  }} />After {row.title}</label>
+                  {dependency && <label><span className="field-label">Gap after {row.title} in minutes</span>
+                    <input className="field-input" type="number" min={0} max={1440} required value={dependency.minimum_gap_minutes} onChange={e => {
+                      const minimum_gap_minutes = Number(e.target.value);
+                      setRules(previous => ({ ...previous, dependencies: previous.dependencies.map(rule =>
+                        rule.predecessor_id === row.id && rule.successor_id === item.id ? { ...rule, minimum_gap_minutes } : rule) }));
+                    }} /></label>}
+                </div>;
+              })}
+            </div>
+          </details>}
           <Button type="button" variant="ghost" onClick={() => {
             setActivities(rows => rows.filter((_, i) => i !== index));
             setRules(previous => ({ ...previous, dependencies: previous.dependencies.filter(row => row.predecessor_id !== item.id && row.successor_id !== item.id), exclusive_activity_ids: previous.exclusive_activity_ids.filter(id => id !== item.id), non_overlap: previous.non_overlap.filter(row => row.activity_id !== item.id && row.other_activity_id !== item.id), constraints: previous.constraints?.filter(row => row.activity_id !== item.id) }));

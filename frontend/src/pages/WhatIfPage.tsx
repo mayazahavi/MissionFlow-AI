@@ -28,6 +28,12 @@ function Metrics({ impact }: { impact: SimulationImpact }) {
 }
 
 export function WhatIfPage() {
+  const { canManage } = useWorkspace();
+  if (!canManage) return <><WorkspaceBanner title="Simulations" icon={FlaskConical} /><p className="workspace-context-note">An event manager can run a simulation.</p></>;
+  return <ScenarioWorkspace />;
+}
+
+function ScenarioWorkspace() {
   const { snapshot, refetch } = useWorkspace();
   const { event, resources, activities } = snapshot;
   const [text, setText] = useState("");
@@ -116,6 +122,7 @@ export function WhatIfPage() {
       }));
       const scenario = { base_version: baseVersion, hypothesis: {
         changes: typedChanges, unavailability, clarification_questions: [], planning_rules: rules,
+        response_preference: hypothesis?.response_preference,
       } };
       return api.simulate(event.id, scenario, signal);
     }, setResult);
@@ -151,7 +158,7 @@ export function WhatIfPage() {
     <Failure error={error} />
     {!result && Boolean(hypothesis?.clarification_questions.length) && <ValidatedForm className="surface-card section-pad grid gap-3 narrow-form mt-3" onSubmit={form => interpret(form, true)}>
       <h2 className="font-semibold">Clarify the scenario</h2>
-      <ul className="list-disc pl-5">{hypothesis?.clarification_questions.map(question => <li key={question}>{question}</li>)}</ul>
+      <ul className="list-disc pl-5">{hypothesis?.clarification_questions.map(question => <li key={question} dir="auto">{question}</li>)}</ul>
       <label><span className="field-label">Clarification answer</span><textarea className="field-textarea" dir="auto" value={answer}
         onChange={e => setAnswer(e.target.value)} maxLength={1500} required rows={2} /></label>
       <div><Button type="submit" loading={stage === "analysis"} disabled={busy}>Analyze with updated details</Button></div>

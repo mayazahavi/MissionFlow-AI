@@ -1,9 +1,10 @@
 import { ArrowLeft, ArrowRight, CircleAlert, Eye, EyeOff } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Logo } from "../components/Logo";
+import { LoadingState } from "../components/Feedback";
 import { ValidatedForm } from "../components/ValidatedForm";
 import { Button } from "../components/ui/Button";
 import { useAuth } from "../features/auth/AuthContext";
@@ -19,24 +20,27 @@ function accountError(error: unknown, isRegister: boolean) {
 }
 
 export function LoginPage() {
-  const { user, login, register } = useAuth();
+  const { user, loading, login, register } = useAuth();
   const location = useLocation();
   const isRegister = location.pathname === "/register";
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
   const [visible, setVisible] = useState(false);
   const from = (location.state as { from?: string } | null)?.from;
-  const destination = from?.startsWith("/events") ? from : "/events";
+  const destination = typeof from === "string" && /^\/events(?:[/?]|$)/.test(from) && !from.includes("\\") ? from : "/events";
+  if (loading) return <LoadingState label="Checking your session" />;
   if (user) return <Navigate to={destination} replace />;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
+    if (submitting.current) return;
     const data = new FormData(event.currentTarget);
     const password = String(data.get("password"));
     const email = String(data.get("email")).trim();
     setError("");
+    submitting.current = true;
     setSaving(true);
     try {
       if (isRegister) await register(String(data.get("name")).trim(), email, password, String(data.get("confirmation")));
@@ -46,6 +50,7 @@ export function LoginPage() {
     } catch (caught) {
       setError(accountError(caught, isRegister));
     } finally {
+      submitting.current = false;
       setSaving(false);
     }
   }
@@ -59,8 +64,10 @@ export function LoginPage() {
         <p className="auth-intro">{isRegister ? "Set up your MissionFlow AI workspace." : "Welcome back to your event workspace."}</p>
         <ValidatedForm className="auth-form" key={location.pathname} onSubmit={submit}
           onInput={() => { if (error) setError(""); }}
-          validate={data => isRegister && data.get("password") !== data.get("confirmation")
-            ? { confirmation: "The passwords must match." } : {}}>
+          validate={data => isRegister ? {
+            ...(String(data.get("name") ?? "").trim().length < 2 ? { name: "Enter your full name." } : {}),
+            ...(data.get("password") !== data.get("confirmation") ? { confirmation: "The passwords must match." } : {}),
+          } : {}}>
           {isRegister && <div data-field>
             <label className="field-label" htmlFor="full-name">Full name</label>
             <input className="field-input" id="full-name" name="name" data-required-message="Enter your full name." required minLength={2} maxLength={160} autoComplete="name" />

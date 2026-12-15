@@ -92,6 +92,8 @@ export function OverviewReadiness({ snapshot, roomCount, activityCount, schedule
     { label: "Rooms configured", action: "Configure rooms", done: roomCount > 0, path: "resources" },
     { label: "Activities defined", action: "Add activities", done: activityCount > 0, path: "schedule" },
     { label: "Times and rooms assigned", action: "Assign times and rooms", done: activityCount > 0 && scheduledCount === activityCount, path: "schedule" },
+    { label: "Required staff and equipment assigned", action: "Review required assignments",
+      done: activityCount > 0 && scheduledCount === activityCount && !validation.violations.some(issue => ["UNASSIGNED_STAFF", "UNASSIGNED_EQUIPMENT", "REQUIRED_ROLE_MISSING", "REQUIRED_CAPABILITY_MISSING"].includes(issue.code)), path: "schedule" },
     { label: "Schedule validated", action: "Validate schedule", done: event.status === "READY" && validation.feasible, path: "schedule" },
   ];
   const completed = checks.filter(item => item.done).length;
@@ -126,19 +128,20 @@ export function OverviewLiveSchedule({ event, resources, scheduled, now }: {
 }) {
   const root = `/events/${event.id}/schedule`;
   const active = scheduled.filter(activity => Date.parse(activity.starts_at) <= now && Date.parse(activity.ends_at) > now);
-  const upcoming = scheduled.find(activity => Date.parse(activity.starts_at) > now);
+  const upcoming = scheduled.filter(activity => Date.parse(activity.starts_at) > now);
   const today = eventDay(now, event.timezone);
-  const slots = [{ label: "In progress", activity: active[0], extra: Math.max(0, active.length - 1) },
-    { label: "Up next", activity: upcoming, extra: 0 }];
+  const slots = [{ label: "In progress", activities: active, extraLabel: "in progress" },
+    { label: "Up next", activities: upcoming, extraLabel: "upcoming" }];
 
   return <section className="surface-card overview-panel overview-live" aria-labelledby="overview-live-title">
     <WorkspaceSectionTitle title="Live schedule" id="overview-live-title" icon={CalendarClock}
       action={<Link className="text-link overview-panel-link" to={root}>Schedule <ArrowRight size={15} aria-hidden /></Link>} />
     <dl className="overview-live-list">
-      {slots.map(({ label, activity, extra }) => {
+      {slots.map(({ label, activities, extraLabel }) => {
+        const [activity, ...remaining] = activities;
         const room = activity && resources.find(resource => resource.id === activity.room_id)?.name;
         return <div key={label}>
-        <dt><span data-live={label === "In progress" && Boolean(activity)} />{label}</dt>
+        <dt><span data-live={label === "In progress" && Boolean(activity)} />{label} <small aria-label={`${activities.length} ${activities.length === 1 ? "activity" : "activities"} ${extraLabel}`}>{activities.length}</small></dt>
         <dd>{activity ? <Link className="overview-live-session" to={`${root}?activity=${activity.id}`}>
           <strong dir="auto">{activity.title}</strong>
           <span>{eventDay(Date.parse(activity.starts_at), event.timezone) !== today && `${formatDate(activity.starts_at, event.timezone)} · `}
@@ -146,7 +149,7 @@ export function OverviewLiveSchedule({ event, resources, scheduled, now }: {
             {room && <> · <bdi>{room}</bdi></>}
           </span>
         </Link> : <span className="overview-muted">{label === "In progress" ? "No activities in progress" : "No upcoming activities"}</span>}
-          {extra > 0 && <Link className="text-link overview-live-more" to={root}>+{extra} more in progress</Link>}
+          {remaining.length > 0 && <Link className="text-link overview-live-more" to={root}>+{remaining.length} more {extraLabel}</Link>}
         </dd>
         </div>;
       })}

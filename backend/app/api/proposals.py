@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import select, update
 
+from app.ai.language import ResponsePreference, response_preference
 from app.api.planning import orchestrator
 from app.dependencies import DBSession, ManagerUser
 from app.models import Event, Incident, IncidentStatus, Proposal, ProposalStatus
@@ -99,9 +100,11 @@ async def retry_explanation(
     if proposal.explanation and not proposal.agent_metadata.get("narration_error"):
         return proposal
     impact = {key: value for key, value in proposal.impact.items() if key != "diff"}
-    narrative = await orchestrator(
+    pipeline = orchestrator(
         request, "proposal_explanation", event, proposal.incident_id
-    ).impact_agent.run(
+    )
+    response_preference.set(ResponsePreference.model_validate(proposal.agent_metadata.get("response_preference") or {}))
+    narrative = await pipeline.impact_agent.run(
         human_diff(event, proposal.impact.get("diff", [])),
         impact,
     )

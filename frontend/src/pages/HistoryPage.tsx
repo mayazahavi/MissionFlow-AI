@@ -80,10 +80,17 @@ export function HistoryPage() {
           <div><dt>Event version</dt><dd>{selected.old_version} → {selected.new_version}</dd></div>
         </dl>
         {selected.incident_id && <Link className="text-link" to={`${root}/incidents/${selected.incident_id}`}>View incident</Link>}
+        {(selected.request_id || selected.proposal_id) && <details>
+          <summary>Audit references</summary>
+          <dl className="audit-meta">
+            {selected.request_id && <div><dt>Request ID</dt><dd className="break-all">{selected.request_id}</dd></div>}
+            {selected.proposal_id && <div><dt>Proposal ID</dt><dd className="break-all">{selected.proposal_id}</dd></div>}
+          </dl>
+        </details>}
         {decision && <section className="soft-card p-3">
-          <h3>{decision.title}</h3>
+          <h3 dir="auto">{decision.title}</h3>
           <p>{decision.impact.changed_activities} {decision.impact.changed_activities === 1 ? "activity" : "activities"} changed · {decision.impact.absolute_shift_minutes ?? decision.impact.total_delay_minutes} min total shift · Score {decision.impact.disruption_score}</p>
-          {decision.explanation && <p>{decision.explanation}</p>}
+          {decision.explanation && <p dir="auto">{decision.explanation}</p>}
         </section>}
         <AuditChanges snapshot={snapshot} diff={selected.diff.filter(row => !row.decision)} />
       </div>}

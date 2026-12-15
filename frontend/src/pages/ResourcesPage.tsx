@@ -23,7 +23,7 @@ const tabs = [
 ] as const;
 
 export function ResourcesPage() {
-  const { snapshot, refetch } = useWorkspace();
+  const { snapshot, refetch, canManage } = useWorkspace();
   const { event, resources, activities } = snapshot;
   const [params, setParams] = useSearchParams();
   const selected = resources.find(row => row.id === params.get("resource"));
@@ -33,7 +33,7 @@ export function ResourcesPage() {
   const [creating, setCreating] = useState(false);
   const [restoring, setRestoring] = useState<string>();
   const [restoreError, setRestoreError] = useState<unknown>();
-  const readonly = event.status === "ARCHIVED" || event.status === "COMPLETED";
+  const readonly = !canManage || event.status === "ARCHIVED" || event.status === "COMPLETED";
   const labels = tabs.find(item => item.kind === tab)!;
   const rows = resources.filter(row => row.kind === tab &&
     [row.name, row.code, ...row.capabilities].some(value => value.toLowerCase().includes(search.toLowerCase().trim())));

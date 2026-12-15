@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.ai.contracts import DraftAvailability, DraftContent
 from app.ai.incident_facts import _utc_times, resolve_outage_window
+from app.ai.language import prose
 from app.models import ResourceKind
 from app.schemas import ResourceRequirement
 from app.services.planning_rules import map_rules, merge_rules, rule_ids, rule_room_ids
@@ -99,7 +100,8 @@ def _merge_entities(previous, proposed, name, fields, accumulating=()):
                         matches.append(candidate)
             if len(matches) > 1:
                 questions.append(
-                    f"Which existing entry does {label} refer to, or is it a new entry?"
+                    prose(f"Which existing entry does {label} refer to, or is it a new entry?",
+                          f"לאיזו רשומה קיימת מתייחס השם {label}, או שזו רשומה חדשה?")
                 )
                 continue
             key = matches[0] if matches else uuid4().hex
@@ -159,7 +161,11 @@ def _normalize_availability(draft):
                 normalized[reported_start, reported_end] = original
         resource.availability = list(normalized.values())[:50]
         if any(_absolute_window(row) is None for row in resource.availability):
-            draft.availability_questions[resource.draft_id] = f"When is {resource.name} available? Review the date, start and end times in its availability fields."
+            draft.availability_questions[resource.draft_id] = (
+                f"מתי {resource.name} זמין? בדקו את התאריך ואת שעת ההתחלה והסיום בשדות הזמינות."
+                if draft.response_preference.language == "he"
+                else f"When is {resource.name} available? Review the date, start and end times in its availability fields."
+            )
 
 
 def _normalize_requirements(draft):
@@ -195,7 +201,18 @@ def _normalize_requirements(draft):
 
 
 def refresh_draft_checks(draft: DraftContent) -> DraftContent:
-    draft.clarification_questions = [question for question in draft.clarification_questions if question.startswith("Which existing entry does ")]
+    prior_questions = draft.clarification_questions
+    questions = [question for question in prior_questions if question.startswith(("Which existing entry does ", "לאיזו רשומה קיימת"))]
+    hebrew = draft.response_preference.language == "he"
+    for room in draft.resource_placeholders:
+        if room.kind != "ROOM" or room.capacity is not None:
+            continue
+        question = next((value for value in prior_questions
+                         if room.name.casefold() in value.casefold()
+                         and re.search(r"capacity|seats?|קיבולת|מקומות|מושבים", value, re.I)
+                         and bool(re.search(r"[א-ת]", value.replace(room.name, ""))) == hebrew), None)
+        questions.append(question or (f"מה הקיבולת של {room.name}?" if hebrew else f"What is the capacity of {room.name}?"))
+    draft.clarification_questions = list(dict.fromkeys(questions))[:10]
     if draft.timezone:
         draft.timezone_suggestion = None
         zone = ZoneInfo(draft.timezone)
@@ -270,7 +287,6 @@ def merge_draft(
     extracted.planning_rules = previous.planning_rules if missing_references else rules
     _normalize_requirements(extracted)
     _ground_named_availability(extracted, narrative)
-    refresh_draft_checks(extracted)
     # Placement is delegated to the planner. Missing event fields, unresolved
     # requirements and resource windows each have their own editable review.
     extracted.clarification_questions = list(
@@ -278,8 +294,9 @@ def merge_draft(
             [
                 *questions,
                 *resource_questions,
+                *extracted.clarification_questions,
             ]
         )
     )[:10]
     extracted.unresolved_requirements = list(dict.fromkeys(extracted.unresolved_requirements))[:10]
-    return extracted
+    return refresh_draft_checks(extracted)

@@ -659,7 +659,7 @@ button:disabled {
 .workspace-breadcrumb { overflow: hidden; }
 .workspace-breadcrumb > * { min-width: 0; }
 .workspace-breadcrumb > :last-child { flex-shrink: 1; }
-.workspace-breadcrumb > :has(> [aria-current="page"]) { flex: 0 0 auto; max-width: 50%; }
+.workspace-breadcrumb > :has(> [aria-current="page"]) { flex: none; }
 .workspace-content { width: min(1280px, 100%); padding: clamp(16px, 2.2vw, 28px) clamp(14px, 2.6vw, 34px) 30px; }
 .workspace-content :is(.page-title-group, .toolbar, .settings-grid, .compare-grid, .data-table, .wizard-form, .resource-grid) { overflow-wrap: anywhere; }
 .workspace-content :is(.settings-grid, .compare-grid, .wizard-layout) > * { min-width: 0; }

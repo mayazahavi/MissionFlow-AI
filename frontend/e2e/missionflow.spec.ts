@@ -136,7 +136,7 @@ test("account moves from an empty portfolio through scheduling, incident approva
   expect(pageErrors).toEqual([]);
 });
 
-test("landing leads to sign-in and registration fits the viewport", async ({ page, isMobile }, testInfo) => {
+test("landing exposes sign-in and registration and both fit the viewport", async ({ page, isMobile }, testInfo) => {
   await page.goto("/");
   const headline = page.getByRole("heading", { name: /Plan the event/ });
   const heroImage = page.locator(".landing-visual img");
@@ -159,7 +159,8 @@ test("landing leads to sign-in and registration fits the viewport", async ({ pag
   await page.screenshot({ path: testInfo.outputPath("landing.png"), fullPage: true });
   await page.keyboard.press("Tab");
   await expect(page.locator(":focus")).toBeVisible();
-  await page.getByRole("link", { name: "Get started" }).first().click();
+  await expect(page.getByRole("link", { name: "Get started" }).first()).toHaveAttribute("href", "/register");
+  await banner.getByRole("link", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   await expect(page.getByLabel("Email address")).toHaveValue("");

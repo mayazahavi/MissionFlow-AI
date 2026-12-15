@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { EmptyState, ErrorState } from "../components/Feedback";
 import { StatusBadge } from "../components/StatusBadge";
 import { WorkspaceBanner } from "../components/WorkspaceUI";
+import { useAuth } from "../features/auth/AuthContext";
 import { Shell } from "../layouts/WorkspaceLayout";
 import { api } from "../lib/api";
 import { eventCover } from "../lib/eventCover";
@@ -48,21 +49,25 @@ function EventCard({ event }: { event: EventSummary }) {
 }
 
 export function AppHomePage() {
+  const canManage = useAuth().user?.role === "MANAGER";
   const [status, setStatus] = useState("All");
   const [search, setSearch] = useState("");
-  const query = useQuery({ queryKey: ["events"], queryFn: api.events });
+  const query = useQuery({
+    queryKey: ["events"], queryFn: api.events,
+    refetchOnMount: "always", refetchOnWindowFocus: "always",
+  });
   const events = query.data ?? [];
   const term = search.trim().toLocaleLowerCase();
   const visible = events.filter(event => (status === "All" || status.toUpperCase() === event.status) &&
     [event.name, event.venues[0]?.name].some(value => value?.toLocaleLowerCase().includes(term)));
   return <Shell>
     <WorkspaceBanner icon={CalendarDays} title="My Events"
-      action={<Link className="action-link" to="/events/new"><Plus size={18} aria-hidden />New event</Link>} />
+      action={canManage && <Link className="action-link" to="/events/new"><Plus size={18} aria-hidden />New event</Link>} />
     {query.isLoading ? <div className="portfolio-list" role="status" aria-label="Loading events">{[1,2,3].map(i => <div key={i} className="skeleton portfolio-skeleton" />)}</div> :
       query.isError ? <ErrorState message={query.error.message} onRetry={() => query.refetch()} /> :
-      !events.length ? <div className="portfolio-empty"><div><CalendarDays size={36} aria-hidden /><h2>Your first event starts here</h2>
-        <p>Create an event, add rooms and activities, and build a schedule around your team’s resources.</p>
-        <Link className="action-link" to="/events/new"><Plus size={18} />Create your first event</Link></div>
+      !events.length ? <div className="portfolio-empty"><div><CalendarDays size={36} aria-hidden /><h2>{canManage ? "Your first event starts here" : "No events available"}</h2>
+        {canManage && <><p>Create an event, add rooms and activities, and build a schedule around your team’s resources.</p>
+        <Link className="action-link" to="/events/new"><Plus size={18} />Create your first event</Link></>}</div>
         <figure><img src="/imagery/summit-stage.jpg" alt="" /><figcaption className="image-caption">Illustrative conference image</figcaption></figure>
       </div> : <>
         <div className="portfolio-controls">

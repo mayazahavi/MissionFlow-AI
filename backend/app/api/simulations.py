@@ -24,9 +24,10 @@ from app.ai.contracts import (
     Unavailability,
 )
 from app.ai.providers import AIProviderError
+from app.ai.language import ResponsePreference, prose, response_preference
 from app.config import get_settings
 from app.api.planning import orchestrator
-from app.dependencies import CurrentUser, DBSession
+from app.dependencies import DBSession, ManagerUser
 from app.models import Event, ResourceKind
 from app.schemas import AssignmentInput, SimulationRequest, SimulationResponse
 from app.services.constraints import (
@@ -137,6 +138,7 @@ def _retain_clarified_facts(previous: ScenarioHypothesis, current: ScenarioHypot
             "changes": list(changes.values()), "unavailability": list(outages.values()),
             "clarification_questions": current.clarification_questions,
             "planning_rules": merge_rules(previous.planning_rules, current.planning_rules),
+            "response_preference": current.response_preference,
         })
     except ValidationError:
         return current.model_copy(update={"clarification_questions": [
@@ -146,14 +148,15 @@ def _retain_clarified_facts(previous: ScenarioHypothesis, current: ScenarioHypot
 
 @router.post("/simulate/interpret")
 async def interpret_scenario(
-    event_id: str, payload: ScenarioInput, db: DBSession, user: CurrentUser, request: Request
+    event_id: str, payload: ScenarioInput, db: DBSession, user: ManagerUser, request: Request
 ):
     event = owned_event(db, event_id, user.id)
     version = event.version
     if payload.base_version is not None and payload.base_version != version:
         _stale()
     hypothesis = await orchestrator(request, "scenario_simulator", event).interpret_scenario(
-        event, payload.text, payload.answers
+        event, payload.text, payload.answers,
+        payload.previous_hypothesis.response_preference if payload.previous_hypothesis is not None else None,
     )
     # An additive clarification must not discard earlier reviewed windows or rules.
     if payload.answers and not re.search(r"\b(?:replace|instead|remove|ignore)\b|במקום|הסר|בטל", payload.answers[-1], re.I):
@@ -173,7 +176,7 @@ async def interpret_scenario(
         not _has_scenario_input(hypothesis)
         and not hypothesis.clarification_questions
     ):
-        hypothesis.clarification_questions = ["Which activity or resource changes, and when?"]
+        hypothesis.clarification_questions = [prose("Which activity or resource changes, and when?", "איזו פעילות או איזה משאב משתנים, ומתי?")]
     try:
         _reviewed_snapshot(event, hypothesis)
     except HTTPException as exc:
@@ -201,7 +204,7 @@ async def simulate(
     event_id: str,
     payload: ScenarioRun | SimulationRequest,
     db: DBSession,
-    user: CurrentUser,
+    user: ManagerUser,
     request: Request,
 ):
     event = owned_event(db, event_id, user.id)
@@ -317,6 +320,7 @@ async def simulate(
     if search_status in {"FEASIBLE", "NO_IMPACT"}:
         zone = ZoneInfo(event.timezone)
         evidence = {
+            "response_preference": payload.hypothesis.response_preference.model_dump(),
             "diff": human_diff(event, result.hypothetical_diff),
             "impact": {
                 **hypothetical_impact, "event time zone": event.timezone,
@@ -369,7 +373,9 @@ async def simulate(
 
 
 async def _narrate(request, event, evidence):
-    narrative = await orchestrator(request, "scenario_simulator", event).impact_agent.run(evidence["diff"], evidence["impact"])
+    pipeline = orchestrator(request, "scenario_simulator", event)
+    response_preference.set(ResponsePreference.model_validate(evidence.get("response_preference") or {}))
+    narrative = await pipeline.impact_agent.run(evidence["diff"], evidence["impact"])
     text = " ".join([narrative.summary, *narrative.tradeoffs, *narrative.operational_notes])
     if re.search(r"<[^>]+>|https?://|\[[^]]*\]\(|[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|\b(?:room_id|starts_at|ends_at)\b", text, re.I):
         raise AIProviderError("AI_UNGROUNDED_NARRATION", "The explanation contained unsupported references.")
@@ -398,7 +404,7 @@ async def _narrate(request, event, evidence):
 
 
 @router.post("/simulate/narrate")
-async def retry_narration(event_id: str, payload: ScenarioNarrationRetry, db: DBSession, user: CurrentUser, request: Request):
+async def retry_narration(event_id: str, payload: ScenarioNarrationRetry, db: DBSession, user: ManagerUser, request: Request):
     event = owned_event(db, event_id, user.id)
     settings = get_settings()
     try:

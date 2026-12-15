@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from calendar import month_name
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, time, timedelta
 from unicodedata import normalize
@@ -14,11 +15,23 @@ from app.ai.contracts import (
     ScenarioHypothesis,
     Unavailability,
 )
+from app.ai.language import prose
 from app.models import Event
 from app.services.constraints import as_utc
 from app.schemas import ActivitySchedulingRule, SavedPrecedence
 
 _DAY = timedelta(days=1)
+_MONTHS = {name.casefold(): index for index, name in enumerate(month_name) if name}
+_MONTHS.update(dict(zip(
+    "ינואר פברואר מרץ אפריל מאי יוני יולי אוגוסט ספטמבר אוקטובר נובמבר דצמבר".split(),
+    range(1, 13), strict=True,
+)))
+_MONTH_NAMES = "|".join(_MONTHS)
+_NAMED_DATE = re.compile(
+    rf"\b(?:(?P<month_first>{_MONTH_NAMES})\s+(?P<day_last>\d{{1,2}}),?|"
+    rf"(?P<day_first>\d{{1,2}})\s+(?:ב)?(?P<month_last>{_MONTH_NAMES}))\s+(?P<year>\d{{4}})\b",
+    re.I,
+)
 _REPORTED_TIME = re.compile(
     r"(?:(\d{4}-\d{2}-\d{2})[T ])?(\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})?)"
 )
@@ -38,6 +51,23 @@ def _utc_times(day: date, clock: time, zone: ZoneInfo) -> set[datetime]:
         return {local.astimezone(UTC)}
     instants = {local.replace(tzinfo=zone, fold=fold).astimezone(UTC) for fold in (0, 1)}
     return {value for value in instants if value.astimezone(zone).replace(tzinfo=None) == local}
+
+
+def event_day_for_clock(text: str, event: Event, zone: ZoneInfo) -> date | None:
+    """Resolve an explicitly named day or an unambiguous single-day event."""
+    try:
+        days = {date.fromisoformat(value) for value in re.findall(r"\b\d{4}-\d{2}-\d{2}\b", text)}
+        for match in _NAMED_DATE.finditer(text):
+            month = match["month_first"] or match["month_last"]
+            day = match["day_first"] or match["day_last"]
+            days.add(date(int(match["year"]), _MONTHS[month.casefold()], int(day)))
+    except ValueError:
+        return None
+    if days:
+        return next(iter(days)) if len(days) == 1 else None
+    start = as_utc(event.starts_at).astimezone(zone).date()
+    end = (as_utc(event.ends_at) - timedelta(microseconds=1)).astimezone(zone).date()
+    return start if start == end else None
 
 
 def _dates_for_window(
@@ -66,18 +96,20 @@ def resolve_outage_window(
 ) -> tuple[tuple[datetime, datetime] | None, str | None]:
     """Return one grounded UTC window or a clarification question."""
     if not starts_at or not ends_at:
-        return None, "What are the start and end times of the outage?"
+        return None, prose("What are the start and end times of the outage?", "מתי מתחיל חוסר הזמינות ומתי הוא מסתיים?")
     try:
         start_day, start_clock = _parse_reported_time(starts_at)
         end_day, end_clock = _parse_reported_time(ends_at)
     except ValueError:
-        return None, "What are the outage start and end times? Include the dates if known."
+        return None, prose("What are the outage start and end times? Include the dates if known.",
+                           "מתי מתחיל חוסר הזמינות ומתי הוא מסתיים? נא לציין תאריכים אם הם ידועים.")
 
     zone = ZoneInfo(event.timezone)
     event_start, event_end = as_utc(event.starts_at), as_utc(event.ends_at)
     overnight = end_clock.replace(tzinfo=None) < start_clock.replace(tzinfo=None)
     if overnight and not infer_overnight and (not start_day or not end_day):
-        return None, "The outage end appears to be before its start. Specify both dates if it crosses midnight."
+        return None, prose("The outage end appears to be before its start. Specify both dates if it crosses midnight.",
+                           "שעת הסיום קודמת לשעת ההתחלה. אם חוסר הזמינות נמשך מעבר לחצות, נא לציין את שני התאריכים.")
     matches = set()
     ordered = False
     try:
@@ -88,7 +120,8 @@ def resolve_outage_window(
             if len(starts) != 1 or len(ends) != 1:
                 return (
                     None,
-                    "The outage time is ambiguous or unavailable during a clock change. Please specify the date and UTC offset.",
+                    prose("The outage time is ambiguous or unavailable during a clock change. Please specify the date and UTC offset.",
+                          "שעת חוסר הזמינות אינה חד-משמעית עקב החלפת השעון. נא לציין תאריך והיסט מ-UTC."),
                 )
             start, end = starts.pop(), ends.pop()
             if start < end:
@@ -96,14 +129,15 @@ def resolve_outage_window(
                 if start < event_end and end > event_start:
                     matches.add((start, end))
                     if len(matches) > 1:
-                        return None, "On which date does the outage start?"
+                        return None, prose("On which date does the outage start?", "באיזה תאריך מתחיל חוסר הזמינות?")
     except (OverflowError, ValueError):
-        return None, "What are the calendar dates of the outage?"
+        return None, prose("What are the calendar dates of the outage?", "מהם תאריכי חוסר הזמינות?")
     if matches:
         return matches.pop(), None
     if not ordered:
-        return None, "When does the outage end after it begins?"
-    return None, "Which date and time within the event operating window is affected?"
+        return None, prose("When does the outage end after it begins?", "מתי מסתיים חוסר הזמינות לאחר שעת ההתחלה?")
+    return None, prose("Which date and time within the event operating window is affected?",
+                       "באיזה תאריך ובאילו שעות מתקיים חוסר הזמינות במהלך האירוע?")
 
 
 def _key(value: str) -> str:
@@ -200,24 +234,76 @@ def _equipment_facts(reported: ReportedUnavailability, kind: str, questions: lis
         return None, []
     quantity, numbers = reported.unavailable_quantity, reported.unit_numbers
     if numbers and (len(set(numbers)) != len(numbers) or quantity not in (None, len(numbers))):
-        questions.append("Confirm the count and the distinct equipment unit numbers that are affected.")
+        questions.append(prose("Confirm the count and the distinct equipment unit numbers that are affected.",
+                               "נא לאשר כמה יחידות ציוד אינן זמינות ואת המספרים של היחידות האלה."))
         return quantity, []
     return quantity or (len(numbers) if numbers else None), numbers
 
 
+_REPORTED_SCHEDULE_BOUND = re.compile(
+    r"(?:(?P<earliest>\b(?:no earlier than|not (?:begin |start )?before|at or after)\b"
+    r"|לא\s+(?:תתחיל\s+|יתחיל\s+)?לפני|אסור\s+להתחיל\s+לפני|לכל\s+המוקדם)"
+    r"|(?P<latest>\b(?:no later than|not after|at or before)\b|לא\s+אחרי|לכל\s+המאוחר))"
+    r"\s*(?:ב[־-]?)?(?P<hour>[01]?\d|2[0-3]):(?P<minute>[0-5]\d)(?![\d:+-])",
+    re.I,
+)
+
+
+def _ground_reported_schedule_bounds(event, rules, text, activities, affected_id, questions):
+    if re.search(r"\b(?:UTC|GMT)\b|[+-]\d{2}:\d{2}", text, re.I):
+        return rules
+    zone = ZoneInfo(event.timezone)
+    bounds = {}
+    for clause in re.split(r"[.!?;\n]+", text):
+        if re.search(r"\b(?:prefer|if possible|ideally)\b|אם אפשר|עדיף|מעדיפ", clause, re.I):
+            continue
+        matches = list(_REPORTED_SCHEDULE_BOUND.finditer(clause))
+        if not matches:
+            continue
+        normalized = f" {_key(clause.strip())} "
+        names = [row["id"] for row in activities
+                 if re.search(rf"(?<!\w){re.escape(_key(row['title']))}(?!\w)", normalized)]
+        if len(names) > 1 or (not names and not affected_id):
+            questions.append(prose("Which activity does this time limit apply to?",
+                                   "לאיזו פעילות שייכת מגבלת השעה?"))
+            continue
+        target = names[0] if names else affected_id
+        calendar_day = event_day_for_clock(text, event, zone)
+        for match in matches:
+            ends = re.search(r"\b(?:finish|end|conclude)\b|תסתיים|יסתיים|להסתיים|שעת הסיום",
+                             clause[:match.start()], re.I)
+            if bool(ends) == bool(match["earliest"]):
+                continue  # Only start lower bounds and end upper bounds fit this contract.
+            clock = time(int(match["hour"]), int(match["minute"]))
+            instants = _utc_times(calendar_day, clock, zone) if calendar_day else set()
+            if len(instants) != 1:
+                questions.append(prose("Specify the date and UTC offset of the time limit.",
+                                       "מה התאריך ומה ההיסט מ-UTC של מגבלת השעה?"))
+                continue
+            field = "earliest_start" if match["earliest"] else "latest_end"
+            bounds.setdefault(target, {})[field] = instants.pop()
+    if not bounds:
+        return rules
+    return rules.model_copy(update={"constraints": [
+        *(rule.model_copy(update={field: None for field in bounds.get(rule.activity_id, {})})
+          for rule in rules.constraints),
+        *(ActivitySchedulingRule(activity_id=target, **fields) for target, fields in bounds.items()),
+    ]})
+
+
 def ground_incident(event: Event, extraction: IncidentExtraction, context: dict,
-                    previous: ReportedUnavailability | None = None) -> IncidentFacts:
+                    previous: ReportedUnavailability | None = None, *, report: str = "") -> IncidentFacts:
     activities = context["activities"]
     activity_id = _resolve_id(extraction.activity_id, activities)
     questions = list(extraction.clarification_questions)
     if extraction.activity_id and not activity_id:
-        questions.append("Which activity in this event is affected?")
+        questions.append(prose("Which activity in this event is affected?", "איזו פעילות באירוע מושפעת?"))
 
     preserved = [
         _resolve_id(reference, activities) for reference in extraction.preserve_activity_ids
     ]
     if None in preserved:
-        questions.append("Which existing activities should stay fixed?")
+        questions.append(prose("Which existing activities should stay fixed?", "אילו פעילויות צריכות להישאר בשיבוץ הקיים?"))
 
     outage = None
     partial = extraction.unavailability
@@ -242,7 +328,9 @@ def ground_incident(event: Event, extraction: IncidentExtraction, context: dict,
         partial = reported.model_copy(update={"resource_id": resource_id})
         window, question = resolve_outage_window(event, partial.starts_at, partial.ends_at)
         if not resource_id:
-            questions.append(f"Which existing {kind.lower()} resource is unavailable?")
+            subjects = {"ROOM": "חדר", "STAFF": "איש צוות", "EQUIPMENT": "פריט ציוד"}
+            questions.append(prose(f"Which existing {kind.lower()} resource is unavailable?",
+                                   f"איזה {subjects[kind]} באירוע אינו זמין?"))
         if question:
             questions.append(question)
         if resource_id and window:
@@ -257,9 +345,11 @@ def ground_incident(event: Event, extraction: IncidentExtraction, context: dict,
     rooms = [row for row in context["resources"] if row["kind"] == "ROOM"]
     room_ids = {ref: _resolve_id(ref, rooms) for ref in rule_room_ids(rules)}
     if None in activity_ids.values() or None in room_ids.values():
-        questions.append("Which existing activities and rooms do the scheduling requirements refer to?")
+        questions.append(prose("Which existing activities and rooms do the scheduling requirements refer to?",
+                               "לאילו פעילויות וחדרים קיימים מתייחסות דרישות השיבוץ?"))
     else:
         rules = map_rules(rules, activity_ids, room_ids)
+        rules = _ground_reported_schedule_bounds(event, rules, report, activities, activity_id, questions)
 
     return canonical_incident_locks(event, IncidentFacts(
         type=extraction.type,
@@ -305,7 +395,16 @@ def ground_scenario(
     windows = []
     def is_baseline_policy(item: str) -> bool:
         phrase = _key(item).strip(". ")
+        # A model can repeat several ordinary solver policies in one string.
+        clauses = [clause.strip() for clause in phrase.split(";") if clause.strip()]
+        if len(clauses) > 1:
+            return all(is_baseline_policy(clause) for clause in clauses)
         if re.fullmatch(r"(?:minimi[sz]e (?:disruption|changes)|do not cancel (?:any )?activities)", phrase):
+            return True
+        if re.fullmatch(r"(?:(?:all|both|the) )?(?:activities|sessions) (?:can|may) be (?:rescheduled|moved)", phrase):
+            return True
+        if re.fullmatch(r"אפשר לשנות את (?:שעות וחדרי|זמני וחדרי|שעות|זמני|חדרי) הפעילויות"
+                        r"(?: תוך שמירה על (?:המשכים|משך הפעילויות) ודרישות הציוד)?", phrase):
             return True
         if not re.match(r"^(?:preserve|keep|retain)\b", phrase):
             return False
@@ -323,7 +422,8 @@ def ground_scenario(
         resource_id = _resolve_id(outage.resource_id, context["resources"])
         window, question = resolve_outage_window(event, outage.starts_at, outage.ends_at, infer_overnight=False)
         if not resource_id:
-            questions.append("Which existing resource is unavailable in this scenario?")
+            questions.append(prose("Which existing resource is unavailable in this scenario?",
+                                   "איזה משאב קיים אינו זמין בתרחיש הזה?"))
         if question:
             questions.append(question)
         if resource_id and window:
@@ -332,10 +432,14 @@ def ground_scenario(
             if row["kind"] == "EQUIPMENT" and (
                 (quantity or 0) > row["quantity"] or any(number > row["quantity"] for number in numbers)
             ):
-                questions.append(f"Confirm the unavailable units of {row['name']}. The number must be within its inventory.")
+                questions.append(prose(
+                    f"Confirm the unavailable units of {row['name']}. The number must be within its inventory.",
+                    f"כמה יחידות של {row['name']} אינן זמינות? המספר צריך להיות בטווח המלאי הקיים.",
+                ))
                 continue
             if row["kind"] == "EQUIPMENT" and row.get("quantity", 1) > 1 and quantity is None:
-                questions.append(f"How many units of {row['name']} are unavailable?")
+                questions.append(prose(f"How many units of {row['name']} are unavailable?",
+                                       f"כמה יחידות של {row['name']} אינן זמינות?"))
                 continue
             windows.append(
                 Unavailability(resource_id=resource_id, starts_at=window[0], ends_at=window[1],
@@ -348,7 +452,8 @@ def ground_scenario(
     rooms = {ref: _resolve_id(ref, [row for row in context["resources"] if row["kind"] == "ROOM"])
              for ref in rule_room_ids(rules)}
     if None in ids.values() or None in rooms.values():
-        questions.append("Which existing activities and rooms do the hypothetical rules refer to?")
+        questions.append(prose("Which existing activities and rooms do the hypothetical rules refer to?",
+                               "לאילו פעילויות וחדרים קיימים מתייחסים כללי התרחיש?"))
         rules = type(rules)()
     else:
         rules = map_rules(rules, ids, rooms)
@@ -386,9 +491,10 @@ def ground_scenario(
     for delay in extraction.speaker_delays:
         activity_id = _resolve_id(delay.activity_id, context["activities"])
         if not activity_id:
-            questions.append("Which activity is affected by the speaker delay?")
+            questions.append(prose("Which activity is affected by the speaker delay?", "איזו פעילות מושפעת מהאיחור של המרצה?"))
         if delay.delay_minutes is None and not delay.earliest_start:
-            questions.append("How many minutes late will the speaker arrive, or what is the earliest start time?")
+            questions.append(prose("How many minutes late will the speaker arrive, or what is the earliest start time?",
+                                   "בכמה דקות המרצה יאחר, או מה שעת ההתחלה המוקדמת ביותר?"))
         if not activity_id:
             continue
         activity = next(row for row in event.activities if row.id == activity_id)

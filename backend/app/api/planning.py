@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Header, HTTPException, Request
 from sqlalchemy import select
 
-from app.ai.contracts import ClarifyDraft, DraftContent, DraftUpdate, NarrativeInput
+from app.ai.contracts import ClarifyDraft, DraftContent, DraftUpdate, NarrativeInput, SchedulePrompt
 from app.ai.draft_merge import refresh_draft_checks
 from app.ai.orchestrator import AIOrchestrator
 from app.ai.providers import build_provider, execution_scope
@@ -69,7 +69,8 @@ def save_event_draft(draft_id: str, payload: DraftUpdate, db: DBSession, manager
     row = _draft(db, draft_id, manager.id)
     if row.version != payload.base_version:
         raise HTTPException(409, detail="Refresh the draft before saving edits.")
-    updated = refresh_draft_checks(payload.draft)
+    saved = DraftContent.model_validate(row.content)
+    updated = refresh_draft_checks(payload.draft.model_copy(update={"response_preference": saved.response_preference}))
     row.content = updated.model_dump(mode="json")
     db.commit()
     return {"id": row.id, "version": row.version, "draft": updated}
@@ -102,7 +103,7 @@ async def clarify_event(
 @router.post("/events/{event_id}/schedule/plan")
 async def plan_schedule(
     event_id: str,
-    payload: NarrativeInput,
+    payload: SchedulePrompt,
     db: DBSession,
     manager: ManagerUser,
     request: Request,
@@ -111,7 +112,9 @@ async def plan_schedule(
     event = owned_event(db, event_id, manager.id)
     require_editable(event)
     require_version(event, if_match)
-    result = await orchestrator(request, "schedule_planner", event).plan(db, event, payload.text)
+    result = await orchestrator(request, "schedule_planner", event).plan(
+        db, event, payload.text, prior_language=payload.previous_response_preference,
+    )
     db.commit()
     return result
 
