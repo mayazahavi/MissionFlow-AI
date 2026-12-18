@@ -11,7 +11,7 @@ from app.ai.orchestrator import _claim, facts_problems, report_for_gap_review
 from app.ai.providers import AIProviderError
 from app.api.planning import orchestrator
 from app.config import get_settings
-from app.dependencies import CurrentUser, DBSession, ManagerUser
+from app.dependencies import AIWorkflowUser, CurrentUser, DBSession, ManagerUser
 from app.models import Event, Incident, IncidentStatus, Proposal, ProposalStatus
 from app.schemas import AnalyzeResponse, IncidentCreate, IncidentRead, ProposalRead
 from app.services.constraints import as_utc
@@ -149,7 +149,7 @@ def read_incident(incident_id: str, db: DBSession, user: CurrentUser):
 async def interpret_incident(
     incident_id: str,
     db: DBSession,
-    manager: ManagerUser,
+    manager: AIWorkflowUser,
     request: Request,
     payload: NarrativeInput | None = None,
 ):
@@ -209,7 +209,7 @@ def confirm_incident(
 
 @router.post("/incidents/{incident_id}/generate")
 async def generate_incident(
-    incident_id: str, db: DBSession, manager: ManagerUser, request: Request
+    incident_id: str, db: DBSession, manager: AIWorkflowUser, request: Request
 ):
     incident, event = _owned_incident(db, incident_id, manager.id)
     require_editable(event)

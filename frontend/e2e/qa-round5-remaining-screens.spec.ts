@@ -7,7 +7,9 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from "@
 import type { AuditEvent, EventSnapshot } from "../src/lib/types";
 import { manager } from "./qa-event-fixtures";
 
-const enabled = process.env.MISSIONFLOW_E2E_ROUND5 === "1" && process.env.MISSIONFLOW_E2E_LIVE_AI !== "1";
+const enabled = process.env.MISSIONFLOW_E2E_ROUND6 === "1"
+  ? (process.env.MISSIONFLOW_E2E_PROVIDER_MODE ?? "controlled") === "controlled"
+  : process.env.MISSIONFLOW_E2E_ROUND5 === "1" && process.env.MISSIONFLOW_E2E_LIVE_AI !== "1";
 test.skip(!enabled, "Uses the isolated Round 5 controlled browser suite.");
 test.describe.configure({ timeout: 110_000 });
 
@@ -22,7 +24,7 @@ async function isolatedDatabaseFixture(source: string, ...args: string[]) {
   const opening = [
     "from pathlib import Path", "import sqlite3, sys",
     "database = Path(sys.argv[1]).resolve()",
-    "assert database.parent == Path('data').resolve() and database.name.startswith('missionflow-playwright-round5-')",
+    "assert database.parent == Path('data').resolve() and database.name.startswith(('missionflow-playwright-round5-', 'missionflow-playwright-round6-'))",
   ].join("\n");
   await promisify(execFile)(python, ["-c", `${opening}\n${source}`, database, ...args], { cwd });
 }
@@ -640,16 +642,17 @@ test("R5-014B rendered form, error, button and filter text meet basic contrast",
   await assertContrast([activeFilter, activeFilter.locator("span"), page.getByRole("link", { name: "Open event" })]);
 });
 
-test("R5-014B keyboard-only primary navigation, form submission and archive focus", async ({ page, request }) => {
+test("R5-014B keyboard-only primary navigation, form submission and archive focus", async ({ page, request, browserName }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
 
-  async function tabTo(control: Locator) {
+  async function tabTo(control: Locator, direction: "Tab" | "Shift+Tab" = "Tab") {
     await expect(control).toBeVisible();
     const visited: string[] = [];
     for (let tab = 0; tab < 55; tab++) {
       if (await control.evaluate(element => document.activeElement === element)) return;
-      await page.keyboard.press("Tab");
+      // WebKit's default full-link keyboard navigation uses Option+Tab.
+      await page.keyboard.press(browserName === "webkit" ? `Alt+${direction}` : direction);
       visited.push(await page.evaluate(() => {
         const focused = document.activeElement;
         return focused?.getAttribute("aria-label") ?? focused?.getAttribute("title") ?? focused?.tagName ?? "none";
@@ -658,8 +661,8 @@ test("R5-014B keyboard-only primary navigation, form submission and archive focu
     await expect(control, `Tab order: ${visited.join(" → ")}`).toBeFocused();
   }
 
-  async function activate(control: Locator) {
-    await tabTo(control);
+  async function activate(control: Locator, direction: "Tab" | "Shift+Tab" = "Tab") {
+    await tabTo(control, direction);
     await expect(control).toBeFocused();
     await page.keyboard.press("Enter");
   }
@@ -692,7 +695,7 @@ test("R5-014B keyboard-only primary navigation, form submission and archive focu
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await activate(page.getByRole("link", { name: "Continue planning", exact: true }));
   await expect(page).toHaveURL(/\/schedule$/);
-  await activate(workspace.getByRole("link", { name: "Settings", exact: true }));
+  await activate(workspace.getByRole("link", { name: "Settings", exact: true }), "Shift+Tab");
   await type(page.getByRole("textbox", { name: "Event name", exact: true }), `${name} Revised`, true);
   await activate(page.getByRole("button", { name: "Save event details", exact: true }));
   await expect(page.getByText("Event details saved")).toBeVisible();
@@ -705,7 +708,7 @@ test("R5-014B keyboard-only primary navigation, form submission and archive focu
   await page.keyboard.press("Escape");
   await expect(archive).toBeFocused();
   expect(await api<EventSnapshot>(request, `${root}/snapshot`, headers)).toEqual(prior);
-  await activate(workspace.getByRole("link", { name: "History", exact: true }));
+  await activate(workspace.getByRole("link", { name: "History", exact: true }), "Shift+Tab");
   const origin = page.getByRole("combobox", { name: "Origin", exact: true });
   await tabTo(origin);
   await page.keyboard.press("ArrowDown");

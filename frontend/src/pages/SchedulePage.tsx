@@ -2,7 +2,7 @@ import { DateTimeField } from "../components/DateTimeField";
 import { ValidatedForm } from "../components/ValidatedForm";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CalendarRange, Check, Clock, List, Plus, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -37,6 +37,7 @@ export function SchedulePage() {
   const [result, setResult] = useState<PlanResult>();
   const [responsePreference, setResponsePreference] = useState<ResponsePreference>();
   const [busy, setBusy] = useState(false);
+  const generatingPreview = useRef(false);
   const [error, setError] = useState<unknown>();
   const [plannerError, setPlannerError] = useState<unknown>();
   const [showDiagnostics, setShowDiagnostics] = useState(!snapshot.validation.feasible);
@@ -122,6 +123,8 @@ export function SchedulePage() {
   }
 
   async function generate() {
+    if (busy || generatingPreview.current) return;
+    generatingPreview.current = true;
     setBusy(true); setPlannerError(null); setResult(undefined);
     try {
       const preview = await api.plan(event.id, event.version, preferences, responsePreference);
@@ -129,7 +132,8 @@ export function SchedulePage() {
       setResult(preview);
       await savedPreviews.refetch();
     }
-    catch (caught) { setPlannerError(caught); } finally { setBusy(false); }
+    catch (caught) { setPlannerError(caught); }
+    finally { generatingPreview.current = false; setBusy(false); }
   }
 
   async function approve() {

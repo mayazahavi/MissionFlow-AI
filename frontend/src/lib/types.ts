@@ -199,6 +199,7 @@ export interface Proposal {
     protected_activities?: string[];
     outage?: Unavailability | null;
     narration_error?: string | null;
+    response_preference?: ResponsePreference;
   };
   created_at: string;
   approved_at: string | null;

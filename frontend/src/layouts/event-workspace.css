@@ -2,7 +2,6 @@
 .event-workspace .surface-card { border-color: var(--border); border-radius: 15px; box-shadow: 0 6px 19px #141d3108; }
 .event-workspace .soft-card { border-color: var(--border); background: var(--surface-soft); }
 .event-workspace .page-heading .page-actions button { white-space: normal; }
-.event-workspace .search-input, .event-workspace :is(.field-input, .field-select, .field-textarea) { border-color: var(--border); }
 .event-workspace .search-input { min-height: 40px; }
 .event-workspace .page-heading .page-actions .action-link { white-space: normal; }
 

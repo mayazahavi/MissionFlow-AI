@@ -27,7 +27,7 @@ from app.ai.providers import AIProviderError
 from app.ai.language import ResponsePreference, prose, response_preference
 from app.config import get_settings
 from app.api.planning import orchestrator
-from app.dependencies import DBSession, ManagerUser
+from app.dependencies import AIWorkflowUser, DBSession
 from app.models import Event, ResourceKind
 from app.schemas import AssignmentInput, SimulationRequest, SimulationResponse
 from app.services.constraints import (
@@ -148,7 +148,7 @@ def _retain_clarified_facts(previous: ScenarioHypothesis, current: ScenarioHypot
 
 @router.post("/simulate/interpret")
 async def interpret_scenario(
-    event_id: str, payload: ScenarioInput, db: DBSession, user: ManagerUser, request: Request
+    event_id: str, payload: ScenarioInput, db: DBSession, user: AIWorkflowUser, request: Request
 ):
     event = owned_event(db, event_id, user.id)
     version = event.version
@@ -204,7 +204,7 @@ async def simulate(
     event_id: str,
     payload: ScenarioRun | SimulationRequest,
     db: DBSession,
-    user: ManagerUser,
+    user: AIWorkflowUser,
     request: Request,
 ):
     event = owned_event(db, event_id, user.id)
@@ -404,7 +404,10 @@ async def _narrate(request, event, evidence):
 
 
 @router.post("/simulate/narrate")
-async def retry_narration(event_id: str, payload: ScenarioNarrationRetry, db: DBSession, user: ManagerUser, request: Request):
+async def retry_narration(
+    event_id: str, payload: ScenarioNarrationRetry, db: DBSession, user: AIWorkflowUser,
+    request: Request,
+):
     event = owned_event(db, event_id, user.id)
     settings = get_settings()
     try:

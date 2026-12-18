@@ -1,12 +1,15 @@
 """Deterministic Round 5 extraction fixtures for the isolated browser server."""
 
-from app.ai.providers import GeminiAIProvider
+import os
+
+from app.ai.providers import AIProviderError, GeminiAIProvider
 from tests.run_round3_server import Round3Provider
 
 
 class Round5Provider(Round3Provider):
     mode = "controlled_browser_test"
     model = "round5-test-fixtures"
+    failed_clarifications = set()
 
     async def explain_impact(self, diff, impact, event_context):
         return await GeminiAIProvider.explain_impact(self, diff, impact, event_context)
@@ -28,6 +31,12 @@ class Round5Provider(Round3Provider):
         resources = {row["name"]: row["id"] for row in context.get("resources", context.get("rooms", []))}
         text = data.get("text", "")
         draft_name = (data.get("draft") or {}).get("name")
+        if (role == "event_setup" and draft_name == "Q5 Language Workshop"
+                and os.environ.get("MISSIONFLOW_E2E_ROUND6") == "1"
+                and text.startswith("Controlled failed clarification. ")
+                and text not in self.failed_clarifications):
+            self.failed_clarifications.add(text)
+            raise AIProviderError("AI_TIMEOUT", "The AI provider timed out. Retry this step.")
         if role == "event_setup" and ("Q5 Language" in text or "Q5 AI Journey" in text or
                                      draft_name in {"Q5 AI Journey", "Q5 Language Workshop"}):
             journey = "Q5 AI Journey" in text or draft_name == "Q5 AI Journey"

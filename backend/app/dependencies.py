@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from typing import Annotated
 
 import jwt
@@ -47,6 +48,14 @@ def require_manager(user: CurrentUser) -> User:
 
 
 ManagerUser = Annotated[User, Depends(require_manager)]
+
+
+async def require_ai_slot(request: Request, user: ManagerUser) -> AsyncIterator[User]:
+    with request.app.state.ai_admission.claim(user.id):
+        yield user
+
+
+AIWorkflowUser = Annotated[User, Depends(require_ai_slot)]
 
 
 def request_id(request: Request) -> str | None:

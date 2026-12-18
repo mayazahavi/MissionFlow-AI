@@ -28,6 +28,7 @@
   --surface-soft: #f0f2ee;
   --sidebar: #f3f3ed;
   --border: #dce2df;
+  --control-border: #788781;
   --muted: #51616b;
   --shadow-sm: 0 1px 2px #141d3109, 0 4px 14px #141d3108;
   --shadow-lg: 0 24px 70px #141d3126;
@@ -54,6 +55,17 @@ input,
 textarea,
 select {
   font: inherit;
+}
+
+.missionflow-toaster[data-sonner-toaster][data-sonner-theme='light'] {
+  --success-bg: var(--verified-soft);
+  --success-text: var(--verified);
+  --info-bg: var(--info-soft);
+  --info-text: var(--info);
+  --warning-bg: var(--warning-soft);
+  --warning-text: var(--warning);
+  --error-bg: var(--conflict-soft);
+  --error-text: var(--conflict);
 }
 
 button,
@@ -129,7 +141,7 @@ button:disabled {
 .field-select,
 .field-textarea {
   width: 100%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 9px;
   background: #fff;
   color: var(--midnight);
@@ -344,7 +356,7 @@ button:disabled {
 .action-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 17px; border-radius: 11px; font-weight: 700; font-size: .91rem; white-space: nowrap; transition: background 160ms ease, box-shadow 160ms ease; }
 .action-link { background: var(--action); color: white; box-shadow: var(--shadow-sm); }
 .action-link:hover { background: var(--action-hover); }
-.search-input { display: inline-flex; align-items: center; min-height: 44px; min-width: min(220px, 100%); padding-inline: 12px; gap: 9px; border: 1px solid var(--border); border-radius: 11px; background: #fff; color: var(--muted); }
+.search-input { display: inline-flex; align-items: center; min-height: 44px; min-width: min(220px, 100%); padding-inline: 12px; gap: 9px; border: 1px solid var(--control-border); border-radius: 11px; background: #fff; color: var(--muted); }
 .search-input input { flex: 1; min-width: 0; padding: 7px 0; border: 0; }
 .search-input:focus-within { outline: 2px solid var(--action); outline-offset: 1px; }
 .search-input input:focus-visible { outline: none; }

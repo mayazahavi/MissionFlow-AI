@@ -16,7 +16,7 @@ createRoot(document.getElementById("root")!).render(
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <App />
-          <Toaster richColors closeButton position="bottom-right" visibleToasts={2} />
+          <Toaster className="missionflow-toaster" richColors closeButton position="bottom-right" visibleToasts={2} />
         </AuthProvider>
       </QueryClientProvider>
     </BrowserRouter>

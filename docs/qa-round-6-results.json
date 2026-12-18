@@ -1,0 +1,2531 @@
+{
+  "round": 6,
+  "spec_version": "2026-12-15-code-reviewed",
+  "spec_original": "C:\\Users\\mayaz\\Downloads\\MissionFlow_AI_QA_Round_6_System_Quality_Security_Performance.md",
+  "spec_sha256": "9e2414f58444256bf2c73a222d8444a2bb1ba32183a2a8fdb47180ec40eed9bc",
+  "baseline_sha": "84fdc7bb65e9454600d314858db36b15ceb9f7f8",
+  "branch": "main",
+  "baseline_git_status": "",
+  "phase": "COMPLETE — local Round 6",
+  "active_case": "R6-024A local acceptance verified",
+  "last_saved_utc": "2026-12-18T14:16:38.7924057+00:00",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+    "logical_cores": 8,
+    "python": "3.12.14",
+    "node": "v22.24.0",
+    "ortools": "9.15.6755",
+    "sqlite": "3.53.1",
+    "ram_bytes": null,
+    "worker_count": 1,
+    "mode": "test",
+    "legacy_portfolio_baseline": {
+      "backend_port": 18000,
+      "frontend_port": 15173,
+      "database": "backend/data/missionflow-playwright-round6-a-public.db"
+    },
+    "provider": "mock for deterministic baseline only",
+    "demo_seed": false,
+    "fixture_seed": "None for public and empty-account cases. Later phases register case-specific synthetic fixtures."
+  },
+  "cases": {
+    "R6-000A": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Reviewed SHA equals local main; Round 5 report, evidence, progress and JSON tracked; baseline clean."
+    },
+    "R6-000B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-a-public",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_E2E_DATABASE_PATH = Join-Path (Resolve-Path ../backend/data) 'missionflow-playwright-round6-a-public.db'\n$env:PLAYWRIGHT_JSON_OUTPUT_FILE='test-results/round6-a-public.json'\nif (Test-Path -LiteralPath $env:MISSIONFLOW_E2E_DATABASE_PATH) { throw 'The baseline database must be fresh.' }\nnode node_modules/@playwright/test/cli.js test e2e/design-refresh.spec.ts --project chromium --reporter=list,json --output test-results/round6-a-public",
+          "report": "frontend/test-results/round6-a-public.json",
+          "timestamp_utc": "2026-12-15T16:55:48.506855+02:00"
+        },
+        {
+          "run_id": "round6-a-public",
+          "status": "PASSED",
+          "exit_code": 0,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "report": "frontend/test-results/round6-a-public.json",
+          "timestamp_utc": "2026-12-15T16:58:24.365365+02:00"
+        }
+      ]
+    },
+    "R6-000C": {
+      "status": "PASS",
+      "attempts": [],
+      "historical_notes": "Exact historical orphan cases closed on current source. Full R5 subcase reconciliation pending.",
+      "basis": "Checked case-level Round 5 JSON and source evidence. No failed Chromium/tablet identifier in the published ledger lacked a later passing occurrence. Raw omitted older auth/calendar and timeline failures separately resolved R6-000B. 194/6 backend, 31/3 R3 and 71/8 R4 controls are historical executed artifacts; R6 repeats specified current tests."
+    },
+    "R6-000D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-a-baseline",
+          "status": "STARTED",
+          "commands": {
+            "backend": ".\\.venv\\Scripts\\python.exe -m pytest -q --tb=short --basetemp data/pytest-round6-a --junitxml data/round6-a-baseline.xml",
+            "frontend": "npm run test\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\nnpm run typecheck\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\nnode node_modules/typescript/bin/tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --strict --skipLibCheck --types node playwright.config.ts (Get-ChildItem e2e -Filter '*.ts' | Select-Object -ExpandProperty FullName)\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\nnode node_modules/@playwright/test/cli.js test --list"
+          },
+          "report": "backend/data/round6-a-baseline.xml",
+          "timestamp_utc": "2026-12-15T16:55:48.506855+02:00"
+        },
+        {
+          "run_id": "round6-a-baseline",
+          "status": "PASSED",
+          "exit_code": 0,
+          "passed": 198,
+          "failed": 0,
+          "skipped": 6,
+          "report": "backend/data/round6-a-baseline.xml",
+          "timestamp_utc": "2026-12-15T17:02:03.089982+02:00"
+        }
+      ],
+      "frontend": "9 unit tests, both TypeScript checks, 376 discovery entries.",
+      "backend": "running session 37929"
+    },
+    "R6-001A": {
+      "status": "PASS",
+      "attempts": [],
+      "verified": "Migrated browser smoke and readiness engine failure/mismatch/recovery passed. Real service restart with persisted plan pending.",
+      "evidence": "Real migrated startup/empty signup in the Round 6 harness, live readiness and health, test refusal of ordinary DB paths, and two-phase persisted SQLite restart."
+    },
+    "R6-001B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-config-baseline",
+          "status": "PLANNED",
+          "cwd": "backend",
+          "command": ".\\.venv\\Scripts\\python.exe -m pytest -q --tb=short --basetemp data/pytest-round6-config-a --junitxml data/round6-config-a.xml tests/test_qa_round6_security.py -k 'settings or jwt_contract'",
+          "report": "backend/data/round6-config-a.xml",
+          "timestamp_utc": "2026-12-15T17:01:28.162603+02:00"
+        },
+        {
+          "run_id": "round6-config-a",
+          "status": "STARTED",
+          "command": ".\\.venv\\Scripts\\python.exe -m pytest -q --tb=short --basetemp data/pytest-round6-config-a --junitxml data/round6-config-a.xml tests/test_qa_round6_security.py",
+          "cwd": "backend",
+          "report": "backend/data/round6-config-a.xml",
+          "timestamp_utc": "2026-12-15T17:02:51.106526+02:00"
+        },
+        {
+          "run_id": "round6-config-a",
+          "status": "FAILED",
+          "exit_code": 1,
+          "passed": 13,
+          "failed": 10,
+          "report": "backend/data/round6-config-a.xml",
+          "timestamp_utc": "2026-12-15T17:03:25.113326+02:00"
+        },
+        {
+          "run_id": "round6-safety-b",
+          "status": "STARTED",
+          "command": ".\\.venv\\Scripts\\python.exe -m pytest -q --tb=short --basetemp data/pytest-round6-safety-b --junitxml data/round6-safety-b.xml tests/test_qa_round6_security.py tests/test_qa_round5_screens.py -k 'round6 or registration or owner_and_viewer or nested_incident'",
+          "cwd": "backend",
+          "report": "backend/data/round6-safety-b.xml",
+          "timestamp_utc": "2026-12-15T17:06:49.159653+02:00"
+        },
+        {
+          "run_id": "round6-safety-b",
+          "status": "PASSED",
+          "exit_code": 0,
+          "passed": 21,
+          "report": "backend/data/round6-safety-b.xml",
+          "timestamp_utc": "2026-12-15T17:11:22.541695+02:00"
+        }
+      ],
+      "defects": [
+        "R6-BUG-001"
+      ]
+    },
+    "R6-001C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-harness-edit",
+          "status": "STARTED",
+          "files": [
+            "frontend/playwright.config.ts",
+            "backend/tests/run_round3_server.py",
+            "frontend/e2e/qa-round5-remaining-screens.spec.ts",
+            "frontend/e2e/design-refresh.spec.ts",
+            "frontend/e2e/qa-round6-harness.spec.ts"
+          ],
+          "timestamp_utc": "2026-12-15T16:58:24.365365+02:00"
+        },
+        {
+          "run_id": "round6-harness",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "commands": {
+            "chromium": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='harness'\n$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Resolve-Path ../backend/data) 'round6-browsers'\n$env:MISSIONFLOW_E2E_ENGINE='chromium'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-harness.spec.ts --project chromium --output test-results/round6-chromium-harness",
+            "firefox": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='harness'\n$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Resolve-Path ../backend/data) 'round6-browsers'\n$env:MISSIONFLOW_E2E_ENGINE='firefox'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-harness.spec.ts --project firefox --output test-results/round6-firefox-harness",
+            "webkit": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='harness'\n$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Resolve-Path ../backend/data) 'round6-browsers'\n$env:MISSIONFLOW_E2E_ENGINE='webkit'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-harness.spec.ts --project webkit --output test-results/round6-webkit-harness"
+          },
+          "report": "frontend/test-results/round6-{chromium,firefox,webkit}-controlled-harness.json",
+          "fixture": "Fresh unique SQLite per engine with synthetic registration.",
+          "timestamp_utc": "2026-12-15T17:00:46.832176+02:00"
+        },
+        {
+          "run_id": "round6-harness",
+          "status": "PARTIAL",
+          "passed": 2,
+          "failed": 1,
+          "report": "frontend/test-results/round6-webkit-controlled-harness.json",
+          "root_cause_pending": "WebKit waited five seconds while registration button still pending. Inspect response status and wait for real registration before route assertion.",
+          "timestamp_utc": "2026-12-15T17:02:03.089982+02:00"
+        },
+        {
+          "run_id": "round6-webkit-harness-rerun",
+          "status": "STARTED",
+          "command": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='harness-rerun'\n$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Resolve-Path ../backend/data) 'round6-browsers'\n$env:MISSIONFLOW_E2E_ENGINE='webkit'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-harness.spec.ts --project webkit --output test-results/round6-webkit-harness-rerun",
+          "cwd": "frontend",
+          "report": "frontend/test-results/round6-webkit-controlled-harness-rerun.json",
+          "timestamp_utc": "2026-12-15T17:02:51.106526+02:00"
+        },
+        {
+          "run_id": "round6-webkit-harness-rerun",
+          "status": "PASSED",
+          "exit_code": 0,
+          "report": "frontend/test-results/round6-webkit-controlled-harness-rerun.json",
+          "timestamp_utc": "2026-12-15T17:04:25.239736+02:00"
+        }
+      ],
+      "remaining": "Explicit clean no-key harness and production test-only guard.",
+      "evidence": "Controlled per-engine/suffix DB files, real Gemini reports and isolated missing-key R5 fallback. Test server rejects non-test environments and ordinary DB paths."
+    },
+    "R6-002A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-route-inventory",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": "Export FastAPI APIRoute dependencies and current frontend API declarations via the existing test Python interpreter.",
+          "report": "docs/qa-round-6-evidence.md",
+          "timestamp_utc": "2026-12-15T16:56:59.143122+02:00"
+        },
+        {
+          "run_id": "round6-route-inventory",
+          "status": "PASSED",
+          "exit_code": 0,
+          "routes": 47,
+          "report": "docs/qa-round-6-evidence.md",
+          "timestamp_utc": "2026-12-15T16:58:24.365365+02:00"
+        },
+        {
+          "run_id": "r6-api-inventory",
+          "status": "PASSED",
+          "report": "docs/qa-round-6-api-inventory.md",
+          "timestamp_utc": "2026-12-17T13:59:50.6556554+02:00"
+        }
+      ],
+      "remaining": "Review endpoint ownership/version mapping and frontend linkages.",
+      "evidence": "Generated 47-operation API inventory from the running FastAPI route graph and OpenAPI, including 42 secured routes, legacy interpretation alias, guards, version contracts, ownership and declared response fields. Full endpoint scenario gaps are separately tracked."
+    },
+    "R6-002B": {
+      "status": "PASS",
+      "attempts": [],
+      "review": "ASVS 5, OWASP API Top 10 (2023), and WCAG 2.2 official references located.",
+      "evidence": "Threat review and primary references in docs/qa-round-6.md."
+    },
+    "R6-002C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-resumed-api",
+          "status": "PASSED",
+          "report": "backend/data/round6-resumed-api.xml",
+          "timestamp_utc": "2026-12-16T14:44:32.093135+02:00"
+        },
+        {
+          "run_id": "r6-owner-write-matrix",
+          "status": "PASSED",
+          "report": "backend/data/round6-owned-write-matrix-confirmed.xml",
+          "timestamp_utc": "2026-12-17T14:50:12.5268977+02:00"
+        },
+        {
+          "run_id": "round6-workflow-matrix",
+          "status": "FAILED",
+          "report": "backend/data/round6-workflow-matrix.xml",
+          "timestamp_utc": "2026-12-18T13:40:00.3719506Z",
+          "note": "stale fixture version"
+        },
+        {
+          "run_id": "round6-workflow-matrix-confirmed",
+          "status": "PASSED",
+          "report": "backend/data/round6-workflow-matrix-confirmed.xml",
+          "timestamp_utc": "2026-12-18T13:40:58.3369787Z"
+        }
+      ],
+      "verified": "Full protected route guards, ten read operations, twelve versioned workspace operations and the executed AI workflow operation matrix on isolated data. All routes classified; owner lawful workflow outcomes, Viewer/inactive and unrelated owner denials where scoped.",
+      "evidence": "Full protected route guards, ten read operations, twelve versioned workspace operations and the executed AI workflow operation matrix on isolated data. All routes classified; owner lawful workflow outcomes, Viewer/inactive and unrelated owner denials where scoped."
+    },
+    "R6-003A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-auth-end",
+          "status": "PASSED",
+          "report": "backend/data/round6-auth-end.xml",
+          "note": "Actual salted verification and five paired timing samples per account condition.",
+          "timestamp_utc": "2026-12-16T00:33:40.895242+02:00"
+        }
+      ],
+      "verified": "Existing length/duplicate/concurrent registration, salt, normalization, generic failure and one verification call passed. Statistical timing samples pending."
+    },
+    "R6-003B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-auth-end",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pytest -q -o junit_family=xunit1 --tb=short --basetemp data/pytest-round6-auth-end --junitxml data/round6-auth-end.xml tests/test_qa_round6_security.py -k '003a or 003b or 005d or 010c'",
+          "report": "backend/data/round6-auth-end.xml",
+          "timestamp_utc": "2026-12-16T00:30:50.295495+02:00"
+        },
+        {
+          "run_id": "round6-auth-end",
+          "status": "PASSED",
+          "report": "backend/data/round6-auth-end.xml",
+          "note": "Exact claim contract and generated malformed/inactive/expired sessions.",
+          "timestamp_utc": "2026-12-16T00:33:40.895242+02:00"
+        }
+      ],
+      "assertions": "Verify issued-token contract, validation configuration and account state using ordinary authentication, no exploit fixture.",
+      "defects": [
+        "R6-BUG-002"
+      ],
+      "verified": "Required claim configuration, normal issuance and current DB role/inactive/deleted user cases passed. Full validation matrix pending."
+    },
+    "R6-003C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-safety-b",
+          "status": "PASSED",
+          "exit_code": 0,
+          "passed": 3,
+          "report": "backend/data/round6-safety-b.xml",
+          "timestamp_utc": "2026-12-15T17:11:22.541695+02:00"
+        }
+      ],
+      "review": "Auth routes have no process guard or bounded hash path. Existing login bypasses verification when user record absent. Handoff to defensive hardening and validating the revised contract."
+    },
+    "R6-003D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "zoom-and-session",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-zoom-and-session.json",
+          "timestamp_utc": "2026-12-16T22:15:48.2242253+02:00"
+        }
+      ],
+      "evidence": "Existing fresh/direct/opener/same-tab flow and expired-read/deep-link cases pass. Controlled actual API 401 on a late pending authorized-window write did not clear account B, expose A's data or change A. Expired tokens tested independently at API layer; logout clears per-tab storage."
+    },
+    "R6-004A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-read-boundary",
+          "status": "PASSED",
+          "report": "backend/data/round6-read-boundary.xml",
+          "timestamp_utc": "2026-12-16T22:14:48.5711808+02:00"
+        },
+        {
+          "run_id": "r6-owner-write-matrix",
+          "status": "PASSED",
+          "report": "backend/data/round6-owned-write-matrix-confirmed.xml",
+          "timestamp_utc": "2026-12-17T14:50:12.5268977+02:00"
+        },
+        {
+          "run_id": "round6-workflow-matrix-confirmed",
+          "status": "PASSED",
+          "report": "backend/data/round6-workflow-matrix-confirmed.xml",
+          "timestamp_utc": "2026-12-18T13:40:58.3369787Z"
+        }
+      ],
+      "verified": "Owner/other owner/Viewer/inactive matrix for all scoped protected endpoints: prior read and workspace reports supplemented by successful W1–W4 flow matrix. Before/after both event snapshots, History, incident/proposal/draft state checked on denials.",
+      "evidence": "Owner/other owner/Viewer/inactive matrix for all scoped protected endpoints: prior read and workspace reports supplemented by successful W1–W4 flow matrix. Before/after both event snapshots, History, incident/proposal/draft state checked on denials."
+    },
+    "R6-004B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "r6-parent-independent",
+          "status": "PASSED",
+          "report": "backend/data/round6-parent-independent.xml",
+          "timestamp_utc": "2026-12-17T13:52:59.5813253+02:00"
+        }
+      ],
+      "evidence": "Both same-owner/different-event and other-account parent references were denied. The production request transaction lifecycle and independent read-only SQLite readback confirmed both original assignment records unchanged after every rejected request; API snapshot and History were unchanged. The previous failure shared a fixture transaction across requests and observed a flushed, uncommitted change."
+    },
+    "R6-004C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-receipt-terminal",
+          "status": "PASSED",
+          "report": "backend/data/round6-receipt-terminal.xml",
+          "timestamp_utc": "2026-12-16T22:39:47.5825802+02:00"
+        },
+        {
+          "run_id": "round6-typed-property",
+          "status": "PASSED",
+          "report": "backend/data/round6-typed-property.xml",
+          "timestamp_utc": "2026-12-18T13:51:18.58409Z"
+        }
+      ],
+      "evidence": "Terminal Completed/Archived route matrix from previous runs, plus actual server-managed ownership, version, lifecycle, child identifiers and report-state assertions against ordinary API payloads; schema field checks cover all write contracts.",
+      "verified": "Terminal Completed/Archived route matrix from previous runs, plus actual server-managed ownership, version, lifecycle, child identifiers and report-state assertions against ordinary API payloads; schema field checks cover all write contracts."
+    },
+    "R6-004D": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Current R5 ordinary owner/Viewer matrix and failed-first-snapshot, late workspace navigation, plus browser 401 with account switch and actual backend 404 for wrong-owner snapshot. Separate mutable route completeness is tracked under R6-004A/B."
+    },
+    "R6-005A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-read-boundary",
+          "status": "PASSED",
+          "report": "backend/data/round6-read-boundary.xml",
+          "timestamp_utc": "2026-12-16T22:14:48.5711808+02:00"
+        },
+        {
+          "run_id": "round6-entity-boundaries",
+          "status": "PARTIAL",
+          "report": "backend/data/round6-entity-boundaries.xml",
+          "timestamp_utc": "2026-12-18T13:44:17.2073533Z",
+          "note": "12 pass; Windows long fixture identifier"
+        },
+        {
+          "run_id": "round6-boundary-ranking",
+          "status": "PASSED",
+          "report": "backend/data/round6-boundary-ranking.xml",
+          "timestamp_utc": "2026-12-18T13:45:39.9658163Z"
+        }
+      ],
+      "evidence": "Exact and +1 resource and activity text/count/duration/priority/buffer constraints plus 5000-character Hebrew incident text tested; rejected inputs preserve entire isolated state. Prior event metadata, dates/timezones, auth, invalid references and header syntax verified. Final missed Windows long fixture ID replaced and passed.",
+      "verified": "Exact and +1 resource and activity text/count/duration/priority/buffer constraints plus 5000-character Hebrew incident text tested; rejected inputs preserve entire isolated state. Prior event metadata, dates/timezones, auth, invalid references and header syntax verified. Final missed Windows long fixture ID replaced and passed."
+    },
+    "R6-005B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "literal-ui",
+          "status": "FAILED",
+          "report": "frontend/test-results/round6-chromium-controlled-literal-ui.json",
+          "timestamp_utc": "2026-12-16T22:23:24.2316084+02:00"
+        },
+        {
+          "run_id": "literal-ui-rerun",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-literal-ui-rerun.json",
+          "timestamp_utc": "2026-12-16T22:24:50.1309206+02:00"
+        },
+        {
+          "run_id": "round6-chromium-final-20261218",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-final-20261218.json",
+          "timestamp_utc": "2026-12-18T14:08:08.2287875Z"
+        }
+      ],
+      "evidence": "Final real Chromium stored/displayed event, room, activity, report, search and History inert angle-bracket/ASCII apostrophe literals. No DOM marker element or request from marker; invalid-input error omitted raw value. Static review found no raw HTML insertion and all DB query paths use SQLAlchemy binding; only constant readiness SQL. Prior narration sanitization verified.",
+      "verified": "Final real Chromium stored/displayed event, room, activity, report, search and History inert angle-bracket/ASCII apostrophe literals. No DOM marker element or request from marker; invalid-input error omitted raw value. Static review found no raw HTML insertion and all DB query paths use SQLAlchemy binding; only constant readiness SQL. Prior narration sanitization verified."
+    },
+    "R6-005C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-verified",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pytest -q --tb=short -o junit_family=xunit1 --basetemp data/pytest-round6-verified --junitxml data/round6-verified.xml tests/test_qa_round6_reliability.py tests/test_qa_round6_security.py -k 'not manager_routes and not authenticated_reads'",
+          "report": "backend/data/round6-verified.xml",
+          "timestamp_utc": "2026-12-15T17:39:59.478125+02:00"
+        },
+        {
+          "run_id": "round6-verified",
+          "status": "PASSED",
+          "report": "backend/data/round6-verified.xml",
+          "assertions": "Exact byte limit accepted; excess rejected for buffered and streamed inputs; live API version and audit unchanged.",
+          "timestamp_utc": "2026-12-15T17:47:34.653161+02:00"
+        }
+      ],
+      "review": "Existing schemas cap fields and collections. No pre-parsing request byte limit in main.py."
+    },
+    "R6-005D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-cors-a",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pytest -q --tb=short -o faulthandler_timeout=30 --basetemp data/pytest-round6-cors-a --junitxml data/round6-cors-a.xml tests/test_qa_round6_security.py -k '005d or 010c'",
+          "report": "backend/data/round6-cors-a.xml",
+          "timestamp_utc": "2026-12-16T00:18:36.76407+02:00"
+        },
+        {
+          "run_id": "round6-cors-a",
+          "status": "FAILED",
+          "passed": 1,
+          "failed": 1,
+          "report": "backend/data/round6-cors-a.xml",
+          "timestamp_utc": "2026-12-16T00:19:51.92797+02:00"
+        },
+        {
+          "run_id": "round6-cors-fixed",
+          "status": "PASSED",
+          "passed": 2,
+          "report": "backend/data/round6-cors-fixed.xml",
+          "timestamp_utc": "2026-12-16T00:22:36.849158+02:00"
+        }
+      ],
+      "evidence": "Runtime HTTP checks cover exact CORS, rejected arbitrary origin and uncredentialed mutation without changes, error/redaction and no-store/nosniff. Static Netlify TOML and Docker Nginx source assertions cover frame ancestors, nosniff and strict origin policy. Hosted headers and actual production TLS remain Round 7."
+    },
+    "R6-006A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-scoped-provider-final",
+          "status": "PASSED",
+          "report": "backend/data/round6-scoped-provider-final.xml",
+          "timestamp_utc": "2026-12-18T14:05:08.366086Z"
+        }
+      ],
+      "evidence": "Actual provider encoder in isolated offline transport used both accounts and all four workflows with adversarial approval wording and instruction-like stored titles. Asserted no tool authority, unrelated synthetic activity/resource IDs and markers absent, safe schema, no credentials in message URL/body, no authoritative mutation or approval. Saved final scoped provider PASS.",
+      "verified": "Actual provider encoder in isolated offline transport used both accounts and all four workflows with adversarial approval wording and instruction-like stored titles. Asserted no tool authority, unrelated synthetic activity/resource IDs and markers absent, safe schema, no credentials in message URL/body, no authoritative mutation or approval. Saved final scoped provider PASS."
+    },
+    "R6-006B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-typed-property",
+          "status": "PASSED",
+          "report": "backend/data/round6-typed-property.xml",
+          "timestamp_utc": "2026-12-18T13:51:18.58409Z"
+        },
+        {
+          "run_id": "round6-dec18-full",
+          "status": "PASSED",
+          "report": "backend/data/round6-dec18-full.xml",
+          "timestamp_utc": "2026-12-18T14:06:21.1041947Z"
+        }
+      ],
+      "evidence": "Actual role-specific plausible invalid structured results rejected (six roles), 78 earlier transport failure rows, model parsing/retry and independent validator. Existing fabricated reference, invalid interval/quantity/foreign resource, wrong-role advisory and unsafe narrative tests plus current workflow scope matrix and corrected clarification prove typed and semantic guards. Controlled responses only.",
+      "verified": "Actual role-specific plausible invalid structured results rejected (six roles), 78 earlier transport failure rows, model parsing/retry and independent validator. Existing fabricated reference, invalid interval/quantity/foreign resource, wrong-role advisory and unsafe narrative tests plus current workflow scope matrix and corrected clarification prove typed and semantic guards. Controlled responses only."
+    },
+    "R6-006C": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Current deterministic and controlled browser evidence proves review/confirm and approval boundaries for plan and incident, rejection of stale/obsolete/wrong-kind proposals, and simulation isolation after a computed result, rejected approval ID, narration retry and browser reload. Re-confirmation invalidation passed again in R6-011B."
+    },
+    "R6-006D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-receipt-terminal",
+          "status": "PASSED",
+          "report": "backend/data/round6-receipt-terminal.xml",
+          "timestamp_utc": "2026-12-16T22:39:47.5825802+02:00"
+        }
+      ],
+      "evidence": "Genuine issued receipt accepted for its current owned plan only. Wrong account, wrong parent event, invalid token syntax, login bearer purpose, actual signed receipt expiry and later version rejected before narration. Repeated current narration is bounded by token lifetime and normal workflow admission, and never reruns solver or mutates plan."
+    },
+    "R6-006E": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-chromium-rare-states-20261218-confirmed",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-rare-states-20261218-confirmed.json",
+          "timestamp_utc": "2026-12-18T13:51:32.5695112Z"
+        }
+      ],
+      "evidence": "Existing bilingual controlled per-workflow language and clarification matrix plus real Chromium mixed-language simulation with English override, timeout and retry, exact English controls and active-state equality. Actual real Gemini language acceptance preserved from earlier run.",
+      "verified": "Existing bilingual controlled per-workflow language and clarification matrix plus real Chromium mixed-language simulation with English override, timeout and retry, exact English controls and active-state equality. Actual real Gemini language acceptance preserved from earlier run."
+    },
+    "R6-007A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-scanner-first",
+          "status": "STARTED",
+          "cwd": ".",
+          "command": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/secret-scan.ps1 -SelfTest",
+          "timestamp_utc": "2026-12-16T00:04:32.921452+02:00"
+        },
+        {
+          "run_id": "round6-scanner-first",
+          "status": "PASSED",
+          "entries": 217,
+          "build_assets": 39,
+          "history_scope": "local commit messages on all refs",
+          "timestamp_utc": "2026-12-16T00:05:16.964802+02:00"
+        },
+        {
+          "run_id": "round6-secret-final",
+          "status": "PASSED",
+          "report": "backend/data/round6-secret-final.log",
+          "timestamp_utc": "2026-12-16T14:47:23.74325+02:00"
+        }
+      ]
+    },
+    "R6-007B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "r6-credential-controlled-transport",
+          "status": "PASSED",
+          "report": "backend/data/round6-bootstrap-canary-confirmed.xml",
+          "timestamp_utc": "2026-12-17T14:46:34.0765025+02:00"
+        },
+        {
+          "run_id": "round6-chromium-rare-states-20261218",
+          "status": "FAILED",
+          "report": "frontend/test-results/round6-chromium-rare-states-20261218.json",
+          "timestamp_utc": "2026-12-18T13:50:20.5878149Z",
+          "note": "navigation body collection harness timeout"
+        },
+        {
+          "run_id": "round6-chromium-rare-states-20261218-confirmed",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-rare-states-20261218-confirmed.json",
+          "timestamp_utc": "2026-12-18T13:51:32.5695112Z"
+        }
+      ],
+      "evidence": "Current real Chromium 390px controlled run supplied synthetic provider key solely in isolated environment. Checked actual page fetch body for five endpoints, recorded browser API URL/headers exclusion, DOM and local/session storage. Earlier synthetic DB and genuine encoder header transport checks retained. No live provider call.",
+      "verified": "Current real Chromium 390px controlled run supplied synthetic provider key solely in isolated environment. Checked actual page fetch body for five endpoints, recorded browser API URL/headers exclusion, DOM and local/session storage. Earlier synthetic DB and genuine encoder header transport checks retained. No live provider call."
+    },
+    "R6-007C": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Controlled provider canaries excluded from response, error and request-correlated rows across six roles. Current tested positive usage and redaction in test_llm_trace_omits_key_and_text."
+    },
+    "R6-007D": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Raw browser reports and database fixtures remain under ignored test-results/backend/data. The published Markdown contains only redacted summaries, fixture counts and relative paths. Git scan covers commit messages and present sources/build."
+    },
+    "R6-008A": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "backend/data/round6-verified.xml, fixed-clock rolling minute/Pacific-day checks."
+    },
+    "R6-008B": {
+      "status": "PASS",
+      "attempts": [],
+      "verified": "Eight bounded parallel in-process budget checks produced exactly three admissions. Per-account AI concurrency still to be verified.",
+      "evidence": "Current controlled provider budget barrier and one/five admitted workflow tests. Manual write succeeded while held, cancellation and timeout released the slot. Process-local runtime defaults documented."
+    },
+    "R6-008C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-dec18-full",
+          "status": "PASSED",
+          "report": "backend/data/round6-dec18-full.xml",
+          "timestamp_utc": "2026-12-18T14:06:21.1041947Z"
+        }
+      ],
+      "evidence": "Prior solver/activity/room/day caps, request bytes including UTF-8, quota and missing-key coverage expanded with actual 5,000-character narrative and +1 requests across all four workflows and scenario answer limits. Valid requests dispatched controlled providers and invalid requests preserved state with zero dispatch.",
+      "verified": "Prior solver/activity/room/day caps, request bytes including UTF-8, quota and missing-key coverage expanded with actual 5,000-character narrative and +1 requests across all four workflows and scenario answer limits. Valid requests dispatched controlled providers and invalid requests preserved state with zero dispatch."
+    },
+    "R6-008D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "reliability-rerun",
+          "status": "PARTIAL",
+          "report": "frontend/test-results/round6-chromium-controlled-reliability-rerun.json",
+          "timestamp_utc": "2026-12-16T15:04:59.828628+02:00"
+        },
+        {
+          "run_id": "delayed-planner-final",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-delayed-planner-final.json",
+          "timestamp_utc": "2026-12-16T22:08:02.3512907+02:00"
+        }
+      ]
+    },
+    "R6-009A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-audit-setup",
+          "status": "STARTED",
+          "commands": {
+            "frontend": "corepack pnpm audit --json | Set-Content -Encoding UTF8 test-results/round6-pnpm-audit.json\nexit $LASTEXITCODE",
+            "backend": ".\\.venv\\Scripts\\python.exe -m pip --disable-pip-version-check install --target data/round6-audit-tool pip-audit"
+          },
+          "report": "frontend/test-results/round6-pnpm-audit.json",
+          "timestamp_utc": "2026-12-15T17:06:49.159653+02:00"
+        },
+        {
+          "run_id": "round6-python-advisory",
+          "status": "STARTED",
+          "command": "$env:PYTHONPATH = (Resolve-Path 'data/round6-audit-tool').Path\n.\\.venv\\Scripts\\python.exe -m pip_audit --version\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n.\\.venv\\Scripts\\python.exe -m pip_audit --path .venv/Lib/site-packages --format json --output data/round6-pip-audit.json",
+          "cwd": "backend",
+          "report": "backend/data/round6-pip-audit.json",
+          "timestamp_utc": "2026-12-15T17:10:12.45072+02:00"
+        },
+        {
+          "run_id": "round6-python-advisory",
+          "status": "COMPLETED_WITH_FINDINGS",
+          "exit_code": 1,
+          "report": "backend/data/round6-pip-audit.json",
+          "packages": [
+            "anyio 4.9.0",
+            "starlette 0.46.2",
+            "pytest 8.4.2"
+          ],
+          "timestamp_utc": "2026-12-15T17:12:19.440771+02:00"
+        },
+        {
+          "run_id": "current-lock-advisory-audit",
+          "status": "PASSED",
+          "report": "backend/data/round6-pnpm-audit-current-network.json",
+          "timestamp_utc": "2026-12-16T14:50:20.127442+02:00"
+        }
+      ],
+      "frontend_audit": {
+        "status": "PASS",
+        "reported_findings": 0,
+        "inspected_dependency_count": 292,
+        "exit_code": 0,
+        "report": "frontend/test-results/round6-pnpm-audit.json"
+      }
+    },
+    "R6-009B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-fixed-dependency-resolution",
+          "status": "STARTED",
+          "command": ".\\.venv\\Scripts\\python.exe -m pip --disable-pip-version-check install --dry-run --report data/round6-fixed-dependency-resolution.json 'fastapi==0.133.0' 'starlette==1.3.1' 'anyio==4.14.2' 'pytest==9.0.3'",
+          "cwd": "backend",
+          "report": "backend/data/round6-fixed-dependency-resolution.json",
+          "timestamp_utc": "2026-12-15T17:12:19.440771+02:00"
+        },
+        {
+          "run_id": "round6-fixed-dependency-resolution",
+          "status": "PASSED",
+          "exit_code": 0,
+          "report": "backend/data/round6-fixed-dependency-resolution.json",
+          "versions": [
+            "FastAPI 0.133.0",
+            "Starlette 1.3.1",
+            "AnyIO 4.14.2",
+            "pytest 9.0.3"
+          ],
+          "timestamp_utc": "2026-12-15T17:25:13.940323+02:00"
+        },
+        {
+          "run_id": "round6-pip-audit-fixed",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": "$env:PYTHONPATH = (Resolve-Path 'data/round6-audit-tool').Path\n.\\.venv\\Scripts\\python.exe -m pip_audit --path data/round6-venv/Lib/site-packages --format json --output data/round6-pip-audit-fixed.json",
+          "report": "backend/data/round6-pip-audit-fixed.json",
+          "timestamp_utc": "2026-12-15T17:39:59.478125+02:00"
+        },
+        {
+          "run_id": "round6-pip-audit-fixed",
+          "status": "COMPLETED_WITH_FINDINGS",
+          "exit_code": 1,
+          "report": "backend/data/round6-pip-audit-fixed.json",
+          "outstanding": "Only pip 25.0.1 bundled by venv remains. Original installed AnyIO, Starlette and pytest advisories cleared.",
+          "timestamp_utc": "2026-12-15T17:46:53.681296+02:00"
+        },
+        {
+          "run_id": "round6-pip-audit-final",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pip --disable-pip-version-check install --upgrade 'pip>=26.2,<27'\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n$env:PYTHONPATH=(Resolve-Path 'data/round6-audit-tool').Path\n.\\.venv\\Scripts\\python.exe -m pip_audit --path data/round6-venv/Lib/site-packages --format json --output data/round6-pip-audit-final.json",
+          "report": "backend/data/round6-pip-audit-final.json",
+          "timestamp_utc": "2026-12-15T17:47:34.653161+02:00"
+        },
+        {
+          "run_id": "round6-pip-audit-final",
+          "status": "PASSED",
+          "exit_code": 0,
+          "report": "backend/data/round6-pip-audit-final.json",
+          "findings": 0,
+          "timestamp_utc": "2026-12-15T17:50:54.662578+02:00"
+        }
+      ]
+    },
+    "R6-009C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-isolated-python-install",
+          "status": "STARTED",
+          "command": ".\\.venv\\Scripts\\python.exe -m venv data/round6-venv\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n@('fastapi==0.133.0','starlette==1.3.1','anyio==4.14.2','pytest==9.0.3') | Set-Content -Encoding ASCII data/round6-dependency-floors.txt\n.\\data\\round6-venv\\Scripts\\python.exe -m pip --disable-pip-version-check install --report data/round6-installed-dependencies.json -c data/round6-dependency-floors.txt '.[dev]'\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n.\\data\\round6-venv\\Scripts\\python.exe -m pip check",
+          "cwd": "backend",
+          "report": "backend/data/round6-installed-dependencies.json",
+          "timestamp_utc": "2026-12-15T17:25:37.252691+02:00"
+        },
+        {
+          "run_id": "round6-isolated-python-install",
+          "status": "FAILED",
+          "exit_code": 1,
+          "cause": "Existing pytest-asyncio <1 only accepts pytest <9. Official changelog confirms pytest 9 support from 1.3.0.",
+          "timestamp_utc": "2026-12-15T17:28:14.069714+02:00"
+        },
+        {
+          "run_id": "round6-isolated-python-install-rerun",
+          "status": "STARTED",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pip --disable-pip-version-check install --report data/round6-installed-dependencies.json -c data/round6-dependency-floors.txt '.[dev]'\nif ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }\n.\\data\\round6-venv\\Scripts\\python.exe -m pip check",
+          "cwd": "backend",
+          "report": "backend/data/round6-installed-dependencies.json",
+          "timestamp_utc": "2026-12-15T17:28:35.575767+02:00"
+        },
+        {
+          "run_id": "round6-frontend-frozen",
+          "status": "PASSED",
+          "report": "backend/data/round6-frontend-frozen.log",
+          "timestamp_utc": "2026-12-16T14:53:54.603657+02:00"
+        }
+      ],
+      "verified": "Clean package resolver captured; patched FastAPI 0.133.0, Starlette 1.3.1, AnyIO 4.14.2, pytest 9.0.3, pytest-asyncio 1.5.0. pip check reports no broken dependencies.",
+      "evidence": "Isolated Python dependency wheel/pip check recorded in earlier checkpoint. Frozen pnpm install and production build passed independently of the user's node_modules. Docker was unavailable; local image build is conditional."
+    },
+    "R6-010A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "r6-bootstrap-canary-confirmed",
+          "status": "PASSED",
+          "report": "backend/data/round6-bootstrap-canary-confirmed.xml",
+          "timestamp_utc": "2026-12-17T14:23:12.8222435+02:00"
+        }
+      ],
+      "evidence": "Production configuration guard, exact CORS and readiness coverage were complemented by idempotent opt-in bootstrap, no automatic elevation of an existing Viewer, public schema contract with debug disabled, health allowlist and empty normal onboarding. No external PostgreSQL was opened."
+    },
+    "R6-010B": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Read current Render and Netlify config, both Dockerfiles, startup/migration, app/Vite examples and README. Parsed Netlify TOML and required headers; deployed TLS, real origins, PostgreSQL are Round 7. Docker CLI unavailable."
+    },
+    "R6-010C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-cors-fixed",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pytest -q --tb=short -o faulthandler_timeout=30 --basetemp data/pytest-round6-cors-fixed --junitxml data/round6-cors-fixed.xml tests/test_qa_round6_security.py -k '005d or 010c'",
+          "report": "backend/data/round6-cors-fixed.xml",
+          "timestamp_utc": "2026-12-16T00:21:00.556576+02:00"
+        },
+        {
+          "run_id": "r6-http-solver-closure",
+          "status": "PASSED",
+          "report": "backend/data/round6-http-solver-closure.xml",
+          "timestamp_utc": "2026-12-17T14:00:42.262309+02:00"
+        }
+      ],
+      "finding": "A safely injected 500 had the right typed error, redaction and no-store but lacked CORS access for the configured allowed origin.",
+      "evidence": "Actual API error envelope checks covered allowed and denied CORS, missing credentials, nonexistent event, stale version, invalid schema, synthetic upstream rate limit and internal failure. Request correlation, redaction, retry headers, no-store and nosniff verified; denied writes preserved state."
+    },
+    "R6-011A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "r6-version-order",
+          "status": "PASSED",
+          "report": "backend/data/round6-version-order.xml",
+          "timestamp_utc": "2026-12-17T13:56:48.912904+02:00"
+        }
+      ],
+      "evidence": "Five write categories (metadata, activity, resource, planning rules, lifecycle) returned 428 with no version and 409 for an old version. Independent request sessions and a two-writer barrier produced one successful commit and one conflict. Exactly one version and audit advanced; stale repeats preserved the winner. R6-011E covers the browser refresh/review."
+    },
+    "R6-011B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "r6-outage-race",
+          "status": "PASSED",
+          "report": "backend/data/round6-outage-race.xml",
+          "timestamp_utc": "2026-12-17T13:59:50.6556554+02:00"
+        }
+      ],
+      "evidence": "Existing same/different proposal concurrent awards, lifecycle and stale tests supplemented by restore versus approval contention and changed confirmed facts. Both new cases passed. Only one version/audit advanced with no orphan outage; a replaced set of facts required a newly validated proposal."
+    },
+    "R6-011C": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Cross-owner/key-conflict, same-owner different-event and payload replay cases in round6-resumed-api.xml. Shared Playwright lost-response/reload event and incident case passed."
+    },
+    "R6-011D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-rollback",
+          "status": "PARTIAL",
+          "report": "backend/data/round6-rollback.xml",
+          "timestamp_utc": "2026-12-16T14:50:20.127442+02:00"
+        },
+        {
+          "run_id": "round6-rollback-resource",
+          "status": "PASSED",
+          "report": "backend/data/round6-rollback-resource.xml",
+          "timestamp_utc": "2026-12-16T14:53:54.603657+02:00"
+        }
+      ]
+    },
+    "R6-011E": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Current Chromium/Firefox/WebKit targeted timezone-only save, lost response/stale rebase/real audit details and late LIVE snapshot replacement cases. Each available engine passed both."
+    },
+    "R6-012A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-planner-existing-requirements",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='chromium'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='planner-existing-requirements'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-live.spec.ts --project chromium --grep 'controlled plans the exact' --output test-results/round6-planner-existing-requirements",
+          "report": "frontend/test-results/round6-chromium-controlled-planner-existing-requirements.json",
+          "timestamp_utc": "2026-12-16T00:10:40.475736+02:00"
+        },
+        {
+          "run_id": "round6-planner-existing-requirements",
+          "status": "PASSED",
+          "passed": 1,
+          "report": "frontend/test-results/round6-chromium-controlled-planner-existing-requirements.json",
+          "timestamp_utc": "2026-12-16T00:12:36.790691+02:00"
+        },
+        {
+          "run_id": "r6-rules-oracle",
+          "status": "PASSED",
+          "report": "backend/data/round6-rules-oracle.xml",
+          "timestamp_utc": "2026-12-17T14:19:32.6380789+02:00"
+        }
+      ],
+      "evidence": "Combined focused C1–C5 suite passed all 24 cases, including exact/one-minute room and dependency boundaries, 10/15/20 gaps, room capacity/features, staff/double booking, equipment quantity, outside operating hours, buffer, cross-room exclusivity, locks, fixed slots and soft preferences. Approved-outage and committed-plan validation passed in R6-011B and R6-012C."
+    },
+    "R6-012B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-operations",
+          "status": "PASSED",
+          "report": "backend/data/round6-operations.xml",
+          "passed": 10,
+          "timestamp_utc": "2026-12-16T22:19:19.6067547+02:00"
+        }
+      ],
+      "evidence": "Exact Q6-B baseline/room capacity 49 vs 50, missing feature, wrong role, shortage, exact and one-minute-short room window and dependency plus unnecessary allocation contract. Prior R4 covers split-window crossing and buffers."
+    },
+    "R6-012C": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Current pytest Round 3/4 partial/full/overlapping numbered equipment outages, restoration and setup/teardown; actual Gemini W4 counts 2→1→2 and unchanged active snapshot."
+    },
+    "R6-012D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-arrival",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pytest -q --tb=short --basetemp data/pytest-round6-arrival --junitxml data/round6-arrival.xml tests/test_incident_grounding.py tests/test_approval.py tests/test_qa_round3.py",
+          "report": "backend/data/round6-arrival.xml",
+          "timestamp_utc": "2026-12-16T00:01:35.313737+02:00"
+        },
+        {
+          "run_id": "round6-absolute-arrival",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='chromium'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='absolute-arrival'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-live.spec.ts --project chromium --grep 'controlled recovers Alpha' --output test-results/round6-absolute-arrival",
+          "report": "frontend/test-results/round6-chromium-controlled-absolute-arrival.json",
+          "timestamp_utc": "2026-12-16T00:02:02.994255+02:00"
+        },
+        {
+          "run_id": "round6-absolute-arrival",
+          "status": "PASSED",
+          "passed": 1,
+          "report": "frontend/test-results/round6-chromium-controlled-absolute-arrival.json",
+          "timestamp_utc": "2026-12-16T00:03:18.742087+02:00"
+        },
+        {
+          "run_id": "round6-boundary-ranking",
+          "status": "PASSED",
+          "report": "backend/data/round6-boundary-ranking.xml",
+          "timestamp_utc": "2026-12-18T13:45:39.9658163Z"
+        }
+      ],
+      "evidence": "Q6-E 25-activity outage actual API run produced 1–3 distinct sorted alternatives with independent actual start/end, overlap, outage and shift metric calculations; active plan unchanged. Capacity edit invalidated old preview (409) without mutation. Prior solver proved infeasible and bounded feasible/unknown tests retained.",
+      "verified": "Q6-E 25-activity outage actual API run produced 1–3 distinct sorted alternatives with independent actual start/end, overlap, outage and shift metric calculations; active plan unchanged. Capacity edit invalidated old preview (409) without mutation. Prior solver proved infeasible and bounded feasible/unknown tests retained."
+    },
+    "R6-012E": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Real W3 exact Jerusalem local arrival plus current DST gap/fold and saved scheduling constraints; same clock preservation across three browsers' Settings tests."
+    },
+    "R6-013A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-arrival-hang",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pytest -vv -s --tb=short -o faulthandler_timeout=20 --basetemp data/pytest-round6-arrival-hang --junitxml data/round6-arrival-hang.xml tests/test_incident_grounding.py -k invalid_provider_result",
+          "report": "backend/data/round6-arrival-hang.xml",
+          "timestamp_utc": "2026-12-16T00:13:53.835419+02:00"
+        },
+        {
+          "run_id": "round6-arrival-hang",
+          "status": "PASSED",
+          "passed": 1,
+          "report": "backend/data/round6-arrival-hang.xml",
+          "timestamp_utc": "2026-12-16T00:14:28.208423+02:00"
+        },
+        {
+          "run_id": "round6-provider-boundary",
+          "status": "PARTIAL",
+          "report": "backend/data/round6-provider-boundary.xml",
+          "timestamp_utc": "2026-12-16T14:57:18.700371+02:00"
+        },
+        {
+          "run_id": "round6-provider-quota",
+          "status": "PASSED",
+          "report": "backend/data/round6-provider-quota.xml",
+          "timestamp_utc": "2026-12-16T14:57:46.032998+02:00"
+        },
+        {
+          "run_id": "round6-typed-property",
+          "status": "PASSED",
+          "report": "backend/data/round6-typed-property.xml",
+          "timestamp_utc": "2026-12-18T13:51:18.58409Z"
+        },
+        {
+          "run_id": "round6-scoped-provider-final",
+          "status": "PASSED",
+          "report": "backend/data/round6-scoped-provider-final.xml",
+          "timestamp_utc": "2026-12-18T14:05:08.366086Z"
+        }
+      ],
+      "evidence": "78 prior controlled transport failure rows across all role contracts plus six valid-shaped invalid-field result tests and actual four-workflow integrated scope/retry. Existing browser failure/retry reports verify input preservation and no fallback or unreviewed active commits.",
+      "verified": "78 prior controlled transport failure rows across all role contracts plus six valid-shaped invalid-field result tests and actual four-workflow integrated scope/retry. Existing browser failure/retry reports verify input preservation and no fallback or unreviewed active commits."
+    },
+    "R6-013B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "draft-timeout",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-draft-timeout.json",
+          "timestamp_utc": "2026-12-16T22:12:21.7269903+02:00"
+        }
+      ],
+      "evidence": "W1 real browser/provider stub timeout left the same draft and retried one version. W2 delayed provider failure/retry measured. Current Round 3 same incident retry and Round 4 SIM-016B/C/E analysis retry tests cover W3/W4."
+    },
+    "R6-013C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-narration-before",
+          "status": "PARTIAL",
+          "report": "backend/data/round6-narration-before.xml",
+          "timestamp_utc": "2026-12-16T22:23:24.2316084+02:00"
+        },
+        {
+          "run_id": "round6-narration-after",
+          "status": "PASSED",
+          "report": "backend/data/round6-narration-after.xml",
+          "timestamp_utc": "2026-12-16T22:24:50.1309206+02:00"
+        }
+      ],
+      "evidence": "Schedule and incident narration-only failure/retry validate identical proposal ID/diff/metrics/legal state, no extra solver/advisory run, one narration attempt on retry and no authoritative mutation. Current Round 4 browser narration test covers isolated simulation."
+    },
+    "R6-013D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round5-round6-no-key",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_LIVE_AI='0'\n$env:MISSIONFLOW_E2E_NO_GEMINI_KEY='1'\n$env:MISSIONFLOW_E2E_ROUND5='1'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='round6-no-key'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round5-ai-unavailable.spec.ts --project chromium --output test-results/round5-round6-no-key",
+          "report": "frontend/test-results/round5-round6-no-key.json",
+          "timestamp_utc": "2026-12-16T00:25:59.549952+02:00"
+        },
+        {
+          "run_id": "round5-round6-no-key",
+          "status": "PASSED",
+          "passed": 1,
+          "real_provider_requests": 0,
+          "report": "frontend/test-results/round5-round6-no-key.json",
+          "timestamp_utc": "2026-12-16T00:28:54.076506+02:00"
+        }
+      ]
+    },
+    "R6-013E": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-narration-before-stale",
+          "status": "FAILED",
+          "report": "backend/data/round6-narration-before.xml",
+          "timestamp_utc": "2026-12-16T22:23:24.2316084+02:00"
+        },
+        {
+          "run_id": "round6-narration-after",
+          "status": "PASSED",
+          "report": "backend/data/round6-narration-after.xml",
+          "timestamp_utc": "2026-12-16T22:24:50.1309206+02:00"
+        },
+        {
+          "run_id": "round6-late-incident-before",
+          "status": "FAILED",
+          "report": "backend/data/round6-late-incident-before.xml",
+          "timestamp_utc": "2026-12-18T13:41:14.3385124Z"
+        },
+        {
+          "run_id": "round6-late-incident-after",
+          "status": "PASSED",
+          "report": "backend/data/round6-late-incident-after.xml",
+          "timestamp_utc": "2026-12-18T13:43:18.1746218Z"
+        },
+        {
+          "run_id": "round6-late-clarification-before",
+          "status": "FAILED",
+          "report": "backend/data/round6-late-clarification-before.xml",
+          "timestamp_utc": "2026-12-18T13:52:15.758837Z"
+        },
+        {
+          "run_id": "round6-late-clarification-after",
+          "status": "PASSED",
+          "report": "backend/data/round6-late-clarification-after.xml",
+          "timestamp_utc": "2026-12-18T13:53:06.5644697Z"
+        },
+        {
+          "run_id": "round6-chromium-ai-final-20261218",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-ai-final-20261218.json",
+          "timestamp_utc": "2026-12-18T14:09:37.3847829Z"
+        }
+      ],
+      "evidence": "Three confirmed obsolete-response defects fixed in incident interpretation, early planner outcome and no-op draft clarification. Concurrent actual versioned edits, fresh retry, obsolete-draft manual preservation, prior narration expiry, stale scenario, account switch and admission timeout coverage. Corrected focused gate passed all affected cases.",
+      "verified": "Three confirmed obsolete-response defects fixed in incident interpretation, early planner outcome and no-op draft clarification. Concurrent actual versioned edits, fresh retry, obsolete-draft manual preservation, prior narration expiry, stale scenario, account switch and admission timeout coverage. Corrected focused gate passed all affected cases."
+    },
+    "R6-014A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-perf-a",
+          "status": "STARTED",
+          "command": ".\\.venv\\Scripts\\python.exe -m pytest -q --tb=short -o junit_family=xunit1 --basetemp data/pytest-round6-perf-a --junitxml data/round6-perf-a.xml tests/test_performance.py tests/test_qa_round6_performance.py",
+          "cwd": "backend",
+          "report": "backend/data/round6-perf-a.xml",
+          "timestamp_utc": "2026-12-15T17:28:35.575767+02:00"
+        },
+        {
+          "run_id": "round6-perf-a",
+          "status": "PASSED",
+          "exit_code": 0,
+          "passed": 9,
+          "report": "backend/data/round6-perf-a.xml",
+          "note": "Exploratory using pre-upgrade interpreter during dependency installation. Final verification pending.",
+          "timestamp_utc": "2026-12-15T17:31:18.301881+02:00"
+        }
+      ],
+      "implementation": "PERF-01 now records all samples and one deliberate invalid overlap in xunit1 JUnit.",
+      "evidence": "backend/data/round6-full.xml, test_validation_p95_under_one_second: 100/100 warm/cold, p95 20.928/65.808ms, typed invalid overlap rejected."
+    },
+    "R6-014B": {
+      "status": "PASS",
+      "attempts": [],
+      "implementation": "Added simple and complex 50/100-activity warm/cold sampling with independent slot oracle, SQL counts and separate validator/total timings.",
+      "evidence": "backend/data/round6-full.xml: eight legal/overlap × simple/complex × 50/100 cases. 30 samples per temperature; worst warm p95 74.66ms, worst cold 162.02ms."
+    },
+    "R6-014C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-http-bench",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_load bench",
+          "report": "backend/data/round6-bench-*.json",
+          "timestamp_utc": "2026-12-16T00:33:40.895242+02:00"
+        },
+        {
+          "run_id": "round6-bench-cdebd2dda6",
+          "status": "PASSED",
+          "report": "backend/data/round6-bench-cdebd2dda6.json",
+          "portfolio_warm_p95_ms": 26,
+          "snapshot_warm_p95_ms": 30.06,
+          "versioned_edit_p95_ms": 44.74,
+          "timestamp_utc": "2026-12-16T00:34:48.054132+02:00"
+        }
+      ]
+    },
+    "R6-014D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "production-perf",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-production-perf.json",
+          "timestamp_utc": "2026-12-16T14:49:16.356594+02:00"
+        }
+      ]
+    },
+    "R6-015A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-loopback-mixed",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_load mixed",
+          "report": "backend/data/round6-mixed-*.json",
+          "timestamp_utc": "2026-12-16T00:34:48.054132+02:00"
+        },
+        {
+          "run_id": "round6-mixed-cf8c9a815c",
+          "status": "INTERRUPTED",
+          "report": "backend/data/round6-mixed-cf8c9a815c.json",
+          "reason": "Four concurrent 4-second HTTP timeout awaits resumed together after a 10,310-second observation gap; 586 successful requests in the 10-client step; 20-client step did not start.",
+          "timestamp_utc": "2026-12-16T14:26:47.214695+02:00"
+        },
+        {
+          "run_id": "round6-load-mixed-retry",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_load mixed",
+          "report": "backend/data/round6-mixed-*.json",
+          "timestamp_utc": "2026-12-16T14:27:35.151669+02:00"
+        },
+        {
+          "run_id": "round6-mixed-f81ec8ce07",
+          "status": "PASSED",
+          "report": "backend/data/round6-mixed-f81ec8ce07.json",
+          "clients_10": {
+            "requests": 1200,
+            "unexpected": 0,
+            "read_p95_ms": 220.27
+          },
+          "clients_20": {
+            "requests": 2386,
+            "unexpected": 0,
+            "read_p95_ms": 414.4
+          },
+          "timestamp_utc": "2026-12-16T14:33:10.032131+02:00"
+        }
+      ]
+    },
+    "R6-015B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-load-contention",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_load contend",
+          "report": "backend/data/round6-contend-*.json",
+          "timestamp_utc": "2026-12-16T14:33:10.032131+02:00"
+        },
+        {
+          "run_id": "round6-contend-635adfeb06",
+          "status": "PASSED_PART",
+          "report": "backend/data/round6-contend-635adfeb06.json",
+          "write_pairs": 10,
+          "scope": "Each pair produced one 200 and one 409 with valid snapshot, matching final version/audit and foreign-account denial. Proposal approval race separate.",
+          "timestamp_utc": "2026-12-16T14:33:40.747169+02:00"
+        },
+        {
+          "run_id": "round6-resumed-api",
+          "status": "PASSED",
+          "report": "backend/data/round6-resumed-api.xml",
+          "timestamp_utc": "2026-12-16T14:44:32.093135+02:00"
+        }
+      ]
+    },
+    "R6-015C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-admission",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pytest -q --tb=short --basetemp data/pytest-round6-admission --junitxml data/round6-admission.xml tests/test_qa_round6_reliability.py tests/test_qa_round6_security.py tests/test_qa_round5_screens.py -k 'whole_workflow or invalid_boundaries or manager_routes or grounding_honors'",
+          "report": "backend/data/round6-admission.xml",
+          "timestamp_utc": "2026-12-16T00:12:36.790691+02:00"
+        }
+      ],
+      "evidence": "The controlled ASGI five-workflow admission case covered independent manual write, health, two expected 429s, timeout, released cancellation and successful retry; see round6-full.xml."
+    },
+    "R6-015D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-load-soak",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_load soak",
+          "report": "backend/data/round6-soak-*.json",
+          "timestamp_utc": "2026-12-16T14:33:40.747169+02:00"
+        },
+        {
+          "run_id": "c101345255",
+          "status": "PASSED",
+          "report": "backend/data/round6-soak-c101345255.json",
+          "timestamp_utc": "2026-12-16T14:41:51.840713+02:00"
+        }
+      ]
+    },
+    "R6-016A": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "backend/data/round6-full.xml: 60 seeded searches. Fifty feasible and independently legal. All 10 complex 100-activity runs explicitly returned SEARCH_LIMIT."
+    },
+    "R6-016B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-resumed-api",
+          "status": "PASSED",
+          "report": "backend/data/round6-resumed-api.xml",
+          "timestamp_utc": "2026-12-16T14:44:32.093135+02:00"
+        }
+      ],
+      "finding": "The solver checks its size limits, but the planning orchestrator currently sends the event to provider roles before that check. Moving the same exact guard ahead of provider dispatch for W2/W3."
+    },
+    "R6-016C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "r6-http-solver-closure",
+          "status": "PASSED",
+          "report": "backend/data/round6-http-solver-closure.xml",
+          "timestamp_utc": "2026-12-17T14:00:42.262309+02:00"
+        }
+      ],
+      "evidence": "Actual CP-SAT proved a locked/outage model infeasible, returned SEARCH_LIMIT on zero budget, and returned a genuinely feasible incumbent without an optimality proof when stopped after the first solution. Independent validation and baseline equality passed."
+    },
+    "R6-016D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "r6-planner-search-boundary",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-resume-boundary.json",
+          "timestamp_utc": "2026-12-17T14:43:06.6078032+02:00"
+        }
+      ],
+      "evidence": "A real 101-activity Schedule browser run returned typed SEARCH_LIMIT, matching visible reason, no apply action and exact preserved event/History. Current controlled feasible planner, locked incident with no solution, and simulation FEASIBLE/INFEASIBLE states have separate executed browser evidence. Existing partial outage and F1/F2 solver/validation cases remain green."
+    },
+    "R6-017A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-axe-tool",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "corepack pnpm add --save-dev --save-exact axe-core",
+          "files": [
+            "frontend/package.json",
+            "frontend/pnpm-lock.yaml"
+          ],
+          "timestamp_utc": "2026-12-15T17:10:12.45072+02:00"
+        },
+        {
+          "run_id": "round6-axe-tool",
+          "status": "PASSED",
+          "exit_code": 0,
+          "version": "axe-core 4.14.1",
+          "files": [
+            "frontend/package.json",
+            "frontend/pnpm-lock.yaml"
+          ],
+          "timestamp_utc": "2026-12-15T17:27:08.594883+02:00"
+        },
+        {
+          "run_id": "round6-axe-baseline",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_E2E_ENGINE='chromium'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='axe-baseline'\n$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Resolve-Path ../backend/data) 'round6-browsers'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-accessibility.spec.ts --project chromium --grep 'axe audit' --output test-results/round6-axe-baseline",
+          "report": "frontend/test-results/round6-chromium-controlled-axe-baseline.json",
+          "fixture": "F2 synthetic portfolio and empty account, original interpreter during patch dependency installation.",
+          "timestamp_utc": "2026-12-15T17:31:18.301881+02:00"
+        },
+        {
+          "run_id": "round6-axe-baseline",
+          "status": "FAILED",
+          "exit_code": 1,
+          "report": "frontend/test-results/round6-chromium-controlled-axe-baseline.json",
+          "rule": "label-content-name-mismatch",
+          "targets": 2,
+          "timestamp_utc": "2026-12-15T17:38:47.536919+02:00"
+        },
+        {
+          "run_id": "round6-axe-rerun",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_ENGINE='chromium'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='axe-rerun'\n$env:PLAYWRIGHT_BROWSERS_PATH=Join-Path (Resolve-Path '../backend/data') 'round6-browsers'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-accessibility.spec.ts e2e/design-refresh.spec.ts --project chromium --grep 'axe audit|short timeline activities' --output test-results/round6-axe-rerun",
+          "report": "frontend/test-results/round6-chromium-controlled-axe-rerun.json",
+          "timestamp_utc": "2026-12-15T17:39:59.478125+02:00"
+        },
+        {
+          "run_id": "round6-axe-rerun",
+          "status": "PASSED",
+          "exit_code": 0,
+          "passed": 2,
+          "report": "frontend/test-results/round6-chromium-controlled-axe-rerun.json",
+          "timestamp_utc": "2026-12-15T17:50:54.662578+02:00"
+        },
+        {
+          "run_id": "axe-workflows",
+          "status": "FAILED",
+          "report": "frontend/test-results/round6-chrome-controlled-axe-workflows.json",
+          "timestamp_utc": "2026-12-16T14:56:25.474944+02:00"
+        },
+        {
+          "run_id": "axe-workflows-rerun",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chrome-controlled-axe-workflows-rerun.json",
+          "timestamp_utc": "2026-12-16T14:57:46.032998+02:00"
+        },
+        {
+          "run_id": "dialog-regression",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-dialog-regression.json",
+          "timestamp_utc": "2026-12-16T22:23:24.2316084+02:00"
+        },
+        {
+          "run_id": "r6-firefox-mobile",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-firefox-controlled-resume-mobile-final.json",
+          "timestamp_utc": "2026-12-17T14:08:46.5398469+02:00"
+        },
+        {
+          "run_id": "round6-chromium-rare-states-20261218-confirmed",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-rare-states-20261218-confirmed.json",
+          "timestamp_utc": "2026-12-18T13:51:32.5695112Z"
+        },
+        {
+          "run_id": "round6-chromium-final-20261218",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-final-20261218.json",
+          "timestamp_utc": "2026-12-18T14:08:08.2287875Z"
+        }
+      ],
+      "implementation": "Local axe test audits static public auth errors, populated/empty portfolio, both create modes, all workspace routes and History/Settings dialogs.",
+      "defect": "R6-BUG-005",
+      "remaining": "Extended incident, simulation, planner and loading/no-solution states.",
+      "evidence": "All 11 screens and major states audited in prior reports, plus current 390px Overview error/live, simulation pending/disabled, provider failure/recovery and earlier infeasible mobile/History. Current axe audit returned zero findings across these new states.",
+      "verified": "All 11 screens and major states audited in prior reports, plus current 390px Overview error/live, simulation pending/disabled, provider failure/recovery and earlier infeasible mobile/History. Current axe audit returned zero findings across these new states."
+    },
+    "R6-017B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "details-rerun",
+          "status": "PARTIAL",
+          "report": "frontend/test-results/round6-webkit-controlled-details-rerun.json",
+          "timestamp_utc": "2026-12-16T14:56:25.474944+02:00"
+        },
+        {
+          "run_id": "round6-webkit-keyboard-contrast-20261218-before",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-webkit-keyboard-contrast-20261218-before.json",
+          "timestamp_utc": "2026-12-18T14:03:23.5331972Z"
+        },
+        {
+          "run_id": "round6-chromium-keyboard-contrast-20261218-before",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-keyboard-contrast-20261218-before.json",
+          "timestamp_utc": "2026-12-18T14:03:31.4270833Z",
+          "note": "targeted keyboard test; independent contrast case failed"
+        }
+      ],
+      "evidence": "Prior Chromium/Firefox primary keyboard navigation/forms/calendar/archive/focus and tested controls, added genuine Chromium and Windows WebKit timeline Enter, Tab/Shift+Tab, list Space, Planner input, Escape and focus restoration. GUI native zoom and rare retry/simulation controls independently passed. Windows default full-link traversal limitation remains documented separately.",
+      "verified": "Prior Chromium/Firefox primary keyboard navigation/forms/calendar/archive/focus and tested controls, added genuine Chromium and Windows WebKit timeline Enter, Tab/Shift+Tab, list Space, Planner input, Escape and focus restoration. GUI native zoom and rare retry/simulation controls independently passed. Windows default full-link traversal limitation remains documented separately."
+    },
+    "R6-017C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-nvda-preparation",
+          "status": "STARTED",
+          "cwd": ".",
+          "command": "$qaNvda=Join-Path (Resolve-Path 'backend/data') 'round6-nvda-2026.3.2.exe'\nInvoke-WebRequest -UseBasicParsing -Uri 'https://download.nvaccess.org/releases/2026.3.2/nvda_2026.3.2.exe' -OutFile $qaNvda\nif ((Get-FileHash -LiteralPath $qaNvda -Algorithm SHA256).Hash -ne 'DAF2ABFE6F94BA4CB842D39F1A65224A6C6954AD1CB965332D554B70169BD13E') { throw 'NVDA SHA-256 does not match the published release.' }\nWrite-Output 'NVDA package SHA-256 matches the release.'",
+          "timestamp_utc": "2026-12-16T00:21:00.556576+02:00"
+        },
+        {
+          "run_id": "round6-nvda-portable",
+          "status": "STARTED",
+          "command": "$ErrorActionPreference='Stop'\n$qaData=(Resolve-Path 'backend/data').Path\n$qaTarget=Join-Path $qaData 'round6-nvda-portable'\nif (Test-Path -LiteralPath $qaTarget) { throw 'The isolated portable target already exists.' }\n$qaExe=Join-Path $qaData 'round6-nvda-2026.3.2.exe'\n$qaProcess=Start-Process -FilePath $qaExe -ArgumentList @('--create-portable-silent', ('\"--portable-path='+$qaTarget+'\"'), '--no-sr-flag', '--disable-addons') -WindowStyle Hidden -PassThru -Wait\nif ($qaProcess.ExitCode -ne 0 -or !(Test-Path (Join-Path $qaTarget 'nvda.exe'))) { throw ('NVDA portable creation exit '+$qaProcess.ExitCode) }\nWrite-Output 'NVDA portable copy created inside QA data.'",
+          "validated_archive": "NV Access 2026.3.2 vendor SHA256 matched",
+          "timestamp_utc": "2026-12-16T00:22:36.849158+02:00"
+        },
+        {
+          "run_id": "round6-nvda-test-profile",
+          "status": "STARTED",
+          "command": "$ErrorActionPreference='Stop'\n$qaData=(Resolve-Path 'backend/data').Path\n$qaCfg=Join-Path $qaData 'round6-nvda-test-profile'\nNew-Item -ItemType Directory -Path $qaCfg -Force | Out-Null\n@('[general]','showWelcomeDialogAtStartup = False','playStartAndExitSounds = False','saveConfigurationOnExit = False','[speechViewer]','showSpeechViewerAtStartup = True','[update]','autoCheck = False','startupNotification = False','askedAllowUsageStats = True','allowUsageStats = False') | Set-Content -LiteralPath (Join-Path $qaCfg 'nvda.ini')\n$qaExe=Join-Path $qaData 'round6-nvda-portable/nvda.exe'\n$qaProcess=Start-Process -FilePath $qaExe -ArgumentList @('--no-sr-flag','--disable-addons','--no-logging',('\"--config-path='+$qaCfg+'\"')) -WindowStyle Hidden -PassThru\nWrite-Output ('Portable NVDA PID '+$qaProcess.Id)",
+          "portable_unpacked": "verified",
+          "timestamp_utc": "2026-12-16T00:25:59.549952+02:00"
+        },
+        {
+          "run_id": "round6-nvda-headful",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='chrome'\n$env:MISSIONFLOW_E2E_SCREEN_READER='1'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='nvda-headful'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round5-remaining-screens.spec.ts --project chrome --headed --grep 'each invalid registration field|new account to approved recovery|keyboard-only primary' --output test-results/round6-nvda-headful",
+          "report": "frontend/test-results/round6-chrome-controlled-nvda-headful.json",
+          "timestamp_utc": "2026-12-16T00:27:14.380621+02:00"
+        },
+        {
+          "run_id": "round6-nvda-observed",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='chrome'\n$env:MISSIONFLOW_E2E_SCREEN_READER='1'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='nvda-observed'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round5-remaining-screens.spec.ts --project chrome --headed --grep 'each invalid registration field|new account to approved recovery' --output test-results/round6-nvda-observed",
+          "report": "frontend/test-results/round6-chrome-controlled-nvda-observed.json",
+          "portable_process_id": 39668,
+          "timestamp_utc": "2026-12-16T00:31:38.02446+02:00"
+        },
+        {
+          "run_id": "nvda-recovery-simulation-settings",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chrome-controlled-nvda-recovery-simulation-settings.json",
+          "timestamp_utc": "2026-12-16T22:28:45.5082122+02:00"
+        },
+        {
+          "run_id": "nvda-simulation-announcement",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chrome-controlled-nvda-simulation-announcement.json",
+          "timestamp_utc": "2026-12-16T22:29:39.6568222+02:00"
+        }
+      ],
+      "tools_review": "NVDA not installed at standard path. Inspect browser accessibility evidence separately.",
+      "finding": "Portable Speech Viewer appeared, then exited before the Chrome journey finished. Keep the launcher shell active and observe QA output only.",
+      "basis": "NVDA Speech Viewer on installed Chrome directly announced registration heading, planner dialog, Apply schedule, and schedule-update toast. Announcements for recovery, simulation and Settings have not yet been observed.",
+      "evidence": "NVDA 2026.3.2 with installed Chrome directly announced registration, AI Schedule Planner, Apply schedule, schedule update, Confirm schedule changes, Running simulation, 'Simulation result ready. Active schedule unchanged.', Complete event, Event completed, Archive event and Event archived. Tested major states, not formal WCAG certification."
+    },
+    "R6-017D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "axe-workflows-mobile-focus",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chrome-controlled-axe-workflows.json",
+          "timestamp_utc": "2026-12-16T14:56:25.474944+02:00"
+        },
+        {
+          "run_id": "zoom-and-session",
+          "status": "FAILED",
+          "report": "frontend/test-results/round6-chromium-controlled-zoom-and-session.json",
+          "timestamp_utc": "2026-12-16T22:15:48.2242253+02:00"
+        },
+        {
+          "run_id": "native-zoom-rerun",
+          "status": "FAILED",
+          "report": "frontend/test-results/round6-chromium-controlled-native-zoom-rerun.json",
+          "timestamp_utc": "2026-12-16T22:17:46.6038859+02:00"
+        },
+        {
+          "run_id": "native-zoom-corrected",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-native-zoom-corrected.json",
+          "timestamp_utc": "2026-12-16T22:19:19.6067547+02:00"
+        },
+        {
+          "run_id": "round6-chromium-keyboard-contrast-20261218-before",
+          "status": "FAILED",
+          "report": "frontend/test-results/round6-chromium-keyboard-contrast-20261218-before.json",
+          "timestamp_utc": "2026-12-18T14:03:31.4270833Z"
+        },
+        {
+          "run_id": "round6-chromium-contrast-20261218-after",
+          "status": "FAILED",
+          "report": "frontend/test-results/round6-chromium-contrast-20261218-after.json",
+          "timestamp_utc": "2026-12-18T14:05:38.8848195Z",
+          "note": "workspace CSS override"
+        },
+        {
+          "run_id": "round6-chromium-final-20261218",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-final-20261218.json",
+          "timestamp_utc": "2026-12-18T14:08:08.2287875Z"
+        }
+      ],
+      "evidence": "Actual computed input-border contrast corrected 1.31 to 3.76:1; normal field text 16.80:1, action text 5.04:1, heading 16.80:1. Portfolio search, schedule select and planner textarea share measured resting colors. Earlier native zoom/reflow, focus visibility, target size, reduced motion and form errors; current pending/disabled/error state checks retained. Axe public and loaded workflow rescans passed.",
+      "verified": "Actual computed input-border contrast corrected 1.31 to 3.76:1; normal field text 16.80:1, action text 5.04:1, heading 16.80:1. Portfolio search, schedule select and planner textarea share measured resting colors. Earlier native zoom/reflow, focus visibility, target size, reduced motion and form errors; current pending/disabled/error state checks retained. Axe public and loaded workflow rescans passed."
+    },
+    "R6-017E": {
+      "status": "PASS",
+      "attempts": [],
+      "review": "Dynamic Hebrew already uses direction, but the language tag can be taken from persisted response preference for narration and draft clarifications.",
+      "basis": "Round 5 current controlled matrix all 16 W1–W4 language combinations assert explicit lang attributes, RTL/LTR and English chrome. W2/W3/W4 real evidence separately."
+    },
+    "R6-018A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-engine-install",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "node node_modules/@playwright/test/cli.js install chromium firefox webkit",
+          "artifact": "backend/data/round6-browsers",
+          "timestamp_utc": "2026-12-15T16:58:24.365365+02:00"
+        },
+        {
+          "run_id": "round6-engine-install",
+          "status": "PASSED",
+          "exit_code": 0,
+          "artifact": "backend/data/round6-browsers",
+          "timestamp_utc": "2026-12-15T17:00:46.832176+02:00"
+        },
+        {
+          "run_id": "round6-branded-channels",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "commands": {
+            "chrome": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='chrome'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='fixture-preflight'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-live.spec.ts e2e/qa-round6-harness.spec.ts --project chrome --grep 'fixture preflight|migrated test service' --output test-results/round6-chrome-preflight",
+            "edge": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='msedge'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='smoke'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-harness.spec.ts --project msedge --output test-results/round6-edge-smoke"
+          },
+          "reports": [
+            "frontend/test-results/round6-chrome-controlled-fixture-preflight.json",
+            "frontend/test-results/round6-msedge-controlled-smoke.json"
+          ],
+          "timestamp_utc": "2026-12-15T17:54:58.475164+02:00"
+        },
+        {
+          "run_id": "round6-chrome-fixture-preflight",
+          "status": "PASSED",
+          "passed": 2,
+          "report": "frontend/test-results/round6-chrome-controlled-fixture-preflight.json",
+          "timestamp_utc": "2026-12-15T18:02:27.743749+02:00"
+        },
+        {
+          "run_id": "round6-edge-installed",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='msedge'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='installed-channel'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-harness.spec.ts --project msedge --output test-results/round6-edge-installed",
+          "report": "frontend/test-results/round6-msedge-controlled-installed-channel.json",
+          "timestamp_utc": "2026-12-16T00:22:36.849158+02:00"
+        },
+        {
+          "run_id": "round6-edge-installed",
+          "status": "PASSED",
+          "passed": 1,
+          "report": "frontend/test-results/round6-msedge-controlled-installed-channel.json",
+          "timestamp_utc": "2026-12-16T00:24:20.755491+02:00"
+        }
+      ],
+      "verified": "Genuine Chromium, Firefox and WebKit passed signup/health/readiness smoke. Operational journeys and branded channels pending.",
+      "remaining": "Installed Edge smoke not launched yet. Full WebKit journey pending focused rerun.",
+      "evidence": "Actual Chromium 159.0.8154.6, Firefox and WebKit 27.2 smoke and critical journeys, plus installed Chrome and Edge smokes; Windows WebKit full keyboard scope tracked under R6-018C/R6-017B."
+    },
+    "R6-018B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-responsive",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='chromium'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='responsive'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-accessibility.spec.ts --project chromium --grep reflow --output test-results/round6-responsive",
+          "report": "frontend/test-results/round6-chromium-controlled-responsive.json",
+          "timestamp_utc": "2026-12-16T00:25:59.549952+02:00"
+        },
+        {
+          "run_id": "round6-responsive",
+          "status": "PASSED",
+          "passed": 6,
+          "report": "frontend/test-results/round6-chromium-controlled-responsive.json",
+          "coverage": "11 routes at six widths; screenshots for 1440×900 and 320×568. Interaction and text resize separately open",
+          "timestamp_utc": "2026-12-16T00:30:50.295495+02:00"
+        },
+        {
+          "run_id": "native-zoom-corrected",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-native-zoom-corrected.json",
+          "timestamp_utc": "2026-12-16T22:19:19.6067547+02:00"
+        },
+        {
+          "run_id": "r6-webkit-mobile",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-webkit-controlled-resume-mobile-verified.json",
+          "timestamp_utc": "2026-12-17T14:19:32.6380789+02:00"
+        },
+        {
+          "run_id": "round6-chromium-rare-states-20261218-confirmed",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-rare-states-20261218-confirmed.json",
+          "timestamp_utc": "2026-12-18T13:51:32.5695112Z"
+        }
+      ],
+      "implementation": "11 routes at each required viewport using actual nominal data. Expanded state coverage pending.",
+      "evidence": "Six viewport primary-route matrix, native 200% Chromium zoom, 320px mixed-language locked recovery/empty History across three engines, plus 390px error/loading/disabled/live/recovered states. Actual page overflow and control operation checked.",
+      "verified": "Six viewport primary-route matrix, native 200% Chromium zoom, 320px mixed-language locked recovery/empty History across three engines, plus 390px error/loading/disabled/live/recovered states. Actual page overflow and control operation checked."
+    },
+    "R6-018C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-operational-engines",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "commands": {
+            "chromium": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='chromium'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='journeys'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round5-remaining-screens.spec.ts --project chromium --grep 'new account to approved recovery|interactive AI creation' --output test-results/round6-chromium-journeys",
+            "firefox": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='firefox'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='journeys'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round5-remaining-screens.spec.ts --project firefox --grep 'new account to approved recovery|interactive AI creation' --output test-results/round6-firefox-journeys",
+            "webkit": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='webkit'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='journeys'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round5-remaining-screens.spec.ts --project webkit --grep 'new account to approved recovery|interactive AI creation' --output test-results/round6-webkit-journeys"
+          },
+          "reports": "frontend/test-results/round6-{chromium,firefox,webkit}-controlled-journeys.json",
+          "timestamp_utc": "2026-12-15T17:50:54.662578+02:00"
+        },
+        {
+          "run_id": "round6-operational-engines",
+          "status": "PARTIAL",
+          "passed": 5,
+          "failed": 1,
+          "reports": [
+            "frontend/test-results/round6-chromium-controlled-journeys.json",
+            "frontend/test-results/round6-firefox-controlled-journeys.json",
+            "frontend/test-results/round6-webkit-controlled-journeys.json"
+          ],
+          "failed_case": "WebKit manual path hit 220-second total deadline before recovery options under concurrent browser runs. Investigate exact stage independently.",
+          "timestamp_utc": "2026-12-15T18:02:27.743749+02:00"
+        },
+        {
+          "run_id": "round6-webkit-manual",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='webkit'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='manual-maintained'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round5-remaining-screens.spec.ts --project webkit --grep 'new account to approved recovery' --output test-results/round6-webkit-manual-maintained",
+          "report": "frontend/test-results/round6-webkit-controlled-manual-maintained.json",
+          "timestamp_utc": "2026-12-16T00:22:36.849158+02:00"
+        },
+        {
+          "run_id": "round6-webkit-manual",
+          "status": "PASSED",
+          "passed": 1,
+          "report": "frontend/test-results/round6-webkit-controlled-manual-maintained.json",
+          "timestamp_utc": "2026-12-16T00:25:59.549952+02:00"
+        },
+        {
+          "run_id": "details",
+          "status": "PARTIAL",
+          "report": "frontend/test-results/round6-firefox-controlled-details.json",
+          "timestamp_utc": "2026-12-16T14:53:54.603657+02:00"
+        },
+        {
+          "run_id": "round6-webkit-keyboard-contrast-20261218-before",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-webkit-keyboard-contrast-20261218-before.json",
+          "timestamp_utc": "2026-12-18T14:03:23.5331972Z"
+        }
+      ],
+      "webkit_trace": "interpret returned 200, confirm was pending/cancelled at the overall timeout. Rerun in isolation before treating as a product defect.",
+      "evidence": "All three genuine browser engine core journeys and targeted calendar, timezone, stale cache, timeline geometry passed in saved prior reports. New focused actual WebKit timeline/list and Planner keyboard dialog interactions passed; Chromium counterpart passed. Native Windows WebKit full public landing link navigation remains a platform limitation; exact targeted dialog requirement is now verified.",
+      "verified": "All three genuine browser engine core journeys and targeted calendar, timezone, stale cache, timeline geometry passed in saved prior reports. New focused actual WebKit timeline/list and Planner keyboard dialog interactions passed; Chromium counterpart passed. Native Windows WebKit full public landing link navigation remains a platform limitation; exact targeted dialog requirement is now verified."
+    },
+    "R6-018D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-chromium-rare-states-20261218-confirmed",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-rare-states-20261218-confirmed.json",
+          "timestamp_utc": "2026-12-18T13:51:32.5695112Z"
+        }
+      ],
+      "evidence": "Complete existing controlled core workflows and shared suite, current navigation and keyboard retry/error/disabled state, no uncaught page errors in current mobile flows. Live data remains isolated; intentional failure responses separately classified.",
+      "verified": "Complete existing controlled core workflows and shared suite, current navigation and keyboard retry/error/disabled state, no uncaught page errors in current mobile flows. Live data remains isolated; intentional failure responses separately classified."
+    },
+    "R6-019A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-scoped-provider-final",
+          "status": "PASSED",
+          "report": "backend/data/round6-scoped-provider-final.xml",
+          "timestamp_utc": "2026-12-18T14:05:08.366086Z"
+        }
+      ],
+      "evidence": "Prior 78 transport fault rows plus new actual API-to-SQLite controlled Gemini encoder integration across all workflows. Concurrent independent scopes, retry correlation, role, model, event, incident, version, duration and supplied token counts persisted and matched. Context/credentials remain redacted. Prior stale/denial/exception envelope checks retained.",
+      "verified": "Prior 78 transport fault rows plus new actual API-to-SQLite controlled Gemini encoder integration across all workflows. Concurrent independent scopes, retry correlation, role, model, event, incident, version, duration and supplied token counts persisted and matched. Context/credentials remain redacted. Prior stale/denial/exception envelope checks retained."
+    },
+    "R6-019B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-telemetry-review",
+          "status": "PASSED",
+          "report": "backend/data/round6-telemetry-review.json",
+          "timestamp_utc": "2026-12-16T22:34:27.6718928+02:00"
+        }
+      ],
+      "evidence": "Verified exact Gemini execution rows against the safe ledger in read-only accepted fixture DBs. The mixed-load fixture contains zero AI executions and 364 real metadata audit writes. W4 independently confirmed no authoritative changes."
+    },
+    "R6-019C": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Readiness migration/missing database/transient connection/recovery assertions in backend/data/round6-full.xml. Health and readiness actual probes during backend/data/round6-soak-c101345255.json responded 200."
+    },
+    "R6-019D": {
+      "status": "PASS",
+      "attempts": [],
+      "basis": "Current typed error, readiness/admission and safe diagnostics guide in docs/qa-round-6.md."
+    },
+    "R6-020A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-restart-implementation",
+          "status": "PREPARED",
+          "source": "frontend/e2e/qa-round6-restart.spec.ts; backend/tests/run_round6_restart.py",
+          "timestamp_utc": "2026-12-16T14:38:25.516426+02:00"
+        },
+        {
+          "run_id": "bf74f4ac392d",
+          "status": "FAILED",
+          "report": "frontend/test-results/round6-chromium-controlled-restart-bf74f4ac392d-prepare.json",
+          "timestamp_utc": "2026-12-16T14:44:32.093135+02:00"
+        },
+        {
+          "run_id": "15b7f3953538",
+          "status": "FAILED",
+          "report": "frontend/test-results/round6-chromium-controlled-restart-15b7f3953538-prepare.json",
+          "timestamp_utc": "2026-12-16T14:45:52.542685+02:00"
+        },
+        {
+          "run_id": "6d22811deb47",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-restart-6d22811deb47-verify.json",
+          "timestamp_utc": "2026-12-16T14:47:23.74325+02:00"
+        }
+      ]
+    },
+    "R6-020B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-migrations",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pytest -q --tb=short -o junit_family=xunit1 --basetemp data/pytest-round6-migrations --junitxml data/round6-migrations.xml tests/test_qa_round6_migrations.py",
+          "report": "backend/data/round6-migrations.xml",
+          "timestamp_utc": "2026-12-15T18:02:27.743749+02:00"
+        },
+        {
+          "run_id": "round6-migrations",
+          "status": "PASSED",
+          "passed": 2,
+          "report": "backend/data/round6-migrations.xml",
+          "timestamp_utc": "2026-12-15T18:03:54.250843+02:00"
+        },
+        {
+          "run_id": "round6-logging",
+          "status": "PASSED",
+          "report": "backend/data/round6-logging.xml",
+          "passed": 81,
+          "timestamp_utc": "2026-12-16T22:08:02.3512907+02:00"
+        }
+      ]
+    },
+    "R6-020C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-frontend-static",
+          "status": "PASSED",
+          "report": "backend/data/round6-frontend-static.log",
+          "timestamp_utc": "2026-12-16T14:45:52.542685+02:00"
+        }
+      ],
+      "evidence": "Current app and E2E TypeScript, frontend production/9 unit and dependencies passed. Configured Ruff passes on updated Round 6 test modules and fatal-code checks passed project-wide. Earlier full lint report retains baseline and existing changed-file debt; no lint checks were disabled."
+    },
+    "R6-020D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-backend-coverage",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pytest -q -o faulthandler_timeout=40 --tb=short --basetemp data/pytest-round6-full --junitxml data/round6-full.xml --cov=app --cov-branch --cov-report=term-missing --cov-report=xml:data/round6-backend-coverage.xml",
+          "report": "backend/data/round6-backend-coverage.xml",
+          "timestamp_utc": "2026-12-16T00:14:28.208423+02:00"
+        },
+        {
+          "run_id": "round6-confirmed-coverage",
+          "status": "PASSED",
+          "report": "backend/data/round6-confirmed-coverage.xml",
+          "timestamp_utc": "2026-12-16T22:14:48.5711808+02:00"
+        },
+        {
+          "run_id": "r6-chromium-js-sample",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-resume-coverage.json",
+          "timestamp_utc": "2026-12-17T14:46:34.0765025+02:00"
+        },
+        {
+          "run_id": "round6-dec18-coverage",
+          "status": "PASSED",
+          "report": "backend/data/round6-dec18-coverage.xml",
+          "timestamp_utc": "2026-12-18T14:06:21.097305Z"
+        }
+      ],
+      "basis": "Instrumented run reports 5056 app statements and 1636 branches, aggregate statement/branch combined 85%. Raw per-file XML retained. Frontend runtime coverage remains to capture.",
+      "evidence": "Latest full coverage 4615/5088 lines (90.70%) and 1301/1646 branches (79.04%). Previous Chromium sample measured 34 modules and 27/71 executed Incident-page function entries. Critical-risk evidence mapped in report; broad frontend-wide coverage not claimed.",
+      "verified": "Backend coverage reached 4551/5072 lines and 1279/1642 branches. Sampled genuine Chromium coverage captured 34 first-party modules, including 27 executed functions of 71 observed in the incidents module. Risk mapping and uncovered full-scope branches are in the report; no frontend-wide percentages claimed."
+    },
+    "R6-021A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-live-A",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_live A",
+          "report": "backend/data/round6-gemini-ledger.json",
+          "allocation": 3,
+          "fixture": "Exact synthetic QA6 Gemini Workshop, no existing account data.",
+          "timestamp_utc": "2026-12-15T17:47:34.653161+02:00"
+        },
+        {
+          "run_id": "round6-live-A",
+          "status": "PASSED",
+          "exit_code": 0,
+          "provider_result": "Event Setup succeeded after one 503; explicit saved draft and reload verified.",
+          "report": "backend/data/round6-gemini-ledger.json",
+          "timestamp_utc": "2026-12-15T17:50:54.662578+02:00"
+        }
+      ]
+    },
+    "R6-021B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-live-B",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_live B",
+          "allocation": 5,
+          "report": "backend/data/round6-gemini-ledger.json",
+          "timestamp_utc": "2026-12-15T17:50:54.662578+02:00"
+        },
+        {
+          "run_id": "round6-live-b-82fb37b586",
+          "status": "FAILED",
+          "exit_code": 1,
+          "actual_provider_attempts": 0,
+          "charged_reservation": 5,
+          "report": "frontend/test-results/round6-chromium-gemini-live-b-82fb37b586.json",
+          "timestamp_utc": "2026-12-15T17:54:09.916895+02:00"
+        },
+        {
+          "run_id": "round6-fixture-preflight",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_E2E_ROUND6='1'\n$env:MISSIONFLOW_E2E_PROVIDER_MODE='controlled'\n$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_ENGINE='chrome'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='fixture-preflight'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round6-live.spec.ts e2e/qa-round6-harness.spec.ts --project chrome --grep 'fixture preflight|migrated test service' --output test-results/round6-chrome-preflight",
+          "report": "frontend/test-results/round6-chrome-controlled-fixture-preflight.json",
+          "timestamp_utc": "2026-12-15T17:54:58.475164+02:00"
+        },
+        {
+          "run_id": "round6-live-B-corrected",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_live B",
+          "report": "backend/data/round6-gemini-ledger.json",
+          "allocation": 5,
+          "timestamp_utc": "2026-12-15T18:02:27.743749+02:00"
+        },
+        {
+          "run_id": "round6-live-b-f3f6e715ac",
+          "status": "FAILED",
+          "exit_code": 1,
+          "actual_provider_attempts": 2,
+          "charged_reservation": 5,
+          "report": "frontend/test-results/round6-chromium-gemini-live-b-f3f6e715ac.json",
+          "timestamp_utc": "2026-12-15T23:54:30.807024+02:00"
+        },
+        {
+          "run_id": "round6-live-B-authorized-retry",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_live B --round-cap 38",
+          "report": "backend/data/round6-gemini-ledger.json",
+          "allocation": 5,
+          "cumulative_cap": 38,
+          "timestamp_utc": "2026-12-16T00:05:51.667612+02:00"
+        },
+        {
+          "run_id": "round6-live-b-c9a81e0ed0",
+          "status": "FAILED",
+          "actual_provider_attempts": 1,
+          "charged_reservation": 5,
+          "report": "frontend/test-results/round6-chromium-gemini-live-b-c9a81e0ed0.json",
+          "timestamp_utc": "2026-12-16T00:07:28.138882+02:00"
+        },
+        {
+          "run_id": "round6-live-B-policy-corrected",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_live B --round-cap 38",
+          "report": "backend/data/round6-gemini-ledger.json",
+          "allocation": 5,
+          "cumulative_cap": 38,
+          "timestamp_utc": "2026-12-16T00:12:48.665366+02:00"
+        },
+        {
+          "run_id": "round6-live-B-policy-corrected",
+          "status": "PASSED",
+          "passed": 1,
+          "skipped": 1,
+          "report": "backend/data/round6-gemini-ledger.json",
+          "timestamp_utc": "2026-12-16T00:13:53.835419+02:00"
+        }
+      ],
+      "cause": "Provider returned a valid PlanningIntent and the plan did not proceed. Existing AV/projector requirements were incorrectly treated as unsupported.",
+      "fixture_preflight": "PASS on Chrome for both Q6-B variants and current backend."
+    },
+    "R6-021C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-live-C",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_live C",
+          "allocation": 8,
+          "report": "backend/data/round6-gemini-ledger.json",
+          "timestamp_utc": "2026-12-15T23:54:30.807024+02:00"
+        },
+        {
+          "run_id": "round6-live-c-d236316b40",
+          "status": "FAILED",
+          "actual_provider_attempts": 1,
+          "charged_reservation": 8,
+          "report": "frontend/test-results/round6-chromium-gemini-live-c-d236316b40.json",
+          "timestamp_utc": "2026-12-15T23:59:33.830457+02:00"
+        },
+        {
+          "run_id": "round6-live-C-corrected",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_live C --round-cap 38",
+          "report": "backend/data/round6-gemini-ledger.json",
+          "allocation": 8,
+          "cumulative_cap": 38,
+          "timestamp_utc": "2026-12-16T00:08:03.132193+02:00"
+        },
+        {
+          "run_id": "round6-live-c-910da66eec",
+          "status": "PASSED",
+          "actual_provider_attempts": 4,
+          "passed": 1,
+          "skipped": 1,
+          "report": "frontend/test-results/round6-chromium-gemini-live-c-910da66eec.json",
+          "timestamp_utc": "2026-12-16T00:10:25.890301+02:00"
+        }
+      ],
+      "blocked_by": "Shares the exact Q6-B creation/placement fixture. Validate the fixture locally before spending quota.",
+      "cause": "Gemini successfully extracted the bound and affected activity. Backend still demanded a relative delay, so the required HTML field blocked Confirm facts. Reproduced in screenshot and accessibility tree."
+    },
+    "R6-021D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-live-D",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m tests.run_round6_live D --round-cap 38",
+          "report": "backend/data/round6-gemini-ledger.json",
+          "allocation": 5,
+          "cumulative_cap": 38,
+          "timestamp_utc": "2026-12-16T00:10:40.475736+02:00"
+        },
+        {
+          "run_id": "round6-live-d-97a65b43b9",
+          "status": "PASSED",
+          "passed": 1,
+          "actual_provider_attempts": 2,
+          "report": "frontend/test-results/round6-chromium-gemini-live-d-97a65b43b9.json",
+          "timestamp_utc": "2026-12-16T00:12:36.790691+02:00"
+        }
+      ],
+      "reason": "Persisted conservative ledger has 20 of 24 reserved/charged and the required D allocation is 5. Retain ledger; no reset or duplicate W1."
+    },
+    "R6-021E": {
+      "status": "PASS",
+      "attempts": [],
+      "provider_attempts": 0,
+      "planned_ceiling": 24,
+      "owner_authorization": "Maximum 38 cumulative, at most 8 per rolling minute, configured free tier only; no paid fallback; stop live on free budget exhaustion.",
+      "note": "All four cases passed. Persisted 38 authorized cumulative ceiling and maximum 8/min, separated by 65s and honor longer cooldown; exact provider attempts in safe local ledger."
+    },
+    "R6-022A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-full",
+          "status": "STARTED",
+          "cwd": "backend",
+          "command": ".\\data\\round6-venv\\Scripts\\python.exe -m pytest -q -o faulthandler_timeout=40 --tb=short --basetemp data/pytest-round6-full --junitxml data/round6-full.xml --cov=app --cov-branch --cov-report=term-missing --cov-report=xml:data/round6-backend-coverage.xml",
+          "report": "backend/data/round6-full.xml",
+          "timestamp_utc": "2026-12-16T00:14:28.208423+02:00"
+        },
+        {
+          "run_id": "round6-full",
+          "status": "PASSED",
+          "passed": 285,
+          "skipped": 6,
+          "report": "backend/data/round6-full.xml",
+          "notes": "Subsequent localized safe test and CORS deltas verified separately in round6-auth-end.xml and round6-cors-fixed.xml.",
+          "timestamp_utc": "2026-12-16T00:33:40.895242+02:00"
+        },
+        {
+          "run_id": "round6-final",
+          "status": "FAILED",
+          "report": "backend/data/round6-final.xml",
+          "timestamp_utc": "2026-12-16T15:05:54.904463+02:00"
+        },
+        {
+          "run_id": "round6-confirmed",
+          "status": "PASSED",
+          "report": "backend/data/round6-confirmed.xml",
+          "passed": 387,
+          "skipped": 6,
+          "exit_code": 0,
+          "timestamp_utc": "2026-12-16T22:14:48.5711808+02:00"
+        },
+        {
+          "run_id": "round6-final-current",
+          "status": "PASSED",
+          "report": "backend/data/round6-final-current.xml",
+          "passed": 410,
+          "skipped": 6,
+          "exit_code": 0,
+          "timestamp_utc": "2026-12-16T22:38:02.4861658+02:00"
+        },
+        {
+          "run_id": "r6-resume-full",
+          "status": "PASSED",
+          "report": "backend/data/round6-resume-full.xml",
+          "timestamp_utc": "2026-12-17T14:19:32.6380789+02:00"
+        },
+        {
+          "run_id": "round6-dec18-full",
+          "status": "PASSED",
+          "report": "backend/data/round6-dec18-full.xml",
+          "timestamp_utc": "2026-12-18T14:06:21.1041947Z"
+        }
+      ],
+      "evidence": "Current complete backend 456 passed, six explicitly opted-out live tests, zero failures. Isolated SQLite, actual solver, coverage XML. Final strengthened scope test separately passed.",
+      "verified": "Current complete backend 456 passed, six explicitly opted-out live tests, zero failures. Isolated SQLite, actual solver, coverage XML. Final strengthened scope test separately passed."
+    },
+    "R6-022B": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-r3-regression",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_LIVE_AI='0'\n$env:MISSIONFLOW_E2E_NO_GEMINI_KEY='0'\n$env:MISSIONFLOW_E2E_ROUND3='1'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='round6-regression'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round3.spec.ts --project chromium --output test-results/round3-round6-regression",
+          "report": "frontend/test-results/round3-round6-regression.json",
+          "timestamp_utc": "2026-12-16T00:03:18.742087+02:00"
+        },
+        {
+          "run_id": "round6-r3-clarification",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_LIVE_AI='0'\n$env:MISSIONFLOW_E2E_NO_GEMINI_KEY='0'\n$env:MISSIONFLOW_E2E_ROUND3='1'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='round6-clarification'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round3.spec.ts --project chromium --grep INC-E2E-005 --output test-results/round3-round6-clarification",
+          "report": "frontend/test-results/round3-round6-clarification.json",
+          "timestamp_utc": "2026-12-16T00:12:36.790691+02:00"
+        },
+        {
+          "run_id": "round6-r4-regression",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_LIVE_AI='0'\n$env:MISSIONFLOW_E2E_NO_GEMINI_KEY='0'\n$env:MISSIONFLOW_E2E_ROUND4='1'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='round6-regression'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round4-simulations.spec.ts --project chromium --output test-results/round4-round6-regression",
+          "report": "frontend/test-results/round4-round6-regression.json",
+          "timestamp_utc": "2026-12-16T00:13:53.835419+02:00"
+        },
+        {
+          "run_id": "round6-r5-regression",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "$env:MISSIONFLOW_BACKEND_PYTHON=(Resolve-Path '../backend/data/round6-venv/Scripts/python.exe').Path\n$env:PLAYWRIGHT_BROWSERS_PATH=(Resolve-Path '../backend/data/round6-browsers').Path\n$env:MISSIONFLOW_E2E_LIVE_AI='0'\n$env:MISSIONFLOW_E2E_NO_GEMINI_KEY='0'\n$env:MISSIONFLOW_E2E_ROUND5='1'\n$env:MISSIONFLOW_E2E_REPORT_SUFFIX='round6-regression'\nnode node_modules/@playwright/test/cli.js test e2e/qa-round5-remaining-screens.spec.ts e2e/qa-round5-language.spec.ts --project chromium --output test-results/round5-round6-regression",
+          "report": "frontend/test-results/round5-round6-regression.json",
+          "timestamp_utc": "2026-12-16T00:15:53.718193+02:00"
+        },
+        {
+          "run_id": "round6-r4-regression",
+          "status": "PASSED",
+          "passed": 71,
+          "skipped": 8,
+          "report": "frontend/test-results/round4-round6-regression.json",
+          "timestamp_utc": "2026-12-16T00:22:36.849158+02:00"
+        },
+        {
+          "run_id": "round6-r5-regression",
+          "status": "PASSED",
+          "passed": 51,
+          "skipped": 10,
+          "report": "frontend/test-results/round5-round6-regression.json",
+          "timestamp_utc": "2026-12-16T00:24:20.755491+02:00"
+        },
+        {
+          "run_id": "shared-regression",
+          "status": "PARTIAL",
+          "report": "frontend/test-results/round6-chromium-controlled-shared-regression.json",
+          "timestamp_utc": "2026-12-16T15:00:55.233048+02:00"
+        },
+        {
+          "run_id": "reliability-rerun-shared",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-reliability-rerun.json",
+          "timestamp_utc": "2026-12-16T15:04:59.828628+02:00"
+        },
+        {
+          "run_id": "r6-current-browser-reconciled",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-controlled-resume-final.json",
+          "timestamp_utc": "2026-12-17T14:46:34.0765025+02:00"
+        },
+        {
+          "run_id": "round6-chromium-final-20261218",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-final-20261218.json",
+          "timestamp_utc": "2026-12-18T14:08:08.2287875Z"
+        },
+        {
+          "run_id": "round6-chromium-ai-final-20261218",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-ai-final-20261218.json",
+          "timestamp_utc": "2026-12-18T14:09:37.3847829Z"
+        }
+      ],
+      "finding": "Round 3 initial current rerun reproduced one changed missing-fact message. Original test expects both independent questions. Restored original questions only when they are missing, retaining support for a precise absolute bound.",
+      "evidence": "Prior full controlled Round 3/4/5 and shared reports retained, 24 unique current Round 6 Chromium test types across consolidated and focused reports. Latest affected Chromium contrast/axe/literal 4 PASS and W1 draft retry plus exact W2/W3 3 PASS after version changes. Required Firefox and WebKit targeted and core journeys passed.",
+      "verified": "Current consolidated Chromium had 19 passes, one test-only coverage failure and seven intentional skips with independently completed evidence. Focused corrected coverage and added search-limit cases passed, giving 21 unique controlled current cases. Prior Round 3/4/5 and shared suite unique totals were 31/71/51/13."
+    },
+    "R6-022C": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-static-first",
+          "status": "STARTED",
+          "cwd": "frontend",
+          "command": "npm run build\nnode node_modules/vitest/vitest.mjs run\n$specs=@((Get-ChildItem e2e -Filter *.ts).FullName)\nnode node_modules/typescript/bin/tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --strict --skipLibCheck --types node playwright.config.ts @specs",
+          "timestamp_utc": "2026-12-16T00:01:35.313737+02:00"
+        },
+        {
+          "run_id": "round6-static-first",
+          "status": "PASSED",
+          "unit_passed": 9,
+          "application_tsc": "pass",
+          "e2e_tsc": "pass",
+          "build": "pass",
+          "timestamp_utc": "2026-12-16T00:03:18.742087+02:00"
+        },
+        {
+          "run_id": "round6-frontend-final-current",
+          "status": "PARTIAL",
+          "report": "backend/data/round6-frontend-final-current.log",
+          "timestamp_utc": "2026-12-16T22:34:27.6718928+02:00"
+        },
+        {
+          "run_id": "round6-frontend-e2e-final-tc",
+          "status": "PASSED",
+          "report": "backend/data/round6-frontend-e2e-final-tc.log",
+          "timestamp_utc": "2026-12-16T22:38:02.4861658+02:00"
+        },
+        {
+          "run_id": "round6-chromium-final-20261218",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chromium-final-20261218.json",
+          "timestamp_utc": "2026-12-18T14:08:08.2287875Z"
+        }
+      ],
+      "evidence": "Final frontend app/E2E TypeScript and production build, 9 unit, severe Ruff and configured changed test modules, secret scanner self-test (228 workspace files, 39 assets and commit messages) and git diff whitespace passed. Prior audited dependency results/readiness retained.",
+      "verified": "Latest app/E2E TypeScript, production client build and 9 frontend unit tests passed after final shared CSS correction. Previous dependency audits and production startup/health evidence retained. Final Ruff and scanner reconciliation in closure evidence."
+    },
+    "R6-022D": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "nvda-recovery-simulation-settings",
+          "status": "PASSED",
+          "report": "frontend/test-results/round6-chrome-controlled-nvda-recovery-simulation-settings.json",
+          "timestamp_utc": "2026-12-16T22:38:02.4861658+02:00"
+        }
+      ],
+      "evidence": "Current controlled manual primary journey, AI guided live fixture journey and isolated Settings complete/archive/deep-link login afterwards across three engines, with exact snapshot and event History oracles. Actual required real Gemini cases already passed independently."
+    },
+    "R6-023A": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "FR, NFR, specialized quality criteria and G1–G6 mapped in requirements-traceability; separate subcase, OWASP API authority and WCAG evidence matrices with recorded limits."
+    },
+    "R6-023B": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "The report contains a severity-classified defect register, scoped findings, root causes and fixes, references to failing/passing attempts, harness and test artifacts, and remaining limitations."
+    },
+    "R6-023C": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Current report includes all measured local budgets and locked/revalidated scheduling behavior, source permission inventory, actual Chromium/Firefox/WebKit matrix, and criterion-level accessibility evidence with limits."
+    },
+    "R6-024A": {
+      "status": "PASS",
+      "attempts": [
+        {
+          "run_id": "round6-local-closure-dec18",
+          "status": "PASSED",
+          "report": "docs/qa-round-6.md",
+          "timestamp_utc": "2026-12-18T14:16:38.7783346+00:00"
+        }
+      ],
+      "evidence": "All 99 prerequisite acceptance rows passed on their recorded local scope. Current complete backend 456 passes with six explicitly disabled historical live opt-ins; affected controlled AI browser 3 PASS; final contrast/axe/literal browser 4 PASS; four earlier real Gemini acceptance cases passed and ledger unchanged. All required genuine browser core and targeted dialog journeys verified; Windows WebKit full-link traversal remains an environment limitation recorded separately. Performance, startup, production frontend build, unit, typechecks, secret scanner and independent authority/constraint/simulation checks passed. No confirmed unresolved in-scope P0/P1."
+    },
+    "R6-024B": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Hosted PostgreSQL, service readiness/backup, hosted HTTPS, cross-worker quota and free-tier entitlement deferred in the report; no Round 7 execution."
+    },
+    "R6-024C": {
+      "status": "PASS",
+      "attempts": [],
+      "evidence": "Windows restart and isolation commands in the report; existing migration chain and dependencies documented. Current changed-file manifest recorded in the registry. No live requests, deployment, push or Round 7 activity in this continuation."
+    }
+  },
+  "next_cwd": "repository root",
+  "next_command": "Await owner direction. No Round 7 work has started.",
+  "pending_regressions": [],
+  "blocked": [],
+  "working_tree": [
+    "M .gitignore",
+    " M README.md",
+    " M backend/.env.example",
+    " M backend/Dockerfile",
+    " M backend/alembic/env.py",
+    " M backend/app/ai/agents.py",
+    " M backend/app/ai/incident_facts.py",
+    " M backend/app/ai/orchestrator.py",
+    " M backend/app/ai/planning_input.py",
+    " M backend/app/ai/providers.py",
+    " M backend/app/api/auth.py",
+    " M backend/app/api/incidents.py",
+    " M backend/app/api/planning.py",
+    " M backend/app/api/proposals.py",
+    " M backend/app/api/simulations.py",
+    " M backend/app/config.py",
+    " M backend/app/dependencies.py",
+    " M backend/app/main.py",
+    " M backend/app/security.py",
+    " M backend/app/services/approval.py",
+    " M backend/app/services/schedule_solver.py",
+    " M backend/pyproject.toml",
+    " M backend/tests/conftest.py",
+    " M backend/tests/round5_provider.py",
+    " M backend/tests/run_round3_server.py",
+    " M backend/tests/test_incident_grounding.py",
+    " M backend/tests/test_performance.py",
+    " M backend/tests/test_qa_round5_screens.py",
+    " M backend/tests/test_v4_workflows.py",
+    " M docs/requirements-traceability.md",
+    " M frontend/e2e/design-refresh.spec.ts",
+    " M frontend/e2e/qa-round5-language.spec.ts",
+    " M frontend/e2e/qa-round5-remaining-screens.spec.ts",
+    " M frontend/package.json",
+    " M frontend/playwright.config.ts",
+    " M frontend/pnpm-lock.yaml",
+    " M frontend/src/components/RoomTimeline.tsx",
+    " M frontend/src/components/WorkspaceUI.tsx",
+    " M frontend/src/components/ui/Dialog.tsx",
+    " M frontend/src/index.css",
+    " M frontend/src/layouts/event-workspace.css",
+    " M frontend/src/lib/types.ts",
+    " M frontend/src/main.tsx",
+    " M frontend/src/pages/CreateEventPage.tsx",
+    " M frontend/src/pages/IncidentsPage.tsx",
+    " M frontend/src/pages/SchedulePage.tsx",
+    " M frontend/src/pages/WhatIfPage.tsx",
+    " M frontend/src/pages/portfolio.css",
+    " M frontend/src/public-pages.css",
+    " M netlify.toml",
+    " M tests/secret-scan.ps1",
+    " M tests/test-run-ledger.md",
+    "?? backend/app/body_limit.py",
+    "?? backend/app/services/ai_admission.py",
+    "?? backend/app/services/auth_admission.py",
+    "?? backend/tests/run_round6_live.py",
+    "?? backend/tests/run_round6_load.py",
+    "?? backend/tests/run_round6_restart.py",
+    "?? backend/tests/test_qa_round6_constraints.py",
+    "?? backend/tests/test_qa_round6_migrations.py",
+    "?? backend/tests/test_qa_round6_narration.py",
+    "?? backend/tests/test_qa_round6_performance.py",
+    "?? backend/tests/test_qa_round6_provider.py",
+    "?? backend/tests/test_qa_round6_reliability.py",
+    "?? backend/tests/test_qa_round6_security.py",
+    "?? backend/tests/test_qa_round6_transactions.py",
+    "?? docs/qa-round-6-api-inventory.md",
+    "?? docs/qa-round-6-evidence.md",
+    "?? docs/qa-round-6-progress.md",
+    "?? docs/qa-round-6-results.json",
+    "?? docs/qa-round-6-resume.md",
+    "?? docs/qa-round-6-spec.md",
+    "?? docs/qa-round-6-verification.md",
+    "?? docs/qa-round-6.md",
+    "?? frontend/e2e/qa-round6-accessibility.spec.ts",
+    "?? frontend/e2e/qa-round6-harness.spec.ts",
+    "?? frontend/e2e/qa-round6-live.spec.ts",
+    "?? frontend/e2e/qa-round6-performance.spec.ts",
+    "?? frontend/e2e/qa-round6-reliability.spec.ts",
+    "?? frontend/e2e/qa-round6-restart.spec.ts"
+  ],
+  "defects": [
+    {
+      "id": "R6-BUG-001",
+      "status": "FIXED_VERIFIED",
+      "severity": "P1",
+      "cases": [
+        "R6-001B",
+        "R6-007C",
+        "R6-010A"
+      ],
+      "artifact": "backend/data/round6-config-a.xml",
+      "files": [
+        "backend/app/config.py"
+      ],
+      "observed": "Invalid production setting combinations were accepted in the isolated config baseline.",
+      "resolution_and_evidence": "Bounds and production guards in `backend/app/config.py`. Patched focused run `backend/data/round6-safety-b.xml` passed."
+    },
+    {
+      "id": "R6-BUG-002",
+      "status": "FIXED_VERIFIED",
+      "severity": "P0",
+      "cases": [
+        "R6-003B"
+      ],
+      "artifact": "backend/data/round6-config-a.xml",
+      "files": [
+        "backend/app/security.py"
+      ],
+      "observed": "Access-token verification did not require all claims in the issued-token contract.",
+      "resolution_and_evidence": "Required claims and accepted types made explicit in `backend/app/security.py`. Contract and issued-session tests passed in `round6-safety-b.xml`."
+    },
+    {
+      "id": "R6-BUG-003",
+      "status": "FIXED_VERIFIED",
+      "severity": "P0",
+      "cases": [
+        "R6-003A",
+        "R6-003C"
+      ],
+      "cause": "No bounded admission for password hashing and missing-account path skips verification.",
+      "files": [
+        "backend/app/api/auth.py",
+        "backend/app/config.py",
+        "backend/app/main.py",
+        "backend/app/security.py",
+        "backend/app/services/auth_admission.py"
+      ],
+      "observed": "Authentication flow lacked admission limits, and the absent-account branch skipped password verification.",
+      "resolution_and_evidence": "Added process-local login and registration admission, concurrent hash slots and uniform verification work. Focused tests passed in `round6-safety-b.xml`. Cross-worker coordination remains a Round 7 gate."
+    },
+    {
+      "id": "R6-BUG-004",
+      "status": "FIXED_VERIFIED",
+      "observed": "The Python audit reported advisories for AnyIO, Starlette, pytest and the isolated venv's bundled pip.",
+      "resolution_and_evidence": "Updated compatible floors and dev tooling. The patched isolated environment returned zero matches in `backend/data/round6-pip-audit-final.json`."
+    },
+    {
+      "id": "R6-BUG-005",
+      "status": "FIXED_VERIFIED",
+      "observed": "Timeline title and time combined into a single inaccessible text token in some activity cards.",
+      "resolution_and_evidence": "Added explicit spacing while preserving storage-independent geometry. Focused accessibility and geometry rerun passed in `frontend/test-results/round6-chromium-controlled-axe-rerun.json`."
+    },
+    {
+      "id": "R6-BUG-006",
+      "status": "FIXED_VERIFIED",
+      "observed": "An absolute earliest local start was recognized but incident review still required a relative delay.",
+      "resolution_and_evidence": "Unified arrival checks across incident review, solver and approval. Controlled Chromium and corrected real W3 passed. The Round 3 missing-details question was restored and its exact rerun passed."
+    },
+    {
+      "id": "R6-BUG-007",
+      "status": "FIXED_VERIFIED",
+      "observed": "Provider-attempt limits did not bound the number of simultaneous admitted whole AI workflows per manager.",
+      "resolution_and_evidence": "Added one active workflow per manager and five per process by default. Five held workflows, an independent manual write, typed 429, release, timeout and cancellation were exercised in `backend/data/round6-full.xml`."
+    },
+    {
+      "id": "R6-BUG-008",
+      "status": "FIXED_VERIFIED",
+      "observed": "The planner treated keeping existing AV and projector requirements as unsupported.",
+      "resolution_and_evidence": "The planner now recognizes unchanged saved requirements, preserves unsupported edits for review and grounds explicitly grouped local slots. Controlled Chromium and corrected real W2 passed."
+    },
+    {
+      "id": "R6-BUG-009",
+      "status": "FIXED_VERIFIED",
+      "observed": "A caught server exception returned a safe 500, but the allowed browser origin could not read it.",
+      "resolution_and_evidence": "CORS now wraps the application error middleware. Exact-origin, unlisted-origin, typed 500 and redaction checks passed in `backend/data/round6-cors-fixed.xml` and `backend/data/round6-auth-end.xml`."
+    },
+    {
+      "id": "R6-BUG-010",
+      "status": "FIXED_VERIFIED",
+      "observed": "The schedule planner entered provider roles before the solver's known size and duration limits.",
+      "resolution_and_evidence": "The orchestrator and solver now apply the same limit. The authenticated boundary cases in `backend/data/round6-resumed-api.xml` verify 100 active activities, 50 active rooms and 31 days are inclusive; above-cap previews return `SEARCH_LIMIT` before provider work or mutation."
+    },
+    {
+      "id": "R6-BUG-011",
+      "status": "FIXED_VERIFIED",
+      "observed": "Axe reported insufficient contrast on rich success toasts in five workflow states.",
+      "resolution_and_evidence": "The root toaster now uses the workspace's verified, warning, info and conflict color tokens. The loaded Chrome workflow scan passed after the change. See `frontend/test-results/round6-chrome-controlled-axe-workflows-rerun.json`."
+    },
+    {
+      "id": "R6-BUG-012",
+      "status": "FIXED_VERIFIED",
+      "observed": "While closed with Escape at 200% native browser zoom, the planner dialog lost keyboard focus.",
+      "resolution_and_evidence": "The shared dialog restores its connected opener while preserving explicit calendar, History and Settings focus callbacks. Native zoom and five related browser cases passed. `round6-chromium-controlled-native-zoom-corrected.json` and `round6-chromium-controlled-dialog-regression.json`."
+    },
+    {
+      "id": "R6-BUG-013",
+      "status": "FIXED_VERIFIED",
+      "observed": "A narration retry accepted an expired proposal or persisted narration after the event changed while the provider was responding.",
+      "resolution_and_evidence": "The API checks expiry before provider dispatch and the event version, owner, editable state and proposal status again in the write. Both formerly failing cases returned `STALE_PROPOSAL` without updating the proposal. `backend/data/round6-narration-before.xml` and `backend/data/round6-narration-after.xml`."
+    },
+    {
+      "id": "R6-BUG-014",
+      "status": "FIXED_VERIFIED",
+      "observed": "P0 version integrity. A late incident interpretation returned an obsolete successful result after a concurrent event edit.",
+      "resolution_and_evidence": "`backend/app/ai/orchestrator.py` checks current version after provider return and records failure only for the claimed incident revision. A fresh retry uses the current version. `round6-late-incident-before.xml` and `round6-late-incident-after.xml` (43 passed)."
+    },
+    {
+      "id": "R6-BUG-015",
+      "status": "FIXED_VERIFIED",
+      "observed": "P0 version integrity. An early planner clarification bypassed the late-version check and returned HTTP 200 for an obsolete plan.",
+      "resolution_and_evidence": "The orchestrator applies the current-version check to every planner outcome, including clarification, no changes and search limits. `round6-late-clarification-before.xml` and `round6-late-clarification-after.xml`."
+    },
+    {
+      "id": "R6-BUG-016",
+      "status": "FIXED_VERIFIED",
+      "observed": "P1 draft continuity. A late draft clarification that made no changes returned obsolete content despite a concurrent manual save.",
+      "resolution_and_evidence": "`backend/app/api/planning.py` checks the current owned draft version after the provider returns, including unchanged output. The newer manual edit remains persisted. Same before/after late-clarification reports."
+    },
+    {
+      "id": "R6-BUG-017",
+      "status": "FIXED_VERIFIED",
+      "observed": "P1 accessibility. Computed input boundary contrast was 1.31:1. Authentication, portfolio and event workspace CSS overrides used the decorative border color for controls.",
+      "resolution_and_evidence": "Introduced a shared control-border color and removed conflicting overrides in `index.css`, `public-pages.css`, `portfolio.css` and `event-workspace.css`. Actual browser measurement reached 3.76:1. Final Chromium public/workspace axe, text-literal and contrast batch passed four tests."
+    }
+  ]
+}

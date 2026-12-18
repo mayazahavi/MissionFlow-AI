@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+AuthAttemptLimit = Annotated[int, Field(ge=1, le=1000)]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -20,10 +22,17 @@ class Settings(BaseSettings):
     app_name: str = "MissionFlow AI API"
     environment: Literal["development", "test", "production"] = "development"
     api_prefix: str = "/api/v1"
+    api_max_body_bytes: int = Field(default=1_048_576, ge=1024, le=8_388_608)
     database_url: str = "sqlite:///./data/missionflow-v4.db"
     jwt_secret: str = "development-only-secret-change-before-deploy"
-    jwt_algorithm: str = "HS256"
-    access_token_minutes: int = 480
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
+    access_token_minutes: int = Field(default=480, ge=1, le=1440)
+    auth_attempt_window_seconds: int = Field(default=60, ge=1, le=600)
+    auth_login_limits: tuple[AuthAttemptLimit, AuthAttemptLimit, AuthAttemptLimit] = (8, 45, 240)
+    auth_registration_limits: tuple[AuthAttemptLimit, AuthAttemptLimit, AuthAttemptLimit] = (
+        3, 30, 120,
+    )
+    auth_max_concurrent_hashes: int = Field(default=4, ge=1, le=16)
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
     enable_demo_seed: bool = False
     bootstrap_admin_email: str | None = None
@@ -33,13 +42,14 @@ class Settings(BaseSettings):
     ai_provider: Literal["mock", "gemini", "openai"] = "gemini"
     ai_timeout_seconds: float = Field(default=18.0, gt=0, le=30)
     ai_max_retries: int = Field(default=1, ge=0, le=1)
+    ai_max_concurrent_workflows: int = Field(default=5, ge=1, le=16)
     ai_max_proposals: int = Field(default=3, ge=1, le=3)
-    ai_requests_per_minute: int = 15
-    ai_input_tokens_per_minute: int = 250_000
-    ai_requests_per_day: int = 500
+    ai_requests_per_minute: int = Field(default=15, ge=1, le=600)
+    ai_input_tokens_per_minute: int = Field(default=250_000, ge=1, le=10_000_000)
+    ai_requests_per_day: int = Field(default=500, ge=1, le=100_000)
     ai_workflow_seconds: float = Field(default=90, gt=0, le=100)
-    ai_max_prompt_bytes: int = 65_536
-    ai_max_output_tokens: int = 4096
+    ai_max_prompt_bytes: int = Field(default=65_536, ge=1, le=1_048_576)
+    ai_max_output_tokens: int = Field(default=4096, ge=1, le=32_768)
     solver_max_seconds: float = Field(default=1.5, gt=0, le=5)
     solver_seed: int = 23
     ai_impact_weights: tuple[int, int, int, int] = (40, 30, 20, 10)
@@ -75,6 +85,10 @@ class Settings(BaseSettings):
                 )
             if self.enable_demo_seed:
                 raise ValueError("ENABLE_DEMO_SEED must be false in production")
+            if self.log_raw_incident_text or self.log_level.upper() == "DEBUG":
+                raise ValueError(
+                    "Production requires safe logging without raw incident text or DEBUG"
+                )
         if self.environment != "test" and (self.ai_provider == "mock" or self.enable_demo_seed):
             raise ValueError("Mock AI and demo seed require ENVIRONMENT=test")
         if self.environment == "production":
@@ -82,17 +96,23 @@ class Settings(BaseSettings):
                 ("postgresql+psycopg://", "postgresql://", "postgres://")
             ):
                 raise ValueError("Production requires PostgreSQL")
-            if any(
-                parsed.scheme != "https"
-                or not parsed.hostname
-                or parsed.path
-                or parsed.query
-                or parsed.fragment
-                or parsed.username
-                or "*" in parsed.netloc
-                for parsed in map(urlsplit, self.cors_origins)
-            ):
-                raise ValueError("Production CORS requires exact HTTPS origins")
+            for origin in self.cors_origins:
+                try:
+                    parsed = urlsplit(origin)
+                    port = parsed.port
+                except ValueError:
+                    raise ValueError("Production CORS requires exact HTTPS origins") from None
+                if (
+                    parsed.scheme != "https"
+                    or not parsed.hostname
+                    or any(character.isspace() for character in origin)
+                    or any(character in origin for character in ("*", "\\", "?", "#"))
+                    or parsed.path
+                    or parsed.username is not None
+                    or parsed.netloc.endswith(":")
+                    or port == 0
+                ):
+                    raise ValueError("Production CORS requires exact HTTPS origins")
         if self.ai_provider == "openai" and not self.openai_api_key:
             raise ValueError("OPENAI_API_KEY is required when AI_PROVIDER=openai")
         if bool(self.bootstrap_admin_email) != bool(self.bootstrap_admin_password):

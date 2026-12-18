@@ -21,7 +21,9 @@ _REQUIRED_RANGE = re.compile(
 _CLOCK_RANGE = re.compile(
     r"(?<![\d:+-])" + _CLOCK + r"\s*(?:[-–—]|to\b|until\b)\s*" + _CLOCK, re.I,
 )
-_PLACEMENT_REQUEST = re.compile(r"\b(?:schedule|place|must|has to|have to)\b|שבץ|שבצי|לשבץ|חייב|מחייב", re.I)
+_PLACEMENT_REQUEST = re.compile(
+    r"\b(?:schedule|place|keep|must|has to|have to)\b|שבץ|שבצי|לשבץ|חייב|מחייב", re.I,
+)
 _BOTH = re.compile(r"\bboth\s+(?:activities|sessions)\b|שתי\s+הפעילויות", re.I)
 
 
@@ -72,6 +74,32 @@ def _lookup(entries, label):
     return {alias: next(iter(ids)) for alias, ids in aliases.items() if len(ids) == 1}
 
 
+def _retains_resource_requirements(text: str, activities) -> bool:
+    """Recognize only requests to carry forward requirements already enforced by the solver."""
+    phrase = activity_key(text)
+    match = re.fullmatch(
+        r"(?:preserve|keep|retain) (?:the |all |existing |original )*([a-z ]+) requirements"
+        r"(?: unchanged| intact)?", phrase,
+    )
+    if match is None:
+        match = re.fullmatch(r"(?:שמור|שמרי|לשמור) על דרישות (?:ה)?(.+)", phrase)
+    if match is None:
+        return False
+    categories = {"resource", "staff", "staffing", "equipment", "ציוד", "צוות", "משאבים"}
+    for activity in activities:
+        for requirement in activity.resource_requirements or []:
+            for field in ("role", "capability"):
+                label = activity_key(requirement.get(field) or "")
+                if label:
+                    words = label.split()
+                    categories.update((label, words[0], words[-1]))
+    subjects = re.split(r"\s+(?:and|ו)\s+|\s+ו(?=[\u0590-\u05ff])", match[1])
+    return all(
+        subject.strip().removeprefix("the ").removeprefix("ה") in categories
+        for subject in subjects
+    )
+
+
 def _explicit_starts(event, text, activities, rooms):
     zone = ZoneInfo(event.timezone)
     placements = {}
@@ -91,17 +119,27 @@ def _explicit_starts(event, text, activities, rooms):
         )  # The model handles explicitly requested foreign zones.
     titles = "|".join(re.escape(row.title) for row in sorted(activities, key=lambda row: -len(row.title)))
     placement_boundary = rf"\s+(?:and(?:\s+(?:schedule|place))?|ואת|וכן(?:\s+את)?)\s+(?=(?:{titles})(?!\w))"
-    clauses = [
-        (clause, sentence)
-        for sentence in re.split(r"[;\n]+|(?<=[.!?])\s+", text)
-        for clause in re.split(placement_boundary, sentence, flags=re.I)
-    ]
-    for clause, sentence in clauses:
+    named_clauses = []
+    for sentence in re.split(r"[;\n]+|(?<=[.!?])\s+", text):
+        clauses = re.split(placement_boundary, sentence, flags=re.I)
+        shared = list(_CLOCK_RANGE.finditer(clauses[-1]))
+        shares_final_range = (
+            len(clauses) > 1 and len(shared) == 1
+            and re.match(r"\s*(?:schedule|place)\b", sentence, re.I)
+            and not re.search(r"\band\s+(?:schedule|place)\b", sentence, re.I)
+            and not re.search(r"\b(?:prefer|preferably|if possible|could)\b", sentence, re.I)
+            and all(re.search(r"\bin(?:side)?\s+", clause, re.I) and not re.search(_CLOCK, clause)
+                    for clause in clauses[:-1])
+        )
+        named_clauses.extend(
+            (clause, sentence, shared if shares_final_range else []) for clause in clauses
+        )
+    for clause, sentence, shared_range in named_clauses:
         clocks = list(_EXACT_CLOCK.finditer(clause)) or list(_REQUIRED_RANGE.finditer(clause))
         if not clocks and _PLACEMENT_REQUEST.search(sentence):
-            clocks = list(_CLOCK_RANGE.finditer(clause))
+            clocks = list(_CLOCK_RANGE.finditer(clause)) or shared_range
         if len(clocks) != 1 or re.search(
-            r"\b(?:prefer|if possible|could)\b|אם אפשר|מעדיפ", clause, re.I
+            r"\b(?:prefer|preferably|if possible|could)\b|אם אפשר|מעדיפ", clause, re.I
         ):
             continue
         normalized = f" {activity_key(clause)} "
@@ -239,5 +277,9 @@ def ground_planning_intent(event: Event, intent: PlanningIntent, text: str) -> P
                 for row in intent.non_overlap
             ],
             "clarification_questions": list(dict.fromkeys(questions)),
+            "unsupported_requirements": [
+                item for item in intent.unsupported_requirements
+                if not _retains_resource_requirements(item, activities)
+            ],
         }
     )

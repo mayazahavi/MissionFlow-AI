@@ -26,6 +26,7 @@ async function post<T>(page: Page, target: RegExp, button: string, info: TestInf
 }
 
 async function verifyProse(locator: Locator, language: "en" | "he", info: TestInfo) {
+  await expect(locator).toHaveAttribute("lang", language);
   await expect(locator).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => locator.evaluate(node => getComputedStyle(node).direction)).toBe(language === "he" ? "rtl" : "ltr");
   const prose = await locator.innerText();

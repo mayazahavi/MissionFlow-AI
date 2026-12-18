@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.ai.providers import AIProviderError, execution_records
+from app.body_limit import RequestBodyLimit
 from app.api import (
     activities,
     auth,
@@ -34,6 +35,9 @@ from app.config import get_settings
 from app.database import Base, SessionLocal, engine
 from app.models import AIExecution
 from app.scripts.seed import seed_database
+from app.security import unavailable_account_hash
+from app.services.ai_admission import AIAdmission
+from app.services.auth_admission import AuthAdmission
 
 settings = get_settings()
 logging.basicConfig(
@@ -46,7 +50,10 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(application: FastAPI):
+    application.state.auth_admission = AuthAdmission(settings)
+    application.state.ai_admission = AIAdmission(settings.ai_max_concurrent_workflows)
+    await to_thread.run_sync(unavailable_account_hash)
     if settings.environment == "test":
         Base.metadata.create_all(bind=engine)
         if settings.enable_demo_seed:
@@ -65,14 +72,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "If-Match", "Idempotency-Key", "X-Request-ID"],
-    expose_headers=["X-Request-ID", "X-Process-Time-Ms", "Retry-After"],
-)
+app.add_middleware(RequestBodyLimit, maximum=settings.api_max_body_bytes)
 
 
 def persist_ai_records(records: list[dict]) -> None:
@@ -125,6 +125,17 @@ async def request_context(request: Request, call_next):
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Process-Time-Ms"] = f"{(time.perf_counter() - start) * 1000:.2f}"
     return response
+
+
+# Keep CORS outside the error boundary so even a redacted 500 reaches allowed browsers.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "If-Match", "Idempotency-Key", "X-Request-ID"],
+    expose_headers=["X-Request-ID", "X-Process-Time-Ms", "Retry-After"],
+)
 
 
 @app.exception_handler(StarletteHTTPException)

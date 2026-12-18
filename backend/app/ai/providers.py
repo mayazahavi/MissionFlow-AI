@@ -6,6 +6,7 @@ import logging
 import re
 from abc import ABC, abstractmethod
 from collections import deque
+from collections.abc import Callable
 from contextvars import ContextVar
 from datetime import UTC, datetime, time, timedelta
 from email.utils import parsedate_to_datetime
@@ -244,17 +245,27 @@ workflow_deadline: ContextVar[float] = ContextVar("ai_deadline", default=float("
 class UsageBudget:
     """Conservative request/input limits for a single server process."""
 
-    def __init__(self, rpm: int, tpm: int, rpd: int):
+    def __init__(
+        self, rpm: int, tpm: int, rpd: int, *,
+        clock: Callable[[], float] | None = None,
+        pacific_clock: Callable[[], datetime] | None = None,
+    ):
         self.rpm, self.tpm, self.rpd = rpm, tpm, rpd
         self.calls: deque[tuple[float, int]] = deque()
         self.day = None
         self.daily_count = 0
         self.lock = Lock()
+        self.clock = clock or monotonic
+        self.pacific_clock = pacific_clock or (
+            lambda: datetime.now(ZoneInfo("America/Los_Angeles"))
+        )
 
     def consume(self, input_estimate: int) -> None:
+        if type(input_estimate) is not int or input_estimate < 0:
+            raise ValueError("Input quota estimates must be nonnegative integers.")
         with self.lock:
-            now = monotonic()
-            pacific = datetime.now(ZoneInfo("America/Los_Angeles"))
+            now = self.clock()
+            pacific = self.pacific_clock()
             day = pacific.date()
             if day != self.day:
                 self.day, self.daily_count = day, 0

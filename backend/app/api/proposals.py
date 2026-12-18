@@ -1,16 +1,19 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import select, update
 
 from app.ai.language import ResponsePreference, response_preference
 from app.api.planning import orchestrator
-from app.dependencies import DBSession, ManagerUser
+from app.config import get_settings
+from app.dependencies import AIWorkflowUser, DBSession, ManagerUser
 from app.models import Event, Incident, IncidentStatus, Proposal, ProposalStatus
 from app.schemas import ApprovalRequest, ApprovalResponse, ProposalRead
 from app.services.approval import ApprovalError, ApprovalService
-from app.services.constraints import ConstraintService
-from app.services.events import owned_event, require_editable
+from app.services.constraints import ConstraintService, as_utc
+from app.services.events import TERMINAL, owned_event, require_editable
 from app.services.plan_description import human_diff
 
 router = APIRouter(tags=["proposals"])
@@ -81,7 +84,7 @@ def approve_proposal(
 
 @router.post("/proposals/{proposal_id}/explain", response_model=ProposalRead)
 async def retry_explanation(
-    proposal_id: str, request: Request, db: DBSession, manager: ManagerUser
+    proposal_id: str, request: Request, db: DBSession, manager: AIWorkflowUser
 ):
     proposal = db.scalar(
         select(Proposal)
@@ -95,8 +98,14 @@ async def retry_explanation(
         raise HTTPException(404, detail="Proposal not found")
     event = owned_event(db, proposal.event_id, manager.id)
     require_editable(event)
-    if event.version != proposal.base_version or proposal.status != ProposalStatus.VALIDATED:
-        raise HTTPException(409, detail="Generate a new proposal on the current event version.")
+    stale = {
+        "code": "STALE_PROPOSAL",
+        "message": "Generate a new proposal on the current event version.",
+    }
+    lifetime = timedelta(hours=get_settings().proposal_expiry_hours)
+    if (event.version != proposal.base_version or proposal.status != ProposalStatus.VALIDATED
+            or as_utc(proposal.created_at) + lifetime <= datetime.now(UTC)):
+        raise HTTPException(409, detail=stale)
     if proposal.explanation and not proposal.agent_metadata.get("narration_error"):
         return proposal
     impact = {key: value for key, value in proposal.impact.items() if key != "diff"}
@@ -108,11 +117,26 @@ async def retry_explanation(
         human_diff(event, proposal.impact.get("diff", [])),
         impact,
     )
-    proposal.explanation = narrative.summary
-    proposal.agent_metadata = {
-        **proposal.agent_metadata,
-        "tradeoffs": narrative.tradeoffs,
-        "narration_error": None,
-    }
+    current_event = (
+        select(Event.id)
+        .where(Event.id == proposal.event_id, Event.created_by_id == manager.id,
+               Event.version == proposal.base_version, Event.status.not_in(TERMINAL))
+        .with_for_update()
+    )
+    changed = db.execute(
+        update(Proposal)
+        .where(
+            Proposal.id == proposal.id,
+            Proposal.status == ProposalStatus.VALIDATED,
+            Proposal.created_at > datetime.now(UTC) - lifetime,
+            Proposal.event_id.in_(current_event),
+        )
+        .values(explanation=narrative.summary, agent_metadata={
+            **proposal.agent_metadata, "tradeoffs": narrative.tradeoffs, "narration_error": None,
+        })
+    )
+    if changed.rowcount != 1:
+        raise HTTPException(409, detail=stale)
     db.commit()
+    db.refresh(proposal)
     return proposal

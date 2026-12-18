@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test.use({ locale: "he-IL", timezoneId: "Asia/Jerusalem" });
 
 test("auth shows inline English errors and the calendar stays English under Hebrew locale", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "Run the Hebrew locale journey once.");
+  test.skip(testInfo.project.name !== "chromium" && process.env.MISSIONFLOW_E2E_ROUND6 !== "1", "Run the Hebrew locale journey once in the shared suite.");
   await page.goto("/login");
   const email = page.getByRole("textbox", { name: "Email address", exact: true });
   const password = page.getByLabel("Password", { exact: true });
@@ -98,6 +98,7 @@ test("short timeline activities stay readable without extending their duration",
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "My Events", exact: true })).toBeVisible();
   await page.goto(`/events/${event.id}/schedule`);
+  await page.getByRole("heading", { name: "Schedule", exact: true }).hover();
 
   const short = page.getByRole("button", { name: "Opening Remarks, 17:30–17:34" });
   const handoff = page.getByRole("button", { name: "Speaker Handoff, 17:34–17:37" });

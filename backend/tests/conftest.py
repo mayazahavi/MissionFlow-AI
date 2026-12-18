@@ -13,6 +13,8 @@ os.environ.update(
     AI_PROVIDER="mock",
     ENABLE_DEMO_SEED="false",
     DATABASE_URL="sqlite:///:memory:",
+    JWT_SECRET="missionflow-disposable-pytest-signing-key-for-isolated-contracts-only",
+    CORS_ORIGINS="http://localhost:5173,http://127.0.0.1:5173",
 )
 
 from app.database import Base, build_engine, get_db  # noqa: E402

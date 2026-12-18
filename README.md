@@ -43,11 +43,11 @@ pnpm install --frozen-lockfile
 pnpm dev --host 127.0.0.1
 ```
 
-Open [MissionFlow at http://127.0.0.1:5173](http://127.0.0.1:5173). Select **Get started** to sign in. If you are new, select **Create an account** on the sign-in page and choose a password of at least 12 characters. **My Events** starts empty. Under **Create Event**, create a manual or AI-assisted draft. Find the schedule backlog and timetable under **Schedule**. On desktop, use the button beside the breadcrumb to collapse or expand the sidebar. On mobile, open navigation from the menu button. The API has local [liveness](http://127.0.0.1:8000/health), [database readiness](http://127.0.0.1:8000/ready), and [OpenAPI docs](http://127.0.0.1:8000/docs).
+Open [MissionFlow at http://127.0.0.1:5173](http://127.0.0.1:5173). Select **Sign in** for an existing account or **Get started** to create an account with a password of at least 12 characters. **My Events** starts empty. Under **Create Event**, create a manual or AI-assisted draft. Find the schedule backlog and timetable under **Schedule**. On desktop, use the button beside the breadcrumb to collapse or expand the sidebar. On mobile, open navigation from the menu button. The API has local [liveness](http://127.0.0.1:8000/health), [database readiness](http://127.0.0.1:8000/ready), and [OpenAPI docs](http://127.0.0.1:8000/docs).
 
 ### Gemini configuration
 
-Open `backend/.env`, **line 6**, and add your key directly after the equals sign in `GEMINI_API_KEY=`. On this workstation the file is `C:\Users\mayaz\Desktop\MissionFlow-AI\backend\.env`. Save locally and restart the Backend. The key stays server-side. Keep it out of chat, terminal command arguments, screenshots, frontend variables, Git and hosting build settings.
+Open `backend/.env` and add your key directly after the equals sign in `GEMINI_API_KEY=`. Save locally and restart the backend. The key stays server-side. Keep it out of chat, terminal command arguments, screenshots, frontend variables, Git and hosting build settings.
 
 The selected model is `gemini-3.5-flash-lite`. The application defaults to 15 RPM, a conservative input budget of 250,000 bytes approximating the configured TPM guard, and 500 RPD per worker process. Google quotas are assigned to the project and shared with the project's other callers. In [Google AI Studio API Keys](https://aistudio.google.com/api-keys), select the project that owns the key. Confirm the project is on the Free tier and review the model's active allowances in [AI Studio Rate Limits](https://aistudio.google.com/rate-limit). Change the `AI_REQUESTS_PER_MINUTE`, `AI_INPUT_TOKENS_PER_MINUTE` or `AI_REQUESTS_PER_DAY` variables if the project's limits are lower.
 
@@ -58,6 +58,8 @@ From `backend`, check the model metadata without generating content:
 ```
 
 A successful response verifies that your key can read the selected model's metadata and that it advertises `generateContent`. Run the workflow below to verify generation, schemas, Hebrew and English input, and all six agent roles. With an empty key, ordinary manual workflows are available and AI actions return an explicit configuration error. The optional legacy OpenAI provider is selected only by an explicit server configuration. Mock mode is restricted to `ENVIRONMENT=test`.
+
+The API defaults to one in-flight AI workflow per manager and five per process (`AI_MAX_CONCURRENT_WORKFLOWS`). Ordinary event writes and reads use separate paths. `AI_WORKFLOW_BUSY` and `AUTH_RATE_LIMIT` include `Retry-After`. Keep a single API worker until rate and admission limits are coordinated across workers. The default request-body cap is 1 MiB (`API_MAX_BODY_BYTES`). These server limits are separate from Gemini's project quota.
 
 ## Run all four AI workflows on a new event
 
@@ -100,6 +102,7 @@ See [Cloud deployment](docs/deployment.md) for the production settings, free-tie
 - E2E from `frontend`: `pnpm exec playwright install chromium` once, then `pnpm test:e2e`. The harness runs test-only Mock AI with a fresh SQLite database. Set `MISSIONFLOW_BACKEND_PYTHON` if the Backend environment is in another location.
 - [QA Round 3](docs/qa-round-3.md) and its [completion matrix](docs/qa-round-3-completion.md) include the browser regression, standalone Gemini checks and execution evidence.
 - [QA Round 5](docs/qa-round-5.md) records the remaining-screen verification and bounded Gemini cases. The [checkpoint](docs/qa-round-5-progress.md) records remaining acceptance work.
+- [QA Round 6](docs/qa-round-6.md) records the completed local quality gates, actual Gemini runs, isolated database checks, [100-case verification matrix](docs/qa-round-6-verification.md), and remaining deployment prerequisites.
 - Secret scan on Windows from the root: `.\tests\secret-scan.ps1`.
 - Python adds `tzdata` for IANA time zones on Windows and on minimal hosts. The implementation uses the existing React, TanStack Query, Radix Dialog, Tailwind CSS, Lucide, FastAPI, SQLAlchemy, Psycopg, OR-Tools and HTTPX dependencies. The optional OpenAI SDK remains available. Gemini requests use the native REST interface through HTTPX.
 - [Implementation progress](IMPLEMENTATION_PROGRESS.md), [requirements traceability](docs/requirements-traceability.md), and [test evidence](tests/test-run-ledger.md) record current validation and release gaps.

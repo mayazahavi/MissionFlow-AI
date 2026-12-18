@@ -315,6 +315,11 @@ def test_event_and_incident_creation_replays_are_idempotent(client):
     )
     assert invalid.status_code == 409
     assert len(client.get("/api/v1/events", headers=headers).json()) == 1
+    other_headers = {
+        **register(client, "retry-other-owner@example.com"), "Idempotency-Key": "creation-attempt",
+    }
+    other_event = client.post("/api/v1/events", headers=other_headers, json=body)
+    assert other_event.status_code == 201 and other_event.json()["id"] != event_id
     root = f"/api/v1/events/{event_id}/incidents"
     incident_body = {"raw_text": "The keynote is delayed."}
     first_incident = client.post(root, headers=event_headers, json=incident_body)
@@ -323,12 +328,21 @@ def test_event_and_incident_creation_replays_are_idempotent(client):
         client.post(root, headers=event_headers, json=incident_body).json()["id"]
         == first_incident.json()["id"]
     )
+    conflicting_incident = client.post(
+        root, headers=event_headers, json={"raw_text": "The workshop starts late."},
+    )
+    assert conflicting_incident.status_code == 409
+    assert client.post(root, headers=other_headers, json=incident_body).status_code == 404
+    other_root = f"/api/v1/events/{other_event.json()['id']}/incidents"
+    other_incident = client.post(other_root, headers=other_headers, json=incident_body)
+    assert other_incident.status_code == 201
+    assert other_incident.json()["id"] != first_incident.json()["id"]
     assert len(client.get(root, headers=headers).json()) == 1
 
 
 def test_llm_trace_omits_key_and_text(client, monkeypatch, caplog):
     from sqlalchemy import select
-    from app.api import planning
+    from app.api import planning, system
     from app.database import SessionLocal
     from app.models import AIExecution
 
@@ -338,11 +352,18 @@ def test_llm_trace_omits_key_and_text(client, monkeypatch, caplog):
         environment="test",
         ai_provider="gemini",
         gemini_api_key="fixture-credential",
+        database_url="postgresql+psycopg://qa:isolated-db-canary@invalid.test/qa",
     )
     monkeypatch.setattr(planning, "get_settings", lambda: settings)
+    monkeypatch.setattr(system, "get_settings", lambda: settings)
     client_class = httpx.AsyncClient
+    dispatches = []
 
     def handler(request):
+        dispatches.append(request)
+        assert request.headers["x-goog-api-key"] == settings.gemini_api_key
+        assert settings.gemini_api_key not in str(request.url)
+        assert settings.gemini_api_key.encode() not in request.content
         return httpx.Response(
             200,
             json={
@@ -368,13 +389,20 @@ def test_llm_trace_omits_key_and_text(client, monkeypatch, caplog):
         json={"text": "private trace-test narrative"},
     )
     assert response.status_code == 200, response.text
+    assert len(dispatches) == 1
     with SessionLocal() as db:
         trace = db.scalar(
             select(AIExecution).where(AIExecution.request_id == headers["X-Request-ID"])
         )
         assert trace and trace.role == "event_setup" and trace.status == "ok"
         assert trace.input_tokens == 92 and trace.output_tokens == 13
-    assert "fixture-credential" not in response.text + caplog.text
+    capabilities = client.get("/api/v1/system/capabilities")
+    assert capabilities.status_code == 200 and capabilities.json()["ai_configured"] is True
+    identity = client.get("/api/v1/auth/me", headers=headers)
+    assert identity.status_code == 200
+    public_output = response.text + capabilities.text + identity.text + caplog.text
+    assert "fixture-credential" not in public_output
+    assert "isolated-db-canary" not in public_output
     assert "private trace-test narrative" not in caplog.text
 
 

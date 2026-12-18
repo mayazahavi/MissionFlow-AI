@@ -127,7 +127,7 @@ export function RoomTimeline({ activities, rooms, start, end, timezone, conflict
                     onClick={() => onSelect(item.id)}>
                     <span className={caption ? "schedule-block-copy schedule-block-caption" : "schedule-block-copy"}
                       style={caption ? { ...caption, width: captionWidth } : undefined} aria-hidden="true">
-                      <span>{item.locked && <Lock size={12} />}<strong dir="auto">{item.title}</strong></span><small>{time}</small>
+                      <span>{item.locked && <Lock size={12} />}<strong dir="auto">{item.title}</strong></span>{" "}<small>{time}</small>
                     </span>
                     <span className="schedule-block-tooltip" aria-hidden="true"><strong dir="auto">{item.title}</strong><small>{time}</small></span>
                   </button>;

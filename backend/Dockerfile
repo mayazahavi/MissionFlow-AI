@@ -6,7 +6,10 @@ RUN groupadd --system missionflow && useradd --system --gid missionflow missionf
 COPY pyproject.toml alembic.ini ./
 COPY app ./app
 COPY alembic ./alembic
-RUN pip install --no-cache-dir . && mkdir -p /app/data && chown missionflow:missionflow /app/data
+RUN python -m pip install --no-cache-dir "pip>=26.2,<27" \
+    && python -m pip install --no-cache-dir . \
+    && mkdir -p /app/data \
+    && chown missionflow:missionflow /app/data
 COPY start.sh ./start.sh
 USER missionflow
 EXPOSE 8000

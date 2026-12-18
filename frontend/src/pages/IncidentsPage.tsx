@@ -253,6 +253,12 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
   const current = availablePlans?.find(row => row.id === selected) ?? availablePlans?.[0];
   const generationReady = incident.confirmed_facts && !stale && !editingFacts;
   const affectedResource = snapshot.resources.find(row => row.id === resource);
+  const originalStart = active.find(row => row.id === activity)?.starts_at;
+  const arrivalBound = (rules.constraints ?? []).reduce<string | undefined>((latest, rule) => {
+    const bound = rule.earliest_start;
+    if (rule.activity_id !== activity || !bound || !originalStart || Date.parse(bound) <= Date.parse(originalStart)) return latest;
+    return !latest || Date.parse(bound) > Date.parse(latest) ? bound : latest;
+  }, undefined);
   const savedLocks = new Set(snapshot.planning_rules?.constraints?.filter(row => row.preserve ||
     (row.fixed_start && row.fixed_end && row.room_id)).map(row => row.activity_id) ?? []);
   const showCompare = hasPlans && plansScreen;
@@ -300,7 +306,7 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
     form.preventDefault();
     void action("confirm", async () => {
       const facts: IncidentFacts = {
-        type, activity_id: activity || null, delay_minutes: type === "SPEAKER_DELAY" ? Number(delay) : null,
+        type, activity_id: activity || null, delay_minutes: type === "SPEAKER_DELAY" && delay !== "" ? Number(delay) : null,
         preserve_activity_ids: preserve, clarification_questions: [],
         planning_rules: rules, unsupported_requirements: initial.unsupported_requirements ?? [],
         unavailability: type.endsWith("_UNAVAILABLE") ? { resource_id: resource,
@@ -369,13 +375,18 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
       </section>}
     </section> : <section className="surface-card section-pad grid gap-5 mt-5">
       <AIToolHeader title="Incident interpretation" />
-      {initial.clarification_questions?.length ? <div className="soft-card p-3"><h3 className="font-semibold">Details to confirm</h3><ul className="list-disc pl-5">{initial.clarification_questions.map(text => <li key={text} dir="auto">{text}</li>)}</ul></div> : null}
+      {initial.clarification_questions?.length ? <div className="soft-card p-3"><h3 className="font-semibold">Details to confirm</h3><ul className="list-disc pl-5">{initial.clarification_questions.map(text => <li key={text} dir="auto" lang={/\p{Script=Hebrew}/u.test(text) ? "he" : "en"}>{text}</li>)}</ul></div> : null}
       {incident.interpretation && !stale && <>
         <ValidatedForm onSubmit={confirm} className="grid gap-4">
           <fieldset className="field-grid" disabled={terminal || Boolean(pending) || Boolean(generationReady)}>
             <label><span className="field-label">Incident type</span><select className="field-select" value={type} onChange={e => { setType(e.target.value); setResource(""); }}>{types.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label><span className="field-label">Affected activity</span><select className="field-select" required={type === "SPEAKER_DELAY"} value={activity} onChange={e => setActivity(e.target.value)}><option value="">Select activity</option>{active.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}</select></label>
-            {type === "SPEAKER_DELAY" && <label><span className="field-label">Delay in minutes</span><input className="field-input" type="number" required min={1} max={1440} value={delay} onChange={e => setDelay(e.target.value)} /></label>}
+            {type === "SPEAKER_DELAY" && <div data-field>
+              <label htmlFor="incident-delay" className="field-label">Delay in minutes{arrivalBound ? " (optional)" : ""}</label>
+              <input id="incident-delay" className="field-input" type="number" required={!arrivalBound} min={1} max={1440}
+                value={delay} onChange={e => setDelay(e.target.value)} aria-describedby={arrivalBound ? "incident-arrival-bound" : undefined} />
+              {arrivalBound && <p id="incident-arrival-bound" className="field-hint">Earliest start {formatDate(arrivalBound, event.timezone)} · {formatTime(arrivalBound, event.timezone)}</p>}
+            </div>}
             {type.endsWith("_UNAVAILABLE") && <>
               <label className="field-wide"><span className="field-label">Unavailable resource</span><select className="field-select" required value={resource} onChange={e => { setResource(e.target.value); setQuantity(""); setUnitNumbers(""); }}><option value="">Select resource</option>{snapshot.resources.filter(row => row.is_active && row.kind === type.split("_")[0]).map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
               {type === "EQUIPMENT_UNAVAILABLE" && affectedResource && <label><span className="field-label">Unavailable units</span>

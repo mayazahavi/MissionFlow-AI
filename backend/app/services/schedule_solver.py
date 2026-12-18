@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from ortools.sat.python import cp_model
 
 from app.ai.contracts import IncidentFacts, LogisticsStrategies, PlanningIntent, Unavailability
+from app.ai.incident_facts import speaker_delay_start
 from app.models import ActivityStatus, Event, ResourceKind
 from app.schemas import ActivityChange, AssignmentInput
 from app.services.constraints import ConstraintService, as_utc, canonical_diff, capacity_segments, disruption_scales, impact_for_diff, unnecessary_assignments
@@ -21,6 +22,15 @@ class SearchResult:
     status: str
     solutions: list[list[ActivityChange]]
     reason: str | None = None
+
+
+def schedule_search_limit_reason(event: Event) -> str | None:
+    horizon = as_utc(event.ends_at) - as_utc(event.starts_at)
+    activity_count = sum(row.status != ActivityStatus.CANCELLED for row in event.activities)
+    room_count = sum(row.is_active and row.kind == ResourceKind.ROOM for row in event.resources)
+    if horizon > timedelta(days=31) or activity_count > 100 or room_count > 50:
+        return "AI scheduling supports up to 31 days, 100 activities and 50 rooms per request."
+    return None
 
 
 def validate_incident_restrictions(
@@ -49,14 +59,8 @@ def validate_incident_restrictions(
     if facts.type == "SPEAKER_DELAY":
         before = original.activities.get(facts.activity_id)
         after = proposed.activities.get(facts.activity_id)
-        return bool(
-            before
-            and after
-            and before.starts_at
-            and after.starts_at
-            and facts.delay_minutes
-            and after.starts_at >= before.starts_at + timedelta(minutes=facts.delay_minutes)
-        )
+        bound = speaker_delay_start(before.starts_at, facts) if before else None
+        return bool(after and after.starts_at and bound and after.starts_at >= bound)
     return facts.unavailability is not None
 
 
@@ -131,12 +135,8 @@ def solve_schedule(
         return int((as_utc(value) - origin).total_seconds())
 
     horizon = offset(event.ends_at)
-    if horizon > 31 * 24 * 3600 or len(items) > 100 or len(rooms) > 50:
-        return SearchResult(
-            "SEARCH_LIMIT",
-            [],
-            "AI scheduling supports up to 31 days, 100 activities and 50 rooms per request.",
-        )
+    if reason := schedule_search_limit_reason(event):
+        return SearchResult("SEARCH_LIMIT", [], reason)
     activity_scale, seconds_scale, assignment_scale = disruption_scales(event)
     precision = 100_000_000
     changed_cost = round(precision * impact_weights[0] / activity_scale)
@@ -262,11 +262,12 @@ def solve_schedule(
         if fixed:
             model.add(start == offset(activity.starts_at))
         if facts and facts.type == "SPEAKER_DELAY" and facts.activity_id == activity.id:
-            if activity.starts_at is None or not facts.delay_minutes:
+            bound = speaker_delay_start(activity.starts_at, facts)
+            if bound is None:
                 return SearchResult(
                     "MISSING_DATA", [], "Set the original start time and confirm the delay."
                 )
-            delayed_start = offset(activity.starts_at) + facts.delay_minutes * minute
+            delayed_start = offset(bound)
             if exact_start and offset(exact_start) < delayed_start:
                 return SearchResult("INFEASIBLE", [],
                     f"{activity.title} is fixed at {exact_start.astimezone(zone):%H:%M}, before the delayed speaker can arrive.")

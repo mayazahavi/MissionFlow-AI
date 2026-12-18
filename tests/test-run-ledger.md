@@ -64,3 +64,24 @@ Two live Gemini 3.5 Flash-Lite workflows passed in separate quota windows. They 
 ## Comprehensive regression on 7 December 2026
 
 65 Backend tests, nine frontend unit tests, 16 browser checks and six separately selected live Gemini cases passed. Four browser cases passed again after the final CP-SAT domain change. The live checks covered role normalization, repeated exact scheduling after discarding a preview, confirmed IANA zones, suggested zones, ambiguous locations, event creation and previous incident and simulation workflows. Peak Gemini usage was eight attempts in a rolling minute. See [the comprehensive regression report](../docs/comprehensive-regression-followup.md).
+
+## QA Round 6 local evidence
+
+The [Round 6 report](../docs/qa-round-6.md) and [subcase registry](../docs/qa-round-6-results.json) are the current records. They preserve before/after failures, separate opt-in cases, artifact IDs and the final scoped acceptance outcomes.
+
+| Run | Executed result |
+| --- | --- |
+| Backend full regression and coverage | 456 passes and six explicit live opt-in skips in `backend/data/round6-dec18-full.xml`. Coverage 4,615/5,088 application lines and 1,301/1,646 branches. Earlier 417-test and focused rule evidence retained. |
+| Independent persisted assignment readback | 2/2, with actual request rollback on fresh sessions. Original equipment assignments and History match after each rejected request in `backend/data/round6-parent-independent.xml`. |
+| Event version, approval and solver boundary | Five synchronized versioned-write cases, two recovery transaction cases, and five typed error/solver checks passed. See `round6-version-order.xml`, `round6-outage-race.xml` and `round6-http-solver-closure.xml` under `backend/data`. |
+| Ordinary write permission matrix | Twelve operations exercised authorized owner, other manager, Viewer and inactive-account outcomes. All denied requests preserved both isolated snapshots and Histories. See `backend/data/round6-owned-write-matrix-confirmed.xml`. |
+| Existing controlled browser regressions | 31 unique Round 3, 71 Round 4, and 51 Round 5 passes. Exact reports include explicit skips and the corrective Round 3 rerun. |
+| Current Gemini acceptance | Four required cases passed with the existing Gemini model on separate disposable fixtures. The local ledger retains 15 actual attempts and 34 conservatively charged slots within the approved cumulative cap of 38. |
+| Owned local workload | Warm p95 of 26.00 ms for portfolio, 30.06 ms for snapshot, and 44.74 ms for versioned metadata edits. Ten and 20 authenticated clients returned zero unexpected errors with 220.27 ms and 414.40 ms read p95. |
+| Browser, responsive and accessibility | Genuine Chromium, Firefox and WebKit were exercised. Branded Chrome and Edge passed their smoke checks. All six Chromium viewport sizes passed the primary screen reflow checks. The report separates axe, browser interaction and observed NVDA speech. |
+| Current Round 6 controlled browser evidence | 21 distinct Chromium cases passed across the consolidated run and exact focused reruns, with seven explicit mode skips covered separately. The mobile rare-state case also passed Firefox and WebKit. |
+| 18 December final corrections | 24 distinct Chromium case types across current and preserved reports. Newly added 390px error/credential and targeted WebKit modal keyboard passed. Final 4-case axe/control/literal batch and 3-case affected AI retry/planner/recovery batch passed. |
+| Final controlled provider and stale results | All four workflows exercised through the actual Gemini serialiser via offline transport; context isolation and persisted correlation verified. Obsolete incident, planner and draft responses corrected and independently rerun. |
+| Final local acceptance | 100/100 scoped mandatory rows passed. Frontend TypeScript/build and nine unit cases, Ruff severe/current modules and scanner self-test passed. The detailed report records environment limits and separate future deployment evidence. |
+
+Recorded measurements apply to this local test host. The [Round 6 evidence index](../docs/qa-round-6-evidence.md) lists ignored raw reports, redacted trace summaries and paths for reproducible checks.

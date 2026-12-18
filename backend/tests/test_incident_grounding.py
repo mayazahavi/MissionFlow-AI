@@ -5,11 +5,11 @@ import httpx
 import pytest
 
 from app.ai.contracts import IncidentExtraction, IncidentFacts, Unavailability
-from app.ai.incident_facts import ground_incident, resolve_outage_window
+from app.ai.incident_facts import ground_incident, resolve_outage_window, speaker_delay_start
 from app.ai.providers import server_budget
 from app.api import planning
 from app.config import Settings
-from app.models import Event
+from app.models import Activity, Event
 
 
 def event(start="2026-12-20T17:22:00+02:00", end="2026-12-20T21:00:00+02:00"):
@@ -46,6 +46,28 @@ def test_overnight_outage_maps_across_midnight():
         datetime(2026, 12, 20, 21, tzinfo=UTC),
         datetime(2026, 12, 20, 23, tzinfo=UTC),
     )
+
+
+@pytest.mark.parametrize("report", [
+    "Workshop cannot start before 11:30 in the event time zone.",
+    "Workshop can't start before 11:30 in the event time zone.",
+    "Workshop לא יכולה להתחיל לפני 11:30 בשעון המקומי של האירוע.",
+])
+def test_speaker_delay_accepts_grounded_absolute_arrival_without_relative_minutes(report):
+    fixture = event("2027-05-20T09:00:00+03:00", "2027-05-20T17:00:00+03:00")
+    original = datetime(2027, 5, 20, 7, tzinfo=UTC)
+    fixture.activities.append(Activity(id="workshop", title="Workshop", starts_at=original))
+    extraction = IncidentExtraction(type="SPEAKER_DELAY", activity_id="workshop")
+    facts = ground_incident(fixture, extraction, {
+        "activities": [{"id": "workshop", "title": "Workshop"}], "resources": [],
+    }, report=report)
+    earliest = datetime(2027, 5, 20, 8, 30, tzinfo=UTC)
+    assert facts.delay_minutes is None and not facts.clarification_questions
+    assert speaker_delay_start(original, facts) == earliest
+    assert speaker_delay_start(original, facts.model_copy(update={"delay_minutes": 20})) == earliest
+    relative = facts.model_copy(update={"delay_minutes": 100})
+    assert speaker_delay_start(original, relative).minute == 40
+    assert speaker_delay_start(earliest, facts) is None
 
 
 @pytest.mark.parametrize(

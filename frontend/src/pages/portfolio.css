@@ -5,7 +5,7 @@
 .portfolio-filters button[aria-pressed="true"] { border-color: var(--action-border); color: var(--action-ink); background: var(--action-soft); }
 .portfolio-filters button span { display: grid; place-items: center; min-width: 19px; min-height: 18px; padding-inline: 3px; border-radius: 6px; color: var(--muted); background: var(--surface-soft); font-size: .72rem; font-variant-numeric: tabular-nums; }
 .portfolio-filters button[aria-pressed="true"] span { color: #fff; background: var(--action); }
-.portfolio-controls .search-input { flex: 0 1 235px; min-height: 39px; border-color: var(--border); }
+.portfolio-controls .search-input { flex: 0 1 235px; min-height: 39px; }
 
 .portfolio-list { display: grid; gap: 13px; }
 .portfolio-skeleton { min-height: 145px; border-radius: 16px; }

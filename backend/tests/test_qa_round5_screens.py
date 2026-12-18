@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -212,7 +213,9 @@ def test_r5_005_008_009d_lifecycle_validation_and_read_only(client, qa_manager):
 
 
 @pytest.mark.parametrize("archived", [False, True], ids=["completed", "archived"])
-def test_r5_008_010d_terminal_plan_and_outage_writes_are_rejected(client, db_session, qa_manager, archived):
+def test_r5_008_010d_terminal_plan_and_outage_writes_are_rejected(
+    client, db_session, qa_manager, archived, monkeypatch,
+):
     root, activity_id, _ = scheduled_event(client, qa_manager)
     event_id = root.rsplit("/", 1)[-1]
     assert client.post(f"{root}/activities/validate", headers=qa_manager).json()["feasible"]
@@ -254,6 +257,50 @@ def test_r5_008_010d_terminal_plan_and_outage_writes_are_rejected(client, db_ses
     assert restored.status_code == 409 and "read-only" in restored.text
     cancelled = client.post(f"/api/v1/incidents/{open_report.id}/cancel", headers=qa_manager)
     assert cancelled.status_code == 409 and "read-only" in cancelled.text
+    incident_path = f"/api/v1/incidents/{open_report.id}"
+    write_headers = {**qa_manager, "If-Match": str(version)}
+    room_body = {"name": "Spare room", "code": "UNUSED", "kind": "ROOM", "capacity": 80}
+    legal_room = {**room_body, "name": "Additional room", "code": "ADDED"}
+
+    def should_not_dispatch(*_args, **_kwargs):
+        pytest.fail("A rejected terminal operation reached the provider")
+
+    with monkeypatch.context() as guard:
+        guard.setattr("app.api.planning.orchestrator", should_not_dispatch)
+        guard.setattr("app.api.incidents.orchestrator", should_not_dispatch)
+        guard.setattr("app.api.proposals.orchestrator", should_not_dispatch)
+        for method, path, payload in (
+            ("PATCH", root, {"name": "Read-only event"}),
+            ("PATCH", f"{root}/planning-rules", {"preferences": ["Room A"]}),
+            ("POST", f"{root}/activities", {"title": "New talk", "code": "TALK", "duration_minutes": 30}),
+            ("PATCH", f"{root}/activities/{activity_id}", {"title": "Edited talk"}),
+            ("DELETE", f"{root}/activities/{activity_id}", None),
+            ("POST", f"{root}/resources", legal_room),
+            ("PATCH", f"{root}/resources/{unused_room.id}", room_body),
+            ("DELETE", f"{root}/resources/{unused_room.id}", None),
+            ("POST", f"{root}/incidents", {"raw_text": "The planned session starts later."}),
+            ("POST", f"{root}/schedule/plan", {"text": "Plan the existing event."}),
+            ("POST", f"{incident_path}/analyze", None),
+            ("POST", f"{incident_path}/interpret", None),
+            ("POST", f"{incident_path}/clarify", {"text": "The disruption needs review."}),
+            ("POST", f"{incident_path}/generate", None),
+            ("POST", f"{incident_path}/confirm", {"base_version": version,
+                                                "facts": {"type": "SPEAKER_DELAY", "delay_minutes": 10}}),
+            ("POST", f"/api/v1/proposals/{proposals[0].id}/explain", None),
+        ):
+            response = client.request(method, path, headers=write_headers, json=payload)
+            assert response.status_code == 409 and "read-only" in response.text, (path, response.text)
+    before_check = event.validated_version
+    assert client.post(f"{root}/activities/validate", headers=qa_manager).json()["feasible"]
+    db_session.refresh(event)
+    assert event.validated_version == before_check
+    scenario = client.post(f"{root}/simulate", headers=qa_manager, json={
+        "base_version": version,
+        "hypothesis": {"unavailability": [{
+            "resource_id": unused_room.id, "starts_at": OPEN, "ends_at": CLOSE,
+        }]},
+    })
+    assert scenario.status_code == 200 and scenario.json()["search_status"] == "NO_IMPACT"
     for method in ("PATCH", "DELETE"):
         audit_id = baseline[1][0]["id"]
         assert client.request(method, f"{root}/history/{audit_id}", headers=qa_manager).status_code in (404, 405)
@@ -346,13 +393,22 @@ def test_r5_012d_capabilities_keep_provider_credentials_on_the_server(client, mo
 
 def test_r5_009e_013a_two_concurrent_metadata_writes(client, qa_manager, db_session):
     root = create_event(client, qa_manager)
+    barrier = Barrier(2, timeout=15)
+    current = {**qa_manager, "If-Match": "1"}
     with independent_sessions(db_session) as independent, ThreadPoolExecutor(max_workers=2) as workers:
+        missing = independent.patch(root, headers=qa_manager, json={"description": "Missing version"})
+        assert missing.status_code == 428 and missing.json()["detail"]["code"] == "VERSION_REQUIRED"
+
         def write(index):
-            return independent.patch(root, headers={**qa_manager, "If-Match": "1"}, json={"description": f"Concurrent value {index}"})
+            barrier.wait()
+            return independent.patch(root, headers=current, json={"description": f"Concurrent value {index}"})
 
         results = list(workers.map(write, [1, 2]))
         assert sorted(response.status_code for response in results) == [200, 409]
         snapshot, ledger = event_state(independent, root, qa_manager)
+        stale = independent.patch(root, headers=current, json={"description": "Unrefreshed edit"})
+        assert stale.status_code == 409 and stale.json()["detail"]["current_version"] == 2
+        assert event_state(independent, root, qa_manager) == (snapshot, ledger)
     winner = next(response.json() for response in results if response.status_code == 200)
     assert snapshot["event"]["version"] == 2 and snapshot["event"]["description"] == winner["description"]
     assert len(ledger) == 2 and ledger[0]["new_version"] == 2
@@ -443,6 +499,31 @@ def test_r5_016_grounding_honors_bilingual_local_hard_placements(client, qa_mana
         }
     intent = ground_planning_intent(event, PlanningIntent(), "If possible, schedule Design Panel from 10:00 to 11:00 in East Hall.")
     assert intent.constraints == []
+    panel.resource_requirements = [
+        {"kind": "STAFF", "role": "AV technician", "units": 1},
+        {"kind": "EQUIPMENT", "capability": "Portable Projector", "units": 1},
+    ]
+    model = PlanningIntent(unsupported_requirements=[
+        "Preserve the AV and projector requirements", "Preserve the camera requirements",
+        "Replace the projector with a camera",
+    ])
+    common = ground_planning_intent(
+        event, model,
+        "Schedule Design Panel in East Hall and Research Forum in West Hall "
+        "from 10:00 to 11:00 on May 21, 2027.",
+    )
+    assert common.unsupported_requirements == [
+        "Preserve the camera requirements", "Replace the projector with a camera",
+    ]
+    fixed = [rule for rule in common.constraints if rule.fixed_start]
+    assert {rule.activity_id for rule in fixed} == {panel.id, forum.id}
+    assert {rule.fixed_start.isoformat() for rule in fixed} == {"2027-05-21T07:00:00+00:00"}
+    separate = ground_planning_intent(
+        event, PlanningIntent(),
+        "Schedule Design Panel in East Hall and schedule Research Forum in West Hall "
+        "from 10:00 to 11:00 on May 21, 2027.",
+    )
+    assert {rule.activity_id for rule in separate.constraints if rule.fixed_start} == {forum.id}
     incident = IncidentExtraction.model_validate({"type": "SPEAKER_DELAY", "activity_id": panel.id, "delay_minutes": 30,
         "planning_rules": {"constraints": [{"activity_id": panel.id, "earliest_start": "2027-05-21T11:30:00Z"}]}})
     grounded = ground_incident(event, incident, event_context(event),
@@ -552,7 +633,7 @@ def test_r5_012a_nested_incident_and_proposal_ownership(client, manager_headers,
     assert event_state(client, f"/api/v1/events/{event_id}", manager_headers) == start
 
 
-@pytest.mark.parametrize("operation", ["activity", "resource", "archive"])
+@pytest.mark.parametrize("operation", ["activity", "resource", "planning_rules", "archive"])
 def test_r5_013a_concurrent_workspace_writes_are_versioned(client, qa_manager, db_session, operation):
     root, activity, room = scheduled_event(client, qa_manager)
     before, audit = event_state(client, root, qa_manager)
@@ -565,14 +646,68 @@ def test_r5_013a_concurrent_workspace_writes_are_versioned(client, qa_manager, d
             return test_client.patch(f"{root}/resources/{room}", headers=headers, json={
                 "name": f"Room {marker}", "code": "ROOM-A", "kind": "ROOM", "capacity": 100,
             })
+        if operation == "planning_rules":
+            return test_client.patch(f"{root}/planning-rules", headers=headers, json={
+                "preferences": [f"Preference {marker}"],
+            })
         return test_client.post(f"{root}/archive", headers=headers)
 
     with independent_sessions(db_session) as independent, ThreadPoolExecutor(max_workers=2) as workers:
-        assert write(independent, qa_manager, "Missing").status_code == 428
+        missing = write(independent, qa_manager, "Missing")
+        assert missing.status_code == 428 and missing.json()["detail"]["code"] == "VERSION_REQUIRED"
         current = {**qa_manager, "If-Match": str(version)}
-        results = list(workers.map(lambda marker: write(independent, current, marker), ("First", "Second")))
+        stale = write(independent, {**qa_manager, "If-Match": str(version - 1)}, "Stale first")
+        assert stale.status_code == 409 and stale.json()["detail"]["current_version"] == version
+        assert event_state(independent, root, qa_manager) == (before, audit)
+        barrier = Barrier(2, timeout=15)
+
+        def competing_write(marker):
+            barrier.wait()
+            return write(independent, current, marker)
+
+        results = list(workers.map(competing_write, ("First", "Second")))
         assert sorted(result.status_code for result in results) == [200, 409]
         after, ledger = event_state(independent, root, qa_manager)
         assert after["event"]["version"] == version + 1
         assert ledger[1:] == audit
         assert (ledger[0]["old_version"], ledger[0]["new_version"]) == (version, version + 1)
+        assert after["validation"]["feasible"]
+        stale = write(independent, current, "Unrefreshed")
+        assert stale.status_code == 409
+        assert stale.json()["detail"]["current_version"] == version + 1
+        assert event_state(independent, root, qa_manager) == (after, ledger)
+
+
+@pytest.mark.parametrize(
+    "same_proposal", [True, False], ids=["same-proposal", "competing-proposals"],
+)
+def test_r6_015b_concurrent_recovery_approval_commits_one_version(
+    client, manager_headers, event_id, db_session, same_proposal,
+):
+    from tests.conftest import create_and_analyze_incident
+
+    incident, first = create_and_analyze_incident(client, manager_headers, event_id)
+    incident_path = f"/api/v1/incidents/{incident['id']}"
+    options = client.get(f"{incident_path}/proposals", headers=manager_headers).json()
+    other = first if same_proposal else next(row for row in options if row["id"] != first["id"])
+    assert other["base_version"] == first["base_version"]
+    root = f"/api/v1/events/{event_id}"
+    before, audit = event_state(client, root, manager_headers)
+    barrier = Barrier(2, timeout=15)
+    with independent_sessions(db_session) as independent, ThreadPoolExecutor(2) as workers:
+        def submit(proposal):
+            barrier.wait()
+            return independent.post(
+                f"/api/v1/proposals/{proposal['id']}/approve", headers=manager_headers,
+                json={"base_version": proposal["base_version"]},
+            )
+
+        replies = list(workers.map(submit, (first, other)))
+        after, history = event_state(independent, root, manager_headers)
+        resolved = independent.get(incident_path, headers=manager_headers)
+    assert sorted(reply.status_code for reply in replies) == [200, 409]
+    assert resolved.json()["status"] == "RESOLVED"
+    assert after["validation"]["feasible"]
+    assert after["event"]["version"] == before["event"]["version"] + 1
+    assert history[1:] == audit
+    assert history[0]["proposal_id"] in {first["id"], other["id"]}

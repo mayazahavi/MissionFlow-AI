@@ -11,7 +11,7 @@ from app.ai.orchestrator import AIOrchestrator
 from app.ai.providers import build_provider, execution_scope
 from app.api.events import require_version
 from app.config import get_settings
-from app.dependencies import DBSession, ManagerUser
+from app.dependencies import AIWorkflowUser, DBSession, ManagerUser
 from app.models import EventDraft, Proposal, ProposalStatus
 from app.schemas import ProposalRead
 from app.services.constraints import ConstraintService
@@ -48,7 +48,7 @@ def _draft(db: DBSession, draft_id: str, owner_id: str) -> EventDraft:
 
 @router.post("/event-drafts/interpret")
 async def interpret_event(
-    payload: NarrativeInput, db: DBSession, manager: ManagerUser, request: Request
+    payload: NarrativeInput, db: DBSession, manager: AIWorkflowUser, request: Request
 ):
     pipeline = orchestrator(request, "event_creator")
     content = await pipeline.create_draft(payload.text)
@@ -78,7 +78,7 @@ def save_event_draft(draft_id: str, payload: DraftUpdate, db: DBSession, manager
 
 @router.post("/event-drafts/{draft_id}/clarify")
 async def clarify_event(
-    draft_id: str, payload: ClarifyDraft, db: DBSession, manager: ManagerUser, request: Request
+    draft_id: str, payload: ClarifyDraft, db: DBSession, manager: AIWorkflowUser, request: Request
 ):
     row = _draft(db, draft_id, manager.id)
     if row.version != payload.base_version:
@@ -87,6 +87,13 @@ async def clarify_event(
     updated = await orchestrator(request, "event_creator").create_draft(
         payload.text, payload.draft, saved
     )
+    current_version = db.scalar(
+        select(EventDraft.version)
+        .where(EventDraft.id == draft_id, EventDraft.owner_id == manager.id)
+        .with_for_update()
+    )
+    if current_version != payload.base_version:
+        raise HTTPException(409, detail="Refresh the draft before adding answers.")
     old = payload.draft.model_dump(mode="json")
     row.content = updated.model_dump(mode="json")
     db.commit()
@@ -105,7 +112,7 @@ async def plan_schedule(
     event_id: str,
     payload: SchedulePrompt,
     db: DBSession,
-    manager: ManagerUser,
+    manager: AIWorkflowUser,
     request: Request,
     if_match: str | None = Header(default=None, alias="If-Match"),
 ):

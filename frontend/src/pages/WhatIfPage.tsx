@@ -150,7 +150,9 @@ function ScenarioWorkspace() {
     <WorkspaceBanner icon={FlaskConical} title="Simulations" metadata={<span>{event.name} · Version {event.version} · Active schedule stays unchanged</span>}
       action={result ? <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setResult(undefined)}>Edit scenario</Button><Button onClick={reset}>New scenario</Button></div> :
       (hypothesis || text || manual || busy) && <Button variant="secondary" onClick={reset}>Reset scenario</Button>} />
-    <p className="sr-only" role="status">{stage === "analysis" ? "Analyzing scenario" : stage === "computation" ? "Running simulation" : stage === "explanation" ? "Retrying AI explanation" : ""}</p>
+    <p className="sr-only" role="status">{stage === "analysis" ? "Analyzing scenario"
+      : stage === "computation" ? "Running simulation" : stage === "explanation" ? "Retrying AI explanation"
+        : result?.search_status === "FEASIBLE" && !stale ? "Simulation result ready. Active schedule unchanged." : ""}</p>
     <div className={result ? "workspace-steps" : "workspace-steps narrow-form"}><Stepper steps={["Describe", "Review hypothesis", "Results"]} current={result ? 2 : hypothesis || manual ? 1 : 0} /></div>
     {!result && (hypothesis || manual ? <div className="narrow-form">
       <ReviewDisclosure title="Edit scenario description">{scenarioInput}</ReviewDisclosure>
@@ -228,7 +230,8 @@ function ScenarioWorkspace() {
       {["SEARCH_LIMIT", "SEARCH_ERROR", "MISSING_DATA"].includes(result.search_status ?? "") && <p role="status">{result.search_reason}</p>}
       {result.search_status === "FEASIBLE" && Boolean(result.alternatives?.length) && <p className="field-hint">The recommended option has the lowest disruption score among the verified alternatives shown.</p>}
       <ComparisonTimeline snapshot={snapshot} diff={result.hypothetical_diff} windows={result.outage_windows} />
-      {result.explanation && <ReviewExplanation summary={result.explanation.summary} tradeoffs={result.explanation.tradeoffs} />}
+      {result.explanation && <ReviewExplanation summary={result.explanation.summary} tradeoffs={result.explanation.tradeoffs}
+        language={hypothesis?.response_preference?.language} />}
       {result.narration_error && <div role="status" className="soft-card p-3">
         <p>The AI explanation is unavailable. The computed results are available below.</p>
         {result.narration_retry_token && <Button variant="secondary" loading={stage === "explanation"} onClick={() => {

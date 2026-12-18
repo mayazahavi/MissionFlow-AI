@@ -6,6 +6,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.ai.contracts import INCIDENT_ANALYSIS_VERSION, IncidentFacts, PlanningIntent, SchedulePreference
+from app.ai.incident_facts import speaker_delay_start
 from app.config import get_settings
 from app.models import (
     Activity,
@@ -134,8 +135,10 @@ class ApprovalService:
             if facts and facts.type == "SPEAKER_DELAY":
                 affected = next(row for row in event.activities if row.id == facts.activity_id)
                 reviewed_rules = merge_rules(reviewed_rules, CrossActivityRules(constraints=[
-                    SchedulePreference(activity_id=affected.id,
-                                       earliest_start=as_utc(affected.starts_at) + timedelta(minutes=facts.delay_minutes))
+                    SchedulePreference(
+                        activity_id=affected.id,
+                        earliest_start=speaker_delay_start(affected.starts_at, facts),
+                    )
                 ]))
             new_rules = merge_rules(existing_rules, reviewed_rules)
             if existing_rules != new_rules:

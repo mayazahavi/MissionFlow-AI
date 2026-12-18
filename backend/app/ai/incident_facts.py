@@ -241,8 +241,9 @@ def _equipment_facts(reported: ReportedUnavailability, kind: str, questions: lis
 
 
 _REPORTED_SCHEDULE_BOUND = re.compile(
-    r"(?:(?P<earliest>\b(?:no earlier than|not (?:begin |start )?before|at or after)\b"
-    r"|לא\s+(?:תתחיל\s+|יתחיל\s+)?לפני|אסור\s+להתחיל\s+לפני|לכל\s+המוקדם)"
+    r"(?:(?P<earliest>\b(?:no earlier than|not (?:begin |start )?before|at or after"
+    r"|(?:cannot|can['’]t|can not) (?:begin|start) before)\b"
+    r"|לא\s+(?:תתחיל\s+|יתחיל\s+|יכול(?:ה)?\s+להתחיל\s+)?לפני|אסור\s+להתחיל\s+לפני|לכל\s+המוקדם)"
     r"|(?P<latest>\b(?:no later than|not after|at or before)\b|לא\s+אחרי|לכל\s+המאוחר))"
     r"\s*(?:ב[־-]?)?(?P<hour>[01]?\d|2[0-3]):(?P<minute>[0-5]\d)(?![\d:+-])",
     re.I,
@@ -362,6 +363,19 @@ def ground_incident(event: Event, extraction: IncidentExtraction, context: dict,
         unsupported_requirements=extraction.unsupported_requirements,
         clarification_questions=list(dict.fromkeys(questions))[:10],
     ))
+
+
+def speaker_delay_start(original_start: datetime | None, facts: IncidentFacts) -> datetime | None:
+    """Return the strictest confirmed speaker arrival bound for this activity."""
+    if original_start is None:
+        return None
+    original = as_utc(original_start)
+    bounds = [as_utc(rule.earliest_start) for rule in facts.planning_rules.constraints
+              if rule.activity_id == facts.activity_id and rule.earliest_start is not None]
+    if facts.delay_minutes is not None:
+        bounds.append(original + timedelta(minutes=facts.delay_minutes))
+    latest = max(bounds, default=original)
+    return latest if latest > original else None
 
 
 def canonical_incident_locks(event: Event, facts: IncidentFacts) -> IncidentFacts:

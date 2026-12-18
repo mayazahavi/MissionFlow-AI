@@ -12,6 +12,7 @@ __pycache__/
 htmlcov/
 .venv/
 backend/data/
+backend/build/
 
 # Node
 node_modules/

@@ -133,13 +133,15 @@ export function ReviewDisclosure({ title, children }: { title: string; children:
   </details>;
 }
 
-export function ReviewExplanation({ summary, tradeoffs }: { summary: string; tradeoffs?: string[] }) {
+export function ReviewExplanation({ summary, tradeoffs, language }: {
+  summary: string; tradeoffs?: string[]; language?: "en" | "he";
+}) {
   const points = tradeoffs?.filter(point => point.trim());
   return <section className="review-explanation">
     <Sparkles size={18} aria-hidden />
-    <div><h3>AI explanation</h3><p dir="auto">{summary}</p>
+    <div><h3>AI explanation</h3><p dir="auto" lang={language}>{summary}</p>
       {Boolean(points?.length) && <details><summary className="text-link">Trade-offs</summary>
-        <ul>{points?.map(text => <li key={text} dir="auto">{text}</li>)}</ul></details>}
+        <ul>{points?.map(text => <li key={text} dir="auto" lang={language}>{text}</li>)}</ul></details>}
     </div>
   </section>;
 }
@@ -187,7 +189,8 @@ function ProposalBody({ proposal, snapshot }: { proposal: Proposal; snapshot: Ev
       {Boolean(metadata.computed_tradeoffs?.length) && <ReviewDisclosure title="Trade-offs against the recommended plan">
         <ul className="list-disc ps-5">{metadata.computed_tradeoffs?.map(line => <li key={line}>{line}</li>)}</ul>
       </ReviewDisclosure>}
-    {current.explanation ? <ReviewExplanation summary={current.explanation} tradeoffs={current.agent_metadata.tradeoffs} /> :
+    {current.explanation ? <ReviewExplanation summary={current.explanation} tradeoffs={current.agent_metadata.tradeoffs}
+      language={current.agent_metadata.response_preference?.language} /> :
       <div><p className="inline-error">The AI explanation is unavailable. You can still review the verified changes.</p>
         {canRetry && <Button type="button" variant="secondary" loading={busy} onClick={retry}>Retry AI explanation</Button>}
         <Failure error={error} />

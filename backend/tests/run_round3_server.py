@@ -4,13 +4,16 @@ The controlled responses belong to the browser fixtures. Production startup
 does not import this module.
 """
 
+import asyncio
 import os
 import re
 import sys
+from pathlib import Path
 
 import uvicorn
 from alembic import command
 from alembic.config import Config
+from sqlalchemy.engine import make_url
 
 from app.ai.providers import AIProviderError, MockAIProvider
 from app.config import get_settings
@@ -23,6 +26,7 @@ class Round3Provider(MockAIProvider):
     simulated = False
     failed_answers = set()
     scenario_timeouts = set()
+    delayed_planning_events = set()
 
     async def run(self, role, instruction, data, schema):
         context = data.get("context", {})
@@ -31,6 +35,17 @@ class Round3Provider(MockAIProvider):
         text = data.get("text", "")
         answers = data.get("manager_clarification") or ""
         payload = {}
+        if role == "planning" and os.environ.get("MISSIONFLOW_E2E_ROUND6") == "1":
+            marker = "Controlled planner pause. "
+            if text.startswith(marker) and activities:
+                key = next(iter(activities.values()))
+                if key not in self.delayed_planning_events:
+                    self.delayed_planning_events.add(key)
+                    await asyncio.sleep(2)
+                    raise AIProviderError(
+                        "AI_PROVIDER_ERROR", "The AI provider is temporarily unavailable."
+                    )
+                text = text.removeprefix(marker)
         if role == "scenario":
             marker = "Controlled provider timeout. "
             if text.startswith(marker) and activities:
@@ -84,6 +99,12 @@ class Round3Provider(MockAIProvider):
             }
         elif role == "event_setup" and "Asia/Jerusalem" in text:
             payload = {"timezone": "Asia/Jerusalem"}
+        elif role == "planning" and os.environ.get("MISSIONFLOW_E2E_ROUND6") == "1" and re.search(
+            r"\bPreserve the [\w ]+ requirements\b", text,
+        ):
+            # Reproduce a provider classifying a saved baseline as unsupported.
+            policy = re.search(r"\bPreserve the [\w ]+? requirements\b", text)
+            payload = {"unsupported_requirements": [policy.group()]}
         elif role == "planning" and "mandatory for this preview" in text and "Product Demonstration A" in text:
             rooms = {row["name"]: row["id"] for row in context["rooms"]}
             payload = {"constraints": [{"activity_id": activities[f"Product Demonstration {suffix}"], "room_id": rooms[f"Room {suffix}"],
@@ -112,6 +133,7 @@ class Round3Provider(MockAIProvider):
             payload = {"constraints": [{"activity_id": activities[title],
                 "room_id": rooms["Main Hall"], "fixed_start": f"{date}T{clock}:00+03:00"}]}
         elif role == "incident_analyst":
+            opening = next((name for name in activities if name.casefold() == "opening keynote"), None)
             if "Projector" in text:
                 window = re.search(r"from (\d\d:\d\d) to (\d\d:\d\d)", text)
                 start, end = window.groups() if window else ("10:30", "13:00")
@@ -138,8 +160,20 @@ class Round3Provider(MockAIProvider):
                         "constraints": [{"activity_id": panel, "earliest_start": "2027-03-15T11:00:00+02:00"}],
                         "dependencies": [{"predecessor_id": panel, "successor_id": closing, "minimum_gap_minutes": 15}],
                     }}
-            elif "Opening Keynote" in text:
-                payload = {"type": "SPEAKER_DELAY", "activity_id": activities["Opening Keynote"], "delay_minutes": 30}
+            elif opening and opening.casefold() in text.casefold():
+                delay = re.search(r"\b(\d+)\s+minutes?\b", text, re.IGNORECASE)
+                payload = {"type": "SPEAKER_DELAY", "activity_id": activities[opening],
+                           "delay_minutes": int(delay[1]) if delay else None}
+            elif os.environ.get("MISSIONFLOW_E2E_ROUND6") == "1" and re.search(
+                r"(?:cannot start before|לא יכול(?:ה)? להתחיל לפני)\s+\d\d:\d\d", text,
+            ):
+                affected = next((key for title, key in activities.items() if title in text), None)
+                dependencies = [
+                    edge for edge in context.get("planning_rules", {}).get("dependencies", [])
+                    if edge["predecessor_id"] == affected
+                ]
+                payload = {"type": "SPEAKER_DELAY", "activity_id": affected,
+                           "planning_rules": {"dependencies": dependencies}}
             else:
                 affected = activities.get("Product Demonstration A") if answers else None
                 if affected and affected not in self.failed_answers:
@@ -158,11 +192,25 @@ def main():
     settings = get_settings()
     if settings.environment != "test" or "missionflow-playwright-" not in settings.database_url:
         raise RuntimeError("Browser QA requires a fresh isolated Playwright database.")
-    command.upgrade(Config("alembic.ini"), "head")
+    round6 = os.environ.get("MISSIONFLOW_E2E_ROUND6") == "1"
+    if round6:
+        url = make_url(settings.database_url)
+        path = Path(url.database or "")
+        if (
+            url.drivername != "sqlite"
+            or url.query
+            or path.resolve().parent != Path("data").resolve()
+            or not re.fullmatch(r"missionflow-playwright-round6-[\w-]+\.db", path.name)
+            or path.is_symlink()
+            or settings.enable_demo_seed
+        ):
+            raise RuntimeError("Round 6 only accepts a dedicated SQLite test database.")
+    migration = Config("alembic.ini", attributes={"configure_logger": False})
+    command.upgrade(migration, "head")
     if settings.ai_provider == "mock":
         from app.api import planning, simulations
 
-        if os.environ.get("MISSIONFLOW_E2E_ROUND5") == "1":
+        if round6 or os.environ.get("MISSIONFLOW_E2E_ROUND5") == "1":
             from tests.round5_provider import Round5Provider
 
             planning.build_provider = lambda _: Round5Provider()
@@ -186,7 +234,37 @@ def main():
             return await narrate(request, event, evidence)
 
         simulations._narrate = narrate_for_browser
+    if round6 and os.environ.get("MISSIONFLOW_E2E_MEASURE_SQL") == "1":
+        instrument_query_counts()
     uvicorn.run("app.main:app", host="127.0.0.1", port=int(sys.argv[1]))
+
+
+def instrument_query_counts():
+    from contextvars import ContextVar
+
+    from sqlalchemy import event
+
+    from app.database import engine
+    from app.main import app
+
+    query_count = ContextVar("round6_query_count", default=None)
+
+    @event.listens_for(engine, "before_cursor_execute")
+    def count_query(*_):
+        active = query_count.get()
+        if active is not None:
+            active[0] += 1
+
+    @app.middleware("http")
+    async def query_count_header(request, next_request):
+        active = [0]
+        token = query_count.set(active)
+        try:
+            response = await next_request(request)
+            response.headers["X-QA-Query-Count"] = str(active[0])
+            return response
+        finally:
+            query_count.reset(token)
 
 
 if __name__ == "__main__":

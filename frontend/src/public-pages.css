@@ -95,7 +95,7 @@
 .auth-intro { margin-top: 8px; text-align: center; color: var(--muted); font-size: .91rem; }
 .auth-form { display: grid; gap: clamp(9px, 1.6vh, 15px); margin-top: clamp(13px, 3vh, 25px); }
 .auth-form .field-label { margin-bottom: 4px; color: var(--midnight); }
-.auth-form .field-input { min-height: 42px; border-color: var(--border); }
+.auth-form .field-input { min-height: 42px; }
 .password-field { position: relative; }
 .password-field input { padding-inline-end: 44px; }
 .password-field button { position: absolute; inset: 1px 1px 1px auto; width: 40px; display: grid; place-items: center; color: var(--muted); border-radius: 7px; }

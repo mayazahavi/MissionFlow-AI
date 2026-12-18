@@ -33,7 +33,7 @@ from app.ai.contracts import (
 )
 from app.ai.draft_merge import ground_draft_timezone, merge_draft
 from app.ai.planning_input import ground_planning_intent, preference_context
-from app.ai.incident_facts import ground_incident, ground_scenario
+from app.ai.incident_facts import ground_incident, ground_scenario, speaker_delay_start
 from app.ai.language import ResponsePreference, prose, response_preference, select_response_language
 from app.ai.providers import AIProvider, AIProviderError, trace_id, workflow_deadline
 from app.config import Settings
@@ -52,7 +52,7 @@ from app.services.events import validate_readiness
 from app.services.plan_description import alternative_tradeoffs, describe_rules, human_diff, plan_title
 from app.services.planning_rules import anchor_rules, merge_rules, rule_ids, rule_room_ids
 from app.services.resource_requirements import missing_capabilities
-from app.services.schedule_solver import solve_schedule
+from app.services.schedule_solver import schedule_search_limit_reason, solve_schedule
 
 
 def event_context(event: Event, *, logistics: bool = False) -> dict:
@@ -215,14 +215,20 @@ def facts_problems(event: Event, facts: IncidentFacts, report: str = "") -> list
     if facts.type == "SPEAKER_DELAY":
         if not facts.activity_id:
             problems.append(prose("Which activity is affected by the speaker delay?", "איזו פעילות מושפעת מהאיחור של המרצה?"))
-        if not facts.delay_minutes:
-            problems.append(prose("How many minutes late will the speaker arrive?", "בכמה דקות יאחר המרצה?"))
-    if facts.type == "SPEAKER_DELAY" and facts.activity_id in activity_ids:
-        affected = next(row for row in event.activities if row.id == facts.activity_id)
-        if affected.starts_at is None:
-            problems.append(
-                "Assign the activity an original start time before resolving the delay."
-            )
+            if not facts.delay_minutes:
+                problems.append(prose(
+                    "How many minutes late will the speaker arrive?", "בכמה דקות יאחר המרצה?",
+                ))
+        elif facts.activity_id in activity_ids:
+            affected = next(row for row in event.activities if row.id == facts.activity_id)
+            if affected.starts_at is None:
+                problems.append(
+                    "Assign the activity an original start time before resolving the delay."
+                )
+            elif speaker_delay_start(affected.starts_at, facts) is None:
+                problems.append(prose(
+                    "How many minutes late will the speaker arrive?", "בכמה דקות יאחר המרצה?",
+                ))
     if facts.type.endswith("_UNAVAILABLE"):
         kind = facts.type.split("_")[0]
         valid = {item.id: item for item in event.resources if item.is_active and item.kind.value == kind}
@@ -294,6 +300,7 @@ class AIOrchestrator:
     ) -> AnalyzeResponse:
         if incident.status in {IncidentStatus.RESOLVED, IncidentStatus.CANCELLED}:
             raise HTTPException(409, detail="This incident is closed.")
+        base_version = event.version
         _claim(db, incident, IncidentStatus.INTERPRETING)
         context = event_context(event)
         context["activity_hint"] = incident.activity_id
@@ -329,10 +336,19 @@ class AIOrchestrator:
         except AIProviderError as exc:
             self.fail_incident(db, incident, exc)
             raise
+        current_version = db.scalar(
+            select(Event.version).where(Event.id == event.id).with_for_update()
+        )
+        if current_version != base_version:
+            error = AIProviderError(
+                "STALE_INTERPRETATION", "The event changed. Interpret and review the current version."
+            )
+            self.fail_incident(db, incident, error)
+            raise HTTPException(409, detail={"code": error.code, "message": str(error)})
         incident.interpretation = {**facts.model_dump(mode="json"), "_clarifications": history,
                                    "_response_preference": language.model_dump(),
                                    "_analysis_version": INCIDENT_ANALYSIS_VERSION}
-        incident.interpretation_version = event.version
+        incident.interpretation_version = base_version
         incident.confirmed_facts = None
         incident.error_code = None
         incident.error_message = None
@@ -352,20 +368,64 @@ class AIOrchestrator:
 
     @staticmethod
     def fail_incident(db: Session, incident: Incident, exc: AIProviderError) -> None:
+        incident_id, revision = incident.id, incident.revision
         db.rollback()
-        incident.status = IncidentStatus.FAILED
-        incident.error_code = exc.code
-        incident.error_message = str(exc)
+        db.execute(
+            update(Incident)
+            .where(
+                Incident.id == incident_id,
+                Incident.revision == revision,
+                Incident.status.in_([IncidentStatus.INTERPRETING, IncidentStatus.GENERATING]),
+            )
+            .values(
+                status=IncidentStatus.FAILED,
+                error_code=exc.code,
+                error_message=str(exc),
+                revision=revision + 1,
+            )
+        )
         db.commit()
 
     async def plan(
         self, db: Session, event: Event, text: str, incident: Incident | None = None,
         prior_language: ResponsePreference | None = None,
     ) -> dict:
+        base_version = event.version
+        result = await self._prepare_plan(db, event, text, incident, prior_language)
+        # Clarification, no-change and limited-search responses must also describe
+        # the current event, even though they have no proposal to persist.
+        self._require_current_preview(db, event.id, base_version)
+        return result
+
+    @staticmethod
+    def _require_current_preview(db: Session, event_id: str, base_version: int) -> None:
+        version = db.scalar(select(Event.version).where(Event.id == event_id).with_for_update())
+        if version != base_version:
+            raise HTTPException(
+                409,
+                detail={
+                    "code": "STALE_EVENT_VERSION",
+                    "message": "The event changed while the preview was being prepared.",
+                    "current_version": version,
+                },
+            )
+
+    async def _prepare_plan(
+        self, db: Session, event: Event, text: str, incident: Incident | None,
+        prior_language: ResponsePreference | None,
+    ) -> dict:
         language = incident_response_preference(incident) if incident else select_response_language(text, prior_language)
         response_preference.set(language)
         facts = IncidentFacts.model_validate(incident.confirmed_facts) if incident else None
         base_version = event.version
+        if reason := schedule_search_limit_reason(event):
+            return {
+                "status": "SEARCH_LIMIT",
+                "base_version": base_version,
+                "response_preference": language,
+                "proposals": [],
+                "reason": reason,
+            }
         context = event_context(event)
         advisory_errors = {}
         try:
@@ -571,16 +631,7 @@ class AIOrchestrator:
                     },
                 )
             )
-        version = db.scalar(select(Event.version).where(Event.id == event.id))
-        if version != base_version:
-            raise HTTPException(
-                409,
-                detail={
-                    "code": "STALE_EVENT_VERSION",
-                    "message": "The event changed while the preview was being prepared.",
-                    "current_version": version,
-                },
-            )
+        self._require_current_preview(db, event.id, base_version)
         if not proposals:
             return {
                 "status": "SEARCH_LIMIT",

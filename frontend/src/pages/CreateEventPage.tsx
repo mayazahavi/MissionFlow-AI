@@ -261,7 +261,7 @@ function EventWizard({ initial }: { initial?: DraftSession }) {
       {unresolved.length > 0 && <div className="wizard-missing"><strong>Scheduling requirements to resolve</strong><ul className="wizard-questions">
         {unresolved.map(requirement => <li key={requirement} dir="auto">{requirement}</li>)}
       </ul></div>}
-      {clarificationQuestions.length ? <ul className="wizard-questions">{clarificationQuestions.map(q => <li key={q}><MessageSquare size={16} aria-hidden /><span dir="auto">{q}</span></li>)}</ul> : null}
+      {clarificationQuestions.length ? <ul className="wizard-questions">{clarificationQuestions.map(q => <li key={q}><MessageSquare size={16} aria-hidden /><span dir="auto" lang={session?.draft.response_preference?.language}>{q}</span></li>)}</ul> : null}
       {session && missingFields.length ? <div className="wizard-missing">
         <strong>Required event details</strong><ul className="wizard-chips">{missingFields.map(field => <li key={String(field)}>{field}</li>)}</ul>
       </div> : null}

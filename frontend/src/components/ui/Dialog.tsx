@@ -1,6 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
 
@@ -23,13 +23,27 @@ export function Dialog({
   onOpenAutoFocus?: (event: Event) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
+  const opener = useRef<HTMLElement | null>(null);
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#141d31]/40" />
         <DialogPrimitive.Content
-          onOpenAutoFocus={onOpenAutoFocus}
-          onCloseAutoFocus={onCloseAutoFocus}
+          onOpenAutoFocus={event => {
+            const focused = document.activeElement;
+            opener.current = focused instanceof HTMLElement && focused !== document.body ? focused : null;
+            onOpenAutoFocus?.(event);
+          }}
+          onCloseAutoFocus={event => {
+            const trigger = opener.current;
+            opener.current = null;
+            onCloseAutoFocus?.(event);
+            if (!event.defaultPrevented && trigger?.isConnected && !trigger.matches(":disabled")) {
+              event.preventDefault();
+              trigger.focus({ preventScroll: true });
+            }
+          }}
           {...(!description && { "aria-describedby": undefined })}
           className={cn(
             "mission-dialog fixed left-1/2 top-1/2 z-50 w-[min(680px,calc(100%-28px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl",
