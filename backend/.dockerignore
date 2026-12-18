@@ -1,5 +1,6 @@
 .env
 .env.*
+missionflow.env
 .venv*
 __pycache__
 **/__pycache__

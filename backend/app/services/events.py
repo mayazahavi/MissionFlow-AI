@@ -182,9 +182,12 @@ def creation_receipt(
         insert(CreationReceipt)
         .values(owner_id=owner_id, scope=scope, key=key, fingerprint=fingerprint, object_id=object_id)
         .on_conflict_do_nothing(index_elements=["owner_id", "scope", "key"])
+        .returning(CreationReceipt.object_id)
     )
-    if db.execute(claim).rowcount == 1:
-        return None, object_id
+    # PostgreSQL's ORM INSERT result does not reliably expose affected row count.
+    claimed_id = db.execute(claim).scalar_one_or_none()
+    if claimed_id is not None:
+        return None, claimed_id
     existing = db.get(CreationReceipt, (owner_id, scope, key))
     if existing is None:
         raise HTTPException(409, detail={"code": "WRITE_CONFLICT", "message": "Retry this save."})

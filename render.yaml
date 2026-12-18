@@ -6,7 +6,9 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /ready
-    autoDeployTrigger: off
+    autoDeployTrigger: "off"
+    previews:
+      generation: "off"
     envVars:
       - key: ENVIRONMENT
         value: production
@@ -24,3 +26,44 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: AI_ENABLED
+        value: "false"
+      - key: AI_MAX_CONCURRENT_WORKFLOWS
+        value: "2"
+      - key: AI_REQUESTS_PER_MINUTE
+        sync: false
+      - key: AI_INPUT_TOKENS_PER_MINUTE
+        sync: false
+      - key: AI_REQUESTS_PER_DAY
+        sync: false
+  - type: web
+    name: missionflow-web
+    runtime: static
+    rootDir: frontend
+    autoDeployTrigger: "off"
+    previews:
+      generation: "off"
+    buildCommand: npx --yes pnpm@11.25.0 install --frozen-lockfile && npx --yes pnpm@11.25.0 run build:render
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24.24.0"
+      - key: VITE_API_BASE_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Content-Security-Policy
+        value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"

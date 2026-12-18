@@ -85,3 +85,16 @@ The [Round 6 report](../docs/qa-round-6.md) and [subcase registry](../docs/qa-ro
 | Final local acceptance | 100/100 scoped mandatory rows passed. Frontend TypeScript/build and nine unit cases, Ruff severe/current modules and scanner self-test passed. The detailed report records environment limits and separate future deployment evidence. |
 
 Recorded measurements apply to this local test host. The [Round 6 evidence index](../docs/qa-round-6-evidence.md) lists ignored raw reports, redacted trace summaries and paths for reproducible checks.
+
+## QA Round 7 — interim local checkpoint, 18 December 2026
+
+- Actual standalone PostgreSQL 16.16 test engine, 101 critical and 14 expanded native PostgreSQL cases passed. Includes controlled transport for four AI workflows, separate durable reservations, atomic migration/concurrency, backup/restore and readiness/pool checks. Actual hosted PostgreSQL and provider entitlement pending.
+- Actual complete SQLite run: 456 passed, one harness fixture mismatch, 18 explicit opt-in/skips. The trace fixture was corrected for actual SQLite and a new fail-closed test added. Two targeted cases passed; final clean full run after release changes remains pending.
+- Actual controlled Chromium 7 passed; nine frontend unit tests, app and E2E TypeScript, local and synthetic Render production builds, official Blueprint schema, secret scan and severe Ruff passed.
+- Neon CLI authenticated and official Codex plugin installed; Free organization and zero projects confirmed read-only. No deployments, cloud writes or live Gemini calls. See docs/qa-round-7.md and resume.
+
+## QA Round 7 — resumed account and managed database checkpoint
+
+- Final SQLite after all backend source changes: 459 passed, 24 explicit skips, zero failures, 384.91s. Native PG targeted regression corrected idempotent create claims, tied activity ordering and startup-failure test harness. Restored exact relational rows and app snapshot.
+- Actual managed Neon Free project PG16.16, TLS, exact v4_operational_admission, migration 8.516s and repeat 1.766s, no application data. Production-configured local FastAPI readiness and health successful; protected unauthorized read and docs disabled.
+- Frozen frontend install, build and E2E TypeScript passed. Backend and frontend production dependency audits returned zero known vulnerabilities. No actual hosted Render build/URL or Gemini dispatch yet; owner publication confirmation pending.

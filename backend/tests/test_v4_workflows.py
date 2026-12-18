@@ -352,7 +352,10 @@ def test_llm_trace_omits_key_and_text(client, monkeypatch, caplog):
         environment="test",
         ai_provider="gemini",
         gemini_api_key="fixture-credential",
-        database_url="postgresql+psycopg://qa:isolated-db-canary@invalid.test/qa",
+        # This controlled transport uses the SQLite application fixture. Use a
+        # synthetic SQLite URL canary rather than claiming a PostgreSQL engine
+        # that is intentionally unavailable to this test.
+        database_url="sqlite:///./data/isolated-db-canary.db",
     )
     monkeypatch.setattr(planning, "get_settings", lambda: settings)
     monkeypatch.setattr(system, "get_settings", lambda: settings)

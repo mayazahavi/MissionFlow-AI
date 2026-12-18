@@ -3,10 +3,10 @@ from __future__ import annotations
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import create_engine, pool
+from sqlalchemy import text
 
 from app.config import get_settings
-from app.database import Base
+from app.database import Base, build_engine
 from app import models  # noqa: F401
 
 
@@ -32,11 +32,25 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    connectable = create_engine(database_url, poolclass=pool.NullPool)
+    connectable = build_engine(
+        database_url, migration=True, production=get_settings().environment == "production"
+    )
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
-        with context.begin_transaction():
-            context.run_migrations()
+        postgres = connection.dialect.name == "postgresql"
+        if postgres:
+            # A session lock survives Alembic's enum autocommit blocks.
+            connection.execute(text("SELECT pg_advisory_lock(761400701)"))
+            connection.commit()
+        try:
+            context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
+            with context.begin_transaction():
+                context.run_migrations()
+        finally:
+            if postgres:
+                connection.rollback()
+                connection.execute(text("SELECT pg_advisory_unlock(761400701)"))
+                connection.commit()
+    connectable.dispose()
 
 
 if context.is_offline_mode():

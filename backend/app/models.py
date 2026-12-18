@@ -89,6 +89,35 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
 
+class OperationalAttempt(Base):
+    __tablename__ = "operational_attempts"
+    __table_args__ = (Index("ix_operational_attempts_scope_time", "scope", "occurred_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    scope: Mapped[str] = mapped_column(String(16))
+    actor: Mapped[str] = mapped_column(String(64))
+    client: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    units: Mapped[int] = mapped_column(Integer, default=0)
+    occurred_at: Mapped[datetime] = mapped_column(UTCDateTime())
+
+
+class OperationalLease(Base):
+    __tablename__ = "operational_leases"
+    __table_args__ = (Index("ix_operational_leases_scope_expiry", "scope", "expires_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    scope: Mapped[str] = mapped_column(String(16))
+    actor: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime())
+
+
+class AIControl(Base):
+    __tablename__ = "ai_control"
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
 class Event(Base):
     __tablename__ = "events"
 
@@ -113,7 +142,8 @@ class Event(Base):
         back_populates="event", cascade="all, delete-orphan", order_by="Venue.name"
     )
     activities: Mapped[list[Activity]] = relationship(
-        back_populates="event", cascade="all, delete-orphan", order_by="Activity.starts_at"
+        back_populates="event", cascade="all, delete-orphan",
+        order_by="(Activity.starts_at, Activity.code, Activity.id)"
     )
     resources: Mapped[list[Resource]] = relationship(
         back_populates="event", cascade="all, delete-orphan", order_by="Resource.name"

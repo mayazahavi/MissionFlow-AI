@@ -4,9 +4,9 @@ from collections.abc import Generator
 from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, create_engine, event
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool, StaticPool
 from sqlalchemy.types import TypeDecorator
 
 from app.config import get_settings
@@ -35,7 +35,7 @@ class Base(DeclarativeBase):
     pass
 
 
-def build_engine(database_url: str) -> Engine:
+def build_engine(database_url: str, *, migration: bool = False, production: bool = False) -> Engine:
     if database_url.startswith(("postgres://", "postgresql://")):
         database_url = "postgresql+psycopg://" + database_url.split("://", 1)[1]
     kwargs: dict[str, object] = {"pool_pre_ping": True}
@@ -43,6 +43,21 @@ def build_engine(database_url: str) -> Engine:
         kwargs["connect_args"] = {"check_same_thread": False}
         if ":memory:" in database_url:
             kwargs["poolclass"] = StaticPool
+    elif database_url.startswith("postgresql+psycopg://"):
+        # Bound both ordinary connections and the dedicated migration connection.
+        # The Neon deployment uses a direct TLS endpoint.
+        connect_args = {
+            "connect_timeout": 8,
+            "options": "-c statement_timeout=30000 -c lock_timeout=10000"
+            if not migration else "-c statement_timeout=120000 -c lock_timeout=30000",
+        }
+        if production and "sslmode" not in make_url(database_url).query:
+            connect_args["sslmode"] = "require"
+        kwargs["connect_args"] = connect_args
+        if migration:
+            kwargs["poolclass"] = NullPool
+        else:
+            kwargs.update(pool_size=5, max_overflow=2, pool_timeout=5, pool_recycle=300)
     engine = create_engine(database_url, **kwargs)
     if database_url.startswith("sqlite"):
 
@@ -55,7 +70,9 @@ def build_engine(database_url: str) -> Engine:
     return engine
 
 
-engine = build_engine(get_settings().database_url)
+engine = build_engine(
+    get_settings().database_url, production=get_settings().environment == "production"
+)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

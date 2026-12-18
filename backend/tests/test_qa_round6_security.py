@@ -1255,6 +1255,13 @@ def test_r6_004b_child_references_are_scoped_to_the_parent_event(
 
     def committed_assignments():
         # A new physical read-only connection sees only committed rows.
+        if engine.dialect.name == "postgresql":
+            with engine.connect() as reader, reader.begin():
+                reader.execute(text("SET TRANSACTION READ ONLY"))
+                return reader.execute(text(
+                    "SELECT id, activity_id, resource_id, units, role, required_capability "
+                    "FROM assignments WHERE activity_id IN (:own, :foreign) ORDER BY id"
+                ), {"own": own["id"], "foreign": foreign["id"]}).fetchall()
         uri = Path(engine.url.database).resolve(strict=True).as_uri() + "?mode=ro"
         with closing(sqlite3.connect(uri, uri=True)) as reader:
             return reader.execute(

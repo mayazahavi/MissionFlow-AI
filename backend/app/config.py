@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from typing import Annotated, Literal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -12,7 +12,9 @@ AuthAttemptLimit = Annotated[int, Field(ge=1, le=1000)]
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        # Render Docker services can mount runtime secrets without putting them
+        # in process arguments or build layers. Explicit environment values win.
+        env_file=(".env", "/etc/secrets/missionflow.env"),
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
@@ -40,6 +42,8 @@ class Settings(BaseSettings):
     bootstrap_admin_name: str = "MissionFlow Administrator"
 
     ai_provider: Literal["mock", "gemini", "openai"] = "gemini"
+    # Public AI needs an explicit opt-in as well as the persisted PostgreSQL switch.
+    ai_enabled: bool | None = None
     ai_timeout_seconds: float = Field(default=18.0, gt=0, le=30)
     ai_max_retries: int = Field(default=1, ge=0, le=1)
     ai_max_concurrent_workflows: int = Field(default=5, ge=1, le=16)
@@ -47,6 +51,7 @@ class Settings(BaseSettings):
     ai_requests_per_minute: int = Field(default=15, ge=1, le=600)
     ai_input_tokens_per_minute: int = Field(default=250_000, ge=1, le=10_000_000)
     ai_requests_per_day: int = Field(default=500, ge=1, le=100_000)
+    ai_requests_per_manager_per_day: int = Field(default=24, ge=1, le=100_000)
     ai_workflow_seconds: float = Field(default=90, gt=0, le=100)
     ai_max_prompt_bytes: int = Field(default=65_536, ge=1, le=1_048_576)
     ai_max_output_tokens: int = Field(default=4096, ge=1, le=32_768)
@@ -61,6 +66,10 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
     log_raw_incident_text: bool = False
+
+    @property
+    def ai_dispatch_enabled(self) -> bool:
+        return self.ai_enabled if self.ai_enabled is not None else self.environment != "production"
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -96,6 +105,11 @@ class Settings(BaseSettings):
                 ("postgresql+psycopg://", "postgresql://", "postgres://")
             ):
                 raise ValueError("Production requires PostgreSQL")
+            sslmode = parse_qs(urlsplit(self.database_url).query).get("sslmode", ["require"])
+            if sslmode not in (["require"], ["verify-ca"], ["verify-full"]):
+                raise ValueError("Production requires a TLS PostgreSQL connection")
+            if self.ai_provider != "gemini":
+                raise ValueError("Production requires the configured Gemini provider")
             for origin in self.cors_origins:
                 try:
                     parsed = urlsplit(origin)

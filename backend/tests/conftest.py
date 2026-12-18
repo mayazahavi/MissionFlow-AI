@@ -3,10 +3,13 @@ from __future__ import annotations
 import os
 from collections.abc import Generator
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 
 os.environ.update(
     ENVIRONMENT="test",
@@ -23,15 +26,59 @@ from app.scripts.seed import seed_database
 
 
 @pytest.fixture
-def db_session(tmp_path: Path) -> Generator[Session, None, None]:
+def postgres_test_engine():
+    """Create a fresh database reachable only through the explicit QA endpoint."""
+    supplied = os.environ.get("MISSIONFLOW_QA_POSTGRES_URL")
+    if not supplied:
+        pytest.skip("Explicit isolated PostgreSQL fixture not configured")
+    url = make_url(supplied)
+    if (
+        url.drivername != "postgresql+psycopg"
+        or url.host != "127.0.0.1"
+        or url.port != 55497
+        or url.database != "missionflow_round7_qa"
+        or url.username != "round7_test_admin"
+        or url.query
+    ):
+        pytest.fail("Unsafe PostgreSQL QA URL: dedicated loopback test identity required")
+    name = f"missionflow_round7_case_{uuid4().hex}"
+    admin = create_engine(url, isolation_level="AUTOCOMMIT", pool_pre_ping=True)
+    db = None
+    created = False
+    try:
+        with admin.connect() as connection:
+            assert connection.scalar(text("SELECT current_database()")) == "missionflow_round7_qa"
+            # The name is generated locally and contains only letters, digits and underscores.
+            connection.execute(text(f'CREATE DATABASE "{name}"'))
+            created = True
+        db = build_engine(url.set(database=name).render_as_string(hide_password=False))
+        with db.connect() as connection:
+            assert connection.scalar(text("SELECT current_database()")) == name
+        yield db
+    finally:
+        if db is not None:
+            db.dispose()
+        if created:
+            with admin.connect() as connection:
+                connection.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
+        admin.dispose()
+
+
+@pytest.fixture
+def db_session(tmp_path: Path, request) -> Generator[Session, None, None]:
     database_path = tmp_path / "missionflow-test.db"
-    engine = build_engine(f"sqlite:///{database_path}")
+    postgres = bool(os.environ.get("MISSIONFLOW_QA_POSTGRES_URL"))
+    engine = (
+        request.getfixturevalue("postgres_test_engine")
+        if postgres else build_engine(f"sqlite:///{database_path}")
+    )
     Base.metadata.create_all(engine)
     testing_session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     with testing_session() as session:
         seed_database(session)
         yield session
-    engine.dispose()
+    if not postgres:
+        engine.dispose()
 
 
 @pytest.fixture

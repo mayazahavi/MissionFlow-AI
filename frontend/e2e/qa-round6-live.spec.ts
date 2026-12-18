@@ -1,9 +1,24 @@
-import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
+import { expect, test as base, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
 import { manager, seed } from "./qa-event-fixtures";
 import type { AuditEvent, EventSnapshot, Hypothesis, Incident, Proposal, SimulationResult } from "../src/lib/types";
 
 const mode = process.env.MISSIONFLOW_E2E_PROVIDER_MODE ?? "controlled";
-test.skip(process.env.MISSIONFLOW_E2E_ROUND6 !== "1", "Requires the separate Round 6 harness.");
+const hosted = process.env.MISSIONFLOW_E2E_ROUND7 === "1";
+const test = base.extend({
+  request: async ({ request, playwright }, use) => {
+    if (!hosted) {
+      await use(request);
+      return;
+    }
+    const context = await playwright.request.newContext({ baseURL: process.env.MISSIONFLOW_E2E_HOSTED_API });
+    try {
+      await use(context);
+    } finally {
+      await context.dispose();
+    }
+  },
+});
+test.skip(process.env.MISSIONFLOW_E2E_ROUND6 !== "1" && !hosted, "Requires the isolated Round 6 or approved hosted Round 7 harness.");
 test.describe.configure({ timeout: 160_000 });
 
 type Headers = Record<string, string>;
@@ -58,7 +73,7 @@ async function operations(request: APIRequestContext, headers: Headers, schedule
   })), { code: "COORD", name: "Coordinator", kind: "STAFF" },
   { code: "PROJ", name: "Portable Projector", kind: "EQUIPMENT", quantity: 2, capabilities: ["Portable Projector"] }];
   const created = await request.post("/api/v1/events", { headers, data: {
-    name: "QA6 Operations", starts_at: at("09:00"), ends_at: at("17:00"), timezone: "Asia/Jerusalem", resources,
+    name: hosted ? "QA7 Hosted Operations" : "QA6 Operations", starts_at: at("09:00"), ends_at: at("17:00"), timezone: "Asia/Jerusalem", resources,
     activities: ["Alpha", "Beta", "Gamma"].map((title, index) => ({
       title, code: title.toUpperCase(), duration_minutes: index === 2 ? 30 : 60,
       expected_attendance: index === 2 ? 40 : 50, resource_requirements: index === 2 ? [] : staffing,
@@ -67,9 +82,20 @@ async function operations(request: APIRequestContext, headers: Headers, schedule
   } });
   expect(created.status(), await created.text()).toBe(201);
   const root = `/events/${(await created.json()).id}`;
-  if (!scheduled) return root;
+  if (!scheduled && !hosted) return root;
   const baseline = await read<EventSnapshot>(request, `${root}/snapshot`, headers);
   const find = (code: string) => baseline.resources.find(item => item.code === code)!.id;
+  if (!scheduled) {
+    if (hosted) {
+      const gamma = baseline.activities.find(item => item.title === "Gamma")!;
+      const locked = await request.patch(`/api/v1${root}/activities/${gamma.id}`, {
+        headers: { ...headers, "If-Match": String(baseline.event.version) },
+        data: { room_id: find("ROOM-A"), starts_at: at("11:15"), ends_at: at("11:45"), locked: true },
+      });
+      expect(locked.status()).toBe(200);
+    }
+    return root;
+  }
   for (const [index, slot] of [["Alpha", "A", "10:00", "11:00"], ["Beta", "B", "10:00", "11:00"], ["Gamma", "A", "11:15", "11:45"]].entries()) {
     const [title, room, starts, ends] = slot;
     const id = baseline.activities.find(item => item.title === title)!.id;
@@ -106,11 +132,13 @@ test("R6-021A real Gemini creates a reviewed workshop", async ({ page, request }
   const headers = await manager(page, request, "qa6-gemini-a");
   await page.goto("/events/new");
   await page.getByRole("button", { name: /Create with AI/ }).click();
-  await page.getByLabel("Event brief").fill("Create an event called QA6 Gemini Workshop on May 20, 2027, 09:00–17:00 in Tel Aviv, Asia/Jerusalem. One room Main Hall, 100 seats with projector. One activity Technical Workshop, 60 minutes, 50 attendees, projector required. Answer in Hebrew.");
+  const eventName = hosted ? "QA7 Gemini Workshop" : "QA6 Gemini Workshop";
+  const additional = hosted ? " One staff member Alex, role AV technician, available 09:30–16:30 that day. Equipment Portable Projector, quantity 2, available 09:30–16:30. The workshop requires one AV technician and one Portable Projector unit." : "";
+  await page.getByLabel("Event brief").fill(`Create an event called ${eventName} on May 20, 2027, 09:00–17:00 in Tel Aviv, Asia/Jerusalem. One room Main Hall, 100 seats with projector. One activity Technical Workshop, 60 minutes, 50 attendees, projector required.${additional} Answer in Hebrew.`);
   const result = await post<{ draft: {
     response_preference: { language: string }; timezone: string; clarification_questions: string[];
     activities: { title: string; duration_minutes: number; attendance: number }[];
-    resource_placeholders: { kind: string; name: string; capacity: number; capabilities: string[] }[];
+    resource_placeholders: { kind: string; name: string; capacity: number; capabilities: string[]; roles: string[]; quantity: number; availability: { start: string; end: string }[] }[];
   } }>(page, /event-drafts\/interpret$/, "Generate event draft", info);
   expect(result.draft.timezone).toBe("Asia/Jerusalem");
   expect(result.draft.response_preference.language).toBe("he");
@@ -120,21 +148,43 @@ test("R6-021A real Gemini creates a reviewed workshop", async ({ page, request }
   expect(result.draft.activities).toEqual([expect.objectContaining({
     title: "Technical Workshop", duration_minutes: 60, attendance: 50,
   })]);
-  expect(result.draft.resource_placeholders).toEqual([expect.objectContaining({
+  const rooms = result.draft.resource_placeholders.filter(row => row.kind === "ROOM");
+  expect(rooms).toEqual([expect.objectContaining({
     kind: "ROOM", name: "Main Hall", capacity: 100,
   })]);
-  expect(result.draft.resource_placeholders[0].capabilities.join(" ")).toMatch(/projector/i);
+  expect(rooms[0].capabilities.join(" ")).toMatch(/projector/i);
+  if (hosted) {
+    expect(result.draft.resource_placeholders).toHaveLength(3);
+    expect(result.draft.resource_placeholders.find(row => row.kind === "STAFF")).toMatchObject({ name: "Alex", roles: expect.arrayContaining(["AV technician"]) });
+    expect(result.draft.resource_placeholders.find(row => row.kind === "EQUIPMENT")).toMatchObject({ name: "Portable Projector", quantity: 2 });
+  } else expect(result.draft.resource_placeholders).toHaveLength(1);
   expect(await read(request, "/events", headers)).toEqual([]);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("button", { name: "Confirm all on this step" }).click();
-  for (let step = 0; step < 3; step++) await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  if (hosted) await page.getByRole("button", { name: "Confirm all on this step" }).click();
+  for (let step = 0; step < 2; step++) await page.getByRole("button", { name: "Continue", exact: true }).click();
   const { id } = await post<{ id: string }>(page, /\/api\/v1\/events$/, "Create draft", info);
   await page.reload();
   const { snapshot } = await state(request, `/events/${id}`, headers);
-  expect(snapshot.event.name).toBe("QA6 Gemini Workshop");
+  expect(snapshot.event.name).toBe(eventName);
   expect([iso(snapshot.event.starts_at), iso(snapshot.event.ends_at)]).toEqual([iso(at("09:00")), iso(at("17:00"))]);
-  expect(snapshot.resources).toHaveLength(1);
+  expect(snapshot.resources).toHaveLength(hosted ? 3 : 1);
   expect(snapshot.activities[0]).toMatchObject({ expected_attendance: 50, duration_minutes: 60 });
+  if (hosted) {
+    const staff = snapshot.resources.find(row => row.kind === "STAFF")!;
+    const equipment = snapshot.resources.find(row => row.kind === "EQUIPMENT")!;
+    expect(staff.metadata_json.roles).toContain("AV technician");
+    expect(equipment.quantity).toBe(2);
+    for (const resource of [staff, equipment]) {
+      expect(resource.availability).toHaveLength(1);
+      expect([iso(resource.availability[0].start), iso(resource.availability[0].end)]).toEqual([iso(at("09:30")), iso(at("16:30"))]);
+    }
+    expect(snapshot.activities[0].resource_requirements).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "STAFF", role: "AV technician", units: 1 }),
+      expect.objectContaining({ kind: "EQUIPMENT", capability: "Portable Projector", units: 1 }),
+    ]));
+  }
 });
 
 for (const provider of ["gemini", "controlled"] as const) {
@@ -152,7 +202,9 @@ test(`R6-021B ${provider} plans the exact local slots before approval`, async ({
   expect(proposal.validation.feasible).toBe(true);
   for (const [title, room, start, end] of [["Alpha", "Room A", "10:00", "11:00"], ["Beta", "Room B", "10:00", "11:00"], ["Gamma", "Room A", "11:15", "11:45"]]) {
     const activity = before.snapshot.activities.find(row => row.title === title)!;
-    const change = proposal.changes.find(row => row.activity_id === activity.id)!;
+    const change = proposal.changes.find(row => row.activity_id === activity.id) ?? (hosted && title === "Gamma" ? activity : undefined);
+    expect(change).toBeDefined();
+    if (!change) throw new Error("Expected a verified placement.");
     expect(change.room_id).toBe(before.snapshot.resources.find(row => row.name === room)?.id);
     expect([iso(change.starts_at), iso(change.ends_at)]).toEqual([iso(at(start)), iso(at(end))]);
     const assignedKinds = change.assignments?.map(assignment => {
@@ -168,6 +220,11 @@ test(`R6-021B ${provider} plans the exact local slots before approval`, async ({
   expect(after.snapshot.validation.feasible).toBe(true);
   expect(after.snapshot.event.version).toBe(before.snapshot.event.version + 1);
   expect(after.audit).toHaveLength(before.audit.length + 1);
+  if (hosted) {
+    const original = before.snapshot.activities.find(row => row.title === "Gamma")!;
+    expect(original.locked).toBe(true);
+    expect(after.snapshot.activities.find(row => row.id === original.id)).toEqual(original);
+  }
 });
 }
 
@@ -212,6 +269,13 @@ test(`R6-021C ${provider} recovers Alpha with the Hebrew local bound`, async ({ 
   expect(after.audit).toHaveLength(before.audit.length + 1);
   expect(after.snapshot.planning_rules?.constraints?.some(rule =>
     rule.activity_id === alpha.id && iso(rule.earliest_start) >= iso("2027-05-20T08:30:00Z"))).toBe(true);
+  if (hosted) {
+    const repeated = await request.post(`/api/v1/proposals/${proposals[0].id}/approve`, {
+      headers, data: { base_version: proposals[0].base_version },
+    });
+    expect([409, 422]).toContain(repeated.status());
+    expect(await state(request, root, headers)).toEqual(after);
+  }
 });
 }
 

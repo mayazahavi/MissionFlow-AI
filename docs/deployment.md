@@ -1,67 +1,71 @@
 # Deploying MissionFlow AI
 
-This guide uses Render Docker hosting for the API, Neon for persistent PostgreSQL and a Netlify static site for the React frontend. Create the services only when deployment is approved. Review the selected plans and limits before provisioning. Render free instances can sleep when idle, and the free Render database expires. Neon has a separate free Postgres allowance suitable for a course deployment, subject to its current limits. [Render free services](https://render.com/docs/free) · [Neon plans](https://neon.com/pricing) · [Netlify plans](https://www.netlify.com/pricing/)
+The supported course-release architecture is a Render Static Site for React, a single Render Free Docker Web Service for FastAPI, and a dedicated Neon Free PostgreSQL project. The root render.yaml contains both services. Local Windows/SQLite and the existing PostgreSQL Docker Compose workflow remain supported. The legacy Netlify configuration has been removed.
 
-## 1. Prepare the source
+No existing cloud service, plan or public URL is assumed. Read the [Round 7 cloud inventory](qa-round-7-cloud-inventory.md) for confirmed account-side evidence when available. Free hosting can sleep, pause or suspend. The academic release has no commercial availability commitment.
 
-Run the local verification in the README, including Alembic against an empty database. Review `git status --ignored --short` and confirm that `backend/.env` and local data are ignored. Put the application source in the Git repository you intend to deploy. Keep the default branch protected as appropriate. The checked-in YAML and TOML contain public options and names only.
+## 1. Verify the account and spending constraints
 
-## 2. Provision persistent PostgreSQL
+Before creating resources, sign into the owner-approved Render workspace, Neon organization and Google AI Studio project. Confirm the GitHub repository, reviewed release branch, free instance availability, remaining monthly bandwidth/build minutes, compute, storage, database branches and active Gemini model limits. In Render, inspect Workspace > Billing (monthly included usage) and Workspace > Settings (pipeline spend limit). A workspace with a payment method may incur outbound bandwidth or pipeline overage. If additional charges cannot be ruled out, suspend provisioning pending the owner's decision. Do not change payment methods or plans.
 
-1. Create a free Neon project and database dedicated to MissionFlow. Choose a region close to the API service. Keep the project's connection string as a secret.
-2. Open the Neon connection panel and choose the **direct** connection string for migrations and for this single-worker course deployment. A typical redacted value is `postgresql+psycopg://USER:PASSWORD@HOST/DATABASE?sslmode=require`. Preserve the TLS settings supplied by Neon and the URL encoding of credentials. The Backend accepts either `postgresql+psycopg://` or the standard `postgresql://` prefix.
-3. Give the Backend database role permissions to create and alter tables in the project's schema, since the Docker startup runs migrations. Before migrating a database that already serves users, take a provider backup or verified `pg_dump` and test the upgrade on a database copy. Store backup artifacts outside source control. [Neon connection strings](https://neon.com/docs/connect/connect-from-any-app)
+Use one free API instance, one static site and one dedicated Neon project. Prefer nearby API and database regions after checking actual available regions. Turn off automatic deploys and preview environments. Record every deploy SHA, actual service identifier, build allowance and deploy ID. No keep-alive traffic.
 
-## 3. Configure and deploy the Backend
+Official references: [Render free services](https://render.com/docs/free), [Render Blueprint](https://render.com/docs/blueprint-spec), [Render static sites](https://render.com/docs/static-sites), [Neon plans](https://neon.com/docs/introduction/plans), [Gemini billing](https://ai.google.dev/gemini-api/docs/billing), [Gemini limits](https://ai.google.dev/gemini-api/docs/rate-limits).
 
-Create a Render **Web Service**, connect the repository, select the **Docker** runtime, and use the Free instance type for course testing. Use `backend` as Root Directory, `./Dockerfile` as Dockerfile Path, and `/ready` as Health Check Path. Alternatively import `render.yaml` as a Blueprint and review the resources before creating them. The service's Docker command runs `alembic upgrade head` and starts Uvicorn on Render's assigned `PORT`. [Render Docker deployments](https://render.com/docs/docker) · [Render Blueprint specification](https://render.com/docs/blueprint-spec)
+## 2. Database and migration
 
-Set the following in Render's service environment settings. Render injects the secret values at runtime.
+Create or reuse the dedicated Neon project only after the account gate passes. Select a direct connection string for the application and migrations. Keep the supplied TLS parameters and URL-encoded credentials. The application accepts the PostgreSQL Psycopg URL and standard PostgreSQL prefixes; production requires TLS. The application role must be limited to the dedicated database/schema. Startup currently uses that same scoped role to migrate, so it retains DDL access. No local SQLite or user records are imported.
 
-| Variable | Value |
+Render's start script runs Alembic before launching Uvicorn. PostgreSQL migrations hold a session advisory lock, including during enum autocommit operations; lock and statement timeouts fail the deployment rather than serving an incomplete schema. Runtime pool limits are five retained connections, two overflow, five-second checkout, eight-second connection timeout, 30-second statement and 10-second lock timeout, pre-ping and five-minute recycling. Verify Neon SSL and actual revision in the deployment environment.
+
+The v4_operational_admission migration adds operational_attempts, operational_leases and ai_control, initializes the durable global AI gate disabled, and leaves all event records unchanged. Previous editions can read the existing domain schema; never downgrade the ledger to reset usage. Use a tested isolated backup/restore or forward-compatible application revision. Take a private database backup before risky migrations; restore to an isolated database first and verify exact rows, relationships, versions and audit. Never run a destructive restore against the hosted live database.
+
+## 3. Create and configure the API
+
+Connect the exact approved repository and release branch in Render. Select Docker Web Service, Free compute, root backend, Dockerfile ./Dockerfile, readiness /ready, one instance, and automatic deploys disabled. If using the Blueprint, review both service settings before applying it. The API reads PORT, uses one Uvicorn worker and runs without trusting forwarded client headers. Authentication admissions count the actual socket peer; clients sharing a reverse proxy share its host bucket, with separate account and global bounds.
+
+| Environment variable | Configuration |
 | --- | --- |
-| `ENVIRONMENT` | `production` |
-| `DATABASE_URL` | The Neon direct PostgreSQL URL with TLS |
-| `JWT_SECRET` | At least 32 unpredictable characters, unique to this environment |
-| `CORS_ORIGINS` | Exact HTTPS frontend origin, e.g. `https://YOUR-SITE.netlify.app`, with no trailing slash. If provisioning the frontend URL later, start with a reserved intended origin and then update it. |
-| `AI_PROVIDER` | `gemini` |
-| `GEMINI_API_KEY` | The AI Studio key for the verified Free-tier Google Cloud project |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite`, or the explicitly verified model identifier |
-| `ENABLE_DEMO_SEED` | `false` |
-| `AI_REQUESTS_PER_MINUTE` / `AI_INPUT_TOKENS_PER_MINUTE` / `AI_REQUESTS_PER_DAY` | Local app guard rails. Initial values are `15`, `250000`, and `500`. Use the actual project limit where lower. |
+| ENVIRONMENT | production |
+| DATABASE_URL | Dedicated Neon direct TLS URI, secret |
+| JWT_SECRET | Stable unique random 48-byte encoded signing secret, kept server-side |
+| CORS_ORIGINS | Exact actual static HTTPS origin, no trailing slash. If the origin has yet to be allocated, use an empty allowlist during initial backend verification. |
+| AI_PROVIDER | gemini |
+| GEMINI_MODEL | gemini-3.5-flash-lite, subject to account-verified free eligibility |
+| ENABLE_DEMO_SEED | false |
+| AI_ENABLED | false during provisioning and until durable budget, provider entitlement and approval are verified |
+| GEMINI_API_KEY | Inject securely only after the AI release gate passes |
+| AI_REQUESTS_PER_MINUTE, AI_INPUT_TOKENS_PER_MINUTE, AI_REQUESTS_PER_DAY | Explicit conservative project limits below confirmed provider allowance, including headroom for other callers |
+| AI_REQUESTS_PER_MANAGER_PER_DAY | Manager cap, default 24, further bounded by the persisted project quota |
+| AI_MAX_CONCURRENT_WORKFLOWS | Prefer two for the course instance; verify actual resource envelope |
+| LOG_RAW_INCIDENT_TEXT, LOG_LEVEL | false, INFO |
 
-Generate a production JWT signing key using a password manager or `python -c "import secrets; print(secrets.token_urlsafe(48))"` in a private terminal. Treat it as a secret. Keep one app instance and one Uvicorn worker for the per-process usage guard. Google still enforces its shared project quota. Use the free-tier Google project verified in AI Studio and keep Gemini credentials on the API service. [Render environment variables](https://render.com/docs/configure-environment-variables) · [Gemini API rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
+Generate and store secrets privately in the provider's secret settings; keep the signing secret stable across restarts. The Render CLI can supply them as a private `missionflow.env` secret file mounted at `/etc/secrets/missionflow.env` at runtime. The Docker image runs as a non-root user in group 1000 to read the mount and excludes the file from the build context. Explicit environment variables take precedence over dotenv settings. Avoid echoing values into a terminal, chat, build arguments, screenshots, Git or frontend environment. Production disables interactive API docs and OpenAPI exposure. /health is liveness and /ready verifies the usable database and exact Alembic head.
 
-Equivalent Docker commands for a container host where secrets are already configured in an ignored production environment file:
+## 4. Create and configure the static site
 
-```sh
-docker build -t missionflow-api:v4 ./backend
-docker run --rm --env-file /secure/missionflow-api.env -p 127.0.0.1:8000:8000 missionflow-api:v4
-```
+Resolve the two URLs explicitly: discover/reserve the actual static-site origin if Render permits it before building, configure API CORS to that exact origin, deploy API and verify /health and /ready. If the static origin only becomes available after creation, start API with an empty CORS allowlist, verify its exact public URL, create the single static site with that API origin, then set API CORS and perform one bounded API redeploy. Do not guess service URLs or add wildcard origins. Confirm both actual origins and commit IDs in the cloud inventory.
 
-The hosting service should terminate HTTPS and proxy the request to the container. For a self-managed host, configure TLS, rate limiting and trusted proxy addresses at its reverse proxy. Keep the database off the public application network unless its managed connection requires public TLS.
+Render Static Site settings are root frontend, Node 24.24.0, pnpm 11.25.0, build command **npx --yes pnpm@11.25.0 install --frozen-lockfile && npx --yes pnpm@11.25.0 run build:render**, publish dist, and VITE_API_BASE_URL set to the actual HTTPS API origin with /api/v1. This public value only contains the API origin/path. The Render-specific build rejects missing, insecure, local or unexpected API URLs and emits an exact-origin connect-src CSP. The Blueprint adds SPA /* rewrite, no-sniff, frame restrictions and referrer headers. Existing font resources are allowed by the build CSP. Render redirects HTTP to HTTPS. The standalone local frontend container retains its same-origin /api/ proxy.
 
-## 4. Configure and deploy the Frontend
+Verify exact CORS using the actually allocated static-site origin, plus a disallowed origin. Static SPA routes refresh to the application, while API requests always target the different verified API host and receive its typed 404 responses for nonexistent routes. Confirm static asset MIME types, CSP and absence of mixed content, local API calls and secrets in the actual hosted bundle.
 
-In Netlify, import the repository as a site. The checked-in `netlify.toml` specifies the `frontend` base folder, `pnpm build`, `dist`, and SPA routing. Set the public build variable `VITE_API_BASE_URL=https://YOUR-API.onrender.com/api/v1`. Deploy the static site, and update Render's `CORS_ORIGINS` to the exact HTTPS site address. Run the same build locally with the public variable set if uploading the generated `frontend/dist` manually. [Netlify build configuration](https://docs.netlify.com/build/configure-builds/file-based-configuration/) · [Netlify environment variables](https://docs.netlify.com/build/environment-variables/overview/)
+## 5. Enable or disable AI safely
 
-For a standalone container deployment, the included frontend Dockerfile defaults to a same-origin Nginx `/api/` proxy. Deploy it on the same private container network as the API or set `API_UPSTREAM` to the trusted internal Backend service URL. Serve the public frontend through an HTTPS ingress. The frontend build can be verified locally with:
+Round 7 uses the lower verified owner/project quota and the application release budget, with reservations counted before any provider dispatch. The PostgreSQL ledger serializes attempts across processes, counts input estimates conservatively, tracks daily windows using Pacific time and independently caps manager usage. Each workflow has a bounded lease and reclaims expired crashed leases; no paid fallback. The provider's own project budget still includes other external callers. Do not set AI_ENABLED=true before verified free entitlement and quota configuration.
 
-```sh
-docker build -t missionflow-web:v4 ./frontend
-```
+The global database switch remains disabled after the migration. From an authorized private server-side CLI environment configured with the **dedicated hosted database**, ENVIRONMENT=production and the approved production settings, use:
 
-## 5. Verify after rollout
+    python -m app.scripts.set_ai_enabled disable
 
-```sh
-curl --fail https://YOUR-API.onrender.com/health
-curl --fail https://YOUR-API.onrender.com/ready
-curl --fail https://YOUR-SITE.netlify.app/events/example/overview
-curl -i -X OPTIONS https://YOUR-API.onrender.com/api/v1/events \
-  -H "Origin: https://YOUR-SITE.netlify.app" \
-  -H "Access-Control-Request-Method: GET"
-```
+Only after cost and release gates pass:
 
-Check that the site uses HTTPS and the preflight allows the exact frontend origin. Verify that an unlisted origin receives no access-control allowance. Create two separate accounts and verify empty portfolios and ownership isolation. Walk through manual creation, validated scheduling, activation and history. Restart the service, sign in again and confirm the records in Neon persist. Then verify the configured Gemini model with `python -m app.scripts.verify_gemini` in a secure Backend environment and follow the four-workflow walkthrough in the README. Record safe request IDs, model/role logs and observed quota responses. Free-tier cold starts can affect verification time.
+    python -m app.scripts.set_ai_enabled enable
 
-A rollback to the prior application release may require restoring a pre-migration database copy. The v4 migration intentionally has no destructive automated downgrade. Keep production credentials, backups and local DB files outside the Git repository.
+The CLI stores the switch in PostgreSQL, which takes effect across processes and restarts. Both the environment opt-in and the durable switch must allow AI. Disable the durable switch first if usage or eligibility is uncertain, and set AI_ENABLED=false in the Render environment for subsequent deploys. Already dispatched calls may finish and remain charged. Manual event operations remain available. Use the dashboard to monitor provider project limits; never deliberately exhaust real quota. AI reservations and request/role/model telemetry do not store provider keys or raw prompts.
+
+## 6. Verification and operations
+
+After deployment, use actual service URLs from the inventory to verify TLS, /health, /ready, CORS and deep-link refresh. Register synthetic accounts only; verify an empty portfolio, manual event creation and durable resource assignments, hard scheduling constraints, explicit approval and history. Confirm account isolation, read-only simulations and version conflicts. Run the four real Gemini workflows paced within the verified remaining allowance. Re-read data and durable quota state after a bounded approved restart. Preserve sanitized execution evidence and the exact deployed commit.
+
+For local developer operation, keep the README workflow and existing isolated Compose configuration. The tracked Round 7 verification specification and checkpoint files document current test results and release blockers. Follow the current cloud inventory and account-specific settings rather than hypothetical service names. Do not begin another deployment cycle until the owner reviews the available budget and the active deploy state.

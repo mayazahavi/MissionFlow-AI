@@ -38,6 +38,7 @@ from app.scripts.seed import seed_database
 from app.security import unavailable_account_hash
 from app.services.ai_admission import AIAdmission
 from app.services.auth_admission import AuthAdmission
+from app.services.durable_admission import DurableAdmission
 
 settings = get_settings()
 logging.basicConfig(
@@ -51,8 +52,13 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
-    application.state.auth_admission = AuthAdmission(settings)
-    application.state.ai_admission = AIAdmission(settings.ai_max_concurrent_workflows)
+    if engine.dialect.name == "postgresql":
+        admission = DurableAdmission(engine, settings)
+        application.state.auth_admission = admission
+        application.state.ai_admission = admission
+    else:
+        application.state.auth_admission = AuthAdmission(settings)
+        application.state.ai_admission = AIAdmission(settings.ai_max_concurrent_workflows)
     await to_thread.run_sync(unavailable_account_hash)
     if settings.environment == "test":
         Base.metadata.create_all(bind=engine)
@@ -70,6 +76,9 @@ app = FastAPI(
         "are revalidated against deterministic constraints."
     ),
     lifespan=lifespan,
+    docs_url=None if settings.environment == "production" else "/docs",
+    redoc_url=None if settings.environment == "production" else "/redoc",
+    openapi_url=None if settings.environment == "production" else "/openapi.json",
 )
 
 app.add_middleware(RequestBodyLimit, maximum=settings.api_max_body_bytes)
@@ -122,6 +131,10 @@ async def request_context(request: Request, call_next):
     if request.url.path.startswith(settings.api_prefix):
         response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if settings.environment == "production":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Process-Time-Ms"] = f"{(time.perf_counter() - start) * 1000:.2f}"
     return response

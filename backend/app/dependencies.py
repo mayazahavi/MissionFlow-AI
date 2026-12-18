@@ -5,6 +5,7 @@ from typing import Annotated
 
 import jwt
 from fastapi import Depends, HTTPException, Request, status
+from fastapi.concurrency import contextmanager_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,7 @@ from app.config import Settings, get_settings
 from app.database import get_db
 from app.models import User, UserRole
 from app.security import decode_access_token
+from app.services.durable_admission import ai_manager_id
 
 bearer = HTTPBearer(auto_error=False)
 DBSession = Annotated[Session, Depends(get_db)]
@@ -51,8 +53,12 @@ ManagerUser = Annotated[User, Depends(require_manager)]
 
 
 async def require_ai_slot(request: Request, user: ManagerUser) -> AsyncIterator[User]:
-    with request.app.state.ai_admission.claim(user.id):
-        yield user
+    token = ai_manager_id.set(user.id)
+    try:
+        async with contextmanager_in_threadpool(request.app.state.ai_admission.claim(user.id)):
+            yield user
+    finally:
+        ai_manager_id.reset(token)
 
 
 AIWorkflowUser = Annotated[User, Depends(require_ai_slot)]

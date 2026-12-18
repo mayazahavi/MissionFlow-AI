@@ -1,0 +1,2250 @@
+{
+  "round": 7,
+  "baseline_sha": "25e3a016badfc1d3901f19b261ad0eff29c91520",
+  "spec_sha256": "254d1e1eaf50324aa0a511e65ba2f778504414bd8314a498651e16befd845afd",
+  "phase": "A/C",
+  "active_case": "R7-011A",
+  "last_checkpoint_utc": "2026-12-18T20:11:31.536565+00:00",
+  "cases": [
+    {
+      "id": "R7-000A",
+      "phase": "A",
+      "priority": "P0/P1",
+      "title": "Source and Round 6 preservation",
+      "requirement": "Verify Git baseline and all referenced Round 6 reports/registry. Inventory available raw evidence, existing scripts and current dependencies. Reconcile any mismatched/stale status without rewriting historical results.",
+      "status": "PASS",
+      "attempts": [],
+      "timestamp": "2026-12-18T16:50:11.7160207+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520",
+      "environment": "local/read-only discovery",
+      "expected": "Verify Git baseline and all referenced Round 6 reports/registry. Inventory available raw evidence, existing scripts and current dependencies. Reconcile any mismatched/stale status without rewriting historical results.",
+      "observed": "Clean HEAD exactly matches reviewed Round 6 SHA; 100 PASS and 17 FIXED_VERIFIED in saved registry; all 12 handoff files exist, 54 historical backend XML and 67 Round 6 browser JSON reports inventoried. Available source scripts and environment reviewed.",
+      "evidence": [
+        "docs/qa-round-7-evidence.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-000B",
+      "phase": "A",
+      "priority": "P0/P1",
+      "title": "Source and Round 6 preservation",
+      "requirement": "Run a small deterministic baseline (backend critical security/approval/simulation/constraint cases, frontend unit/typecheck/build, secret scan); run the complete final regression after changes. Disable real live provider tests unless explicitly selected.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "18 critical SQLite baseline tests, frontend 9 unit and app/E2E TS, build and scanner PASS.",
+          "evidence": "backend/data/round7-baseline.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Run a small deterministic baseline (backend critical security/approval/simulation/constraint cases, frontend unit/typecheck/build, secret scan); run the complete final regression after changes. Disable real live provider tests unless explicitly selected.",
+      "observed": "18 critical SQLite baseline tests, frontend 9 unit and app/E2E TS, build and scanner PASS.",
+      "evidence": [
+        "backend/data/round7-baseline.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-000C",
+      "phase": "A",
+      "priority": "P0/P1",
+      "title": "Source and Round 6 preservation",
+      "requirement": "Document local setup, available Docker engine, CLI/network capability, credentials presence booleans, available RAM/disk, and blockers. Do not report unavailable tools as used.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Windows native PostgreSQL 16.16 from official checksum-verified archive; dedicated loopback cluster. Node 22.24.0, pnpm 11.25.0, Python 3.12 from round6-venv, no Docker/Render/Neon CLI initially. WSL Ubuntu 24.04 exists but no PG/Docker. RAM historical Windows 8.36 GB, guest 3.8 GiB; 8 logical cores, 215 GB free. Render/Neon key absent; local Gemini configured.",
+          "evidence": "docs/qa-round-7-evidence.md"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Document local setup, available Docker engine, CLI/network capability, credentials presence booleans, available RAM/disk, and blockers. Do not report unavailable tools as used.",
+      "observed": "Windows native PostgreSQL 16.16 from official checksum-verified archive; dedicated loopback cluster. Node 22.24.0, pnpm 11.25.0, Python 3.12 from round6-venv, no Docker/Render/Neon CLI initially. WSL Ubuntu 24.04 exists but no PG/Docker. RAM historical Windows 8.36 GB, guest 3.8 GiB; 8 logical cores, 215 GB free. Render/Neon key absent; local Gemini configured.",
+      "evidence": [
+        "docs/qa-round-7-evidence.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-001A",
+      "phase": "A",
+      "priority": "P0",
+      "title": "Account, entitlement and no-cost guard",
+      "requirement": "Locate/authenticate correct Render workspace and authorized GitHub repo; locate actual Neon organization/project (none expected); inspect resource inventory. Record confirmed free plan, usage, quotas, overage safeguards and region availability. If account action required, hand off only that action.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:24:09.503022+02:00",
+          "status": "BLOCKED",
+          "observed": "Official Neon CLI 9.19.3 authenticated in dedicated keyring profile; read-only org list and project list confirmed organization Free plan and zero projects. Official Codex plugin 3.1.5 installed/enabled with seven skills and Neon MCP manifest. Actual Render workspace, no-cost usage/overage controls and Neon quota details remain unverified.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md"
+        },
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "Authenticated Render CLI and dashboard: Hobby, no payment card, $0 build spend limit, 0/750 hours, 0/5 GB, 0/500 build minutes, 5/25 existing unrelated services; GitHub repository authorized. Neon CLI authenticated, Free org and zero projects. Frankfurt available on both.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "local/read-only authenticated discovery",
+      "expected": "Locate/authenticate correct Render workspace and authorized GitHub repo; locate actual Neon organization/project (none expected); inspect resource inventory. Record confirmed free plan, usage, quotas, overage safeguards and region availability. If account action required, hand off only that action.",
+      "observed": "Authenticated Render CLI and dashboard: Hobby, no payment card, $0 build spend limit, 0/750 hours, 0/5 GB, 0/500 build minutes, 5/25 existing unrelated services; GitHub repository authorized. Neon CLI authenticated, Free org and zero projects. Frankfurt available on both.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-001B",
+      "phase": "A",
+      "priority": "P0",
+      "title": "Account, entitlement and no-cost guard",
+      "requirement": "Verify Google AI Studio project/model free eligibility, active RPM/TPM/RPD (and other applicable limits) and remaining allowance; use owner-assisted dashboard if needed. Metadata/model lookup does not itself prove billing eligibility. Do not expose secrets or enable paid billing.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "Google AI Studio confirms Default Gemini Project Free tier, Flash Lite 15 RPM/250K TPM/500 RPD; 1-day visible usage row zero, reporting lag up to 15 minutes. Configured key matches masked suffix of the sole listed MissionFlow AI key via boolean-only comparison. No call made.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "local/read-only discovery",
+      "expected": "Verify Google AI Studio project/model free eligibility, active RPM/TPM/RPD (and other applicable limits) and remaining allowance; use owner-assisted dashboard if needed. Metadata/model lookup does not itself prove billing eligibility. Do not expose secrets or enable paid billing.",
+      "observed": "Google AI Studio confirms Default Gemini Project Free tier, Flash Lite 15 RPM/250K TPM/500 RPD; 1-day visible usage row zero, reporting lag up to 15 minutes. Configured key matches masked suffix of the sole listed MissionFlow AI key via boolean-only comparison. No call made.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-001C",
+      "phase": "A",
+      "priority": "P0",
+      "title": "Account, entitlement and no-cost guard",
+      "requirement": "Produce a zero-additional-cost plan with minimum resource count, actual intended services/region and bounded test/build/provider call budget. Ask owner for unresolved risk before provisioning. Use course-release language, not commercial SLA.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:24:09.503022+02:00",
+          "status": "BLOCKED",
+          "observed": "Neon Free organization and zero projects confirmed. Need Render account-specific allowances and Gemini Free entitlement before provisioning the proposed one-project/two-service release. No cloud writes.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md"
+        },
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "One Free Neon project and one Render free API/static frontend in Frankfurt, zero additional spend safeguards verified, no paid fallback. 24 cumulative/reserved Gemini attempts maximum, <=8/minute, <=12/batch; bounded builds and no keep-alive. Exact release branch publication approval remains a separate gate before Git push/Render deployment.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "local/read-only authenticated discovery",
+      "expected": "Produce a zero-additional-cost plan with minimum resource count, actual intended services/region and bounded test/build/provider call budget. Ask owner for unresolved risk before provisioning. Use course-release language, not commercial SLA.",
+      "observed": "One Free Neon project and one Render free API/static frontend in Frankfurt, zero additional spend safeguards verified, no paid fallback. 24 cumulative/reserved Gemini attempts maximum, <=8/minute, <=12/batch; bounded builds and no keep-alive. Exact release branch publication approval remains a separate gate before Git push/Render deployment.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-002A",
+      "phase": "A",
+      "priority": "P0/P1",
+      "title": "Cloud config as code and security design",
+      "requirement": "Update `render.yaml` for free Docker API and Render Static Site. Validate actual Blueprint schema with official tooling or equivalent verified schema. Do not provision a Render database. Prefer explicit configuration and reviewed branch; don't use guessed resource IDs.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Render Blueprint official JSON Schema validation passed with two services, free backend, disabled previews/autodeploy, no Render database.",
+          "evidence": "backend/data/round7-render-schema.json"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Update `render.yaml` for free Docker API and Render Static Site. Validate actual Blueprint schema with official tooling or equivalent verified schema. Do not provision a Render database. Prefer explicit configuration and reviewed branch; don't use guessed resource IDs.",
+      "observed": "Render Blueprint official JSON Schema validation passed with two services, free backend, disabled previews/autodeploy, no Render database.",
+      "evidence": [
+        "backend/data/round7-render-schema.json"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-002B",
+      "phase": "A",
+      "priority": "P0/P1",
+      "title": "Cloud config as code and security design",
+      "requirement": "Render frontend: root `frontend`, Node 24 + pnpm pinned to repo, frozen lockfile, production build, publish `dist`. Add SPA rewrite `/*` → `/index.html` with Rewrite action; preserve static asset delivery and correct 404 behavior for API paths. Include exact security headers; no secret in static build.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Local Render-specific build succeeded at synthetic HTTPS origin, decoded CSP and bundle exact origin verified. Actual static deployment and Node24/frozen hosted build remain pending.",
+          "evidence": "frontend/dist/index.html"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Render frontend: root `frontend`, Node 24 + pnpm pinned to repo, frozen lockfile, production build, publish `dist`. Add SPA rewrite `/*` → `/index.html` with Rewrite action; preserve static asset delivery and correct 404 behavior for API paths. Include exact security headers; no secret in static build.",
+      "observed": "Local Render-specific build succeeded at synthetic HTTPS origin, decoded CSP and bundle exact origin verified. Actual static deployment and Node24/frozen hosted build remain pending.",
+      "evidence": [
+        "frontend/dist/index.html"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-002C",
+      "phase": "A",
+      "priority": "P0/P1",
+      "title": "Cloud config as code and security design",
+      "requirement": "Document deployment order resolving circular frontend/API URLs: reserve/identify actual static-site origin, configure API CORS precisely, then build frontend with verified API URL. Use gated initial rollout and bounded redeploys. Update `docs/deployment.md` and README to Render-only hosting; keep local setup unchanged.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Updated Render-only deployment docs and README, removed legacy Netlify config; gated URL discovery and bounded fallback order documented.",
+          "evidence": "docs/deployment.md"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Document deployment order resolving circular frontend/API URLs: reserve/identify actual static-site origin, configure API CORS precisely, then build frontend with verified API URL. Use gated initial rollout and bounded redeploys. Update `docs/deployment.md` and README to Render-only hosting; keep local setup unchanged.",
+      "observed": "Updated Render-only deployment docs and README, removed legacy Netlify config; gated URL discovery and bounded fallback order documented.",
+      "evidence": [
+        "docs/deployment.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-002D",
+      "phase": "A",
+      "priority": "P0/P1",
+      "title": "Cloud config as code and security design",
+      "requirement": "Threat model public signup, cross-account API, AI cost abuse, free-service cold starts, database writes, cloud rollout overlap, logs and supply chain. Explicitly list protected assets and cases that prove controls. Do not open broad CORS, disable validation, or add test-only runtime bypass.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:24:09.503022+02:00",
+          "status": "PASS",
+          "observed": "Threat review recorded protected assets, public auth, tenant/version integrity, durable quota, rollout, secret boundary, CORS and free-tier operating risks with remaining hosted gates.",
+          "evidence": "docs/qa-round-7.md"
+        }
+      ],
+      "timestamp": "2026-12-18T17:24:09.503022+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "local/read-only authenticated discovery",
+      "expected": "Threat model public signup, cross-account API, AI cost abuse, free-service cold starts, database writes, cloud rollout overlap, logs and supply chain. Explicitly list protected assets and cases that prove controls. Do not open broad CORS, disable validation, or add test-only runtime bypass.",
+      "observed": "Threat review recorded protected assets, public auth, tenant/version integrity, durable quota, rollout, secret boundary, CORS and free-tier operating risks with remaining hosted gates.",
+      "evidence": [
+        "docs/qa-round-7.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-003A",
+      "phase": "B",
+      "priority": "P0",
+      "title": "PostgreSQL engine and test isolation",
+      "requirement": "Use disposable local PostgreSQL (prefer existing Compose or separate isolated project/ports/volume) with actual version compatible with Neon. Keep ordinary SQLite and existing volumes unchanged. If local Docker unavailable, use a verified free isolated Neon database/branch with owner approval and bounded usage; do not mislabel SQLite as PostgreSQL.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Actual PostgreSQL 16.16 isolated native cluster, loopback port 55497, dedicated QA database, verified official SHA-256. No existing volume or DB changed.",
+          "evidence": "backend/data/round7-postgres/server.log"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Use disposable local PostgreSQL (prefer existing Compose or separate isolated project/ports/volume) with actual version compatible with Neon. Keep ordinary SQLite and existing volumes unchanged. If local Docker unavailable, use a verified free isolated Neon database/branch with owner approval and bounded usage; do not mislabel SQLite as PostgreSQL.",
+      "observed": "Actual PostgreSQL 16.16 isolated native cluster, loopback port 55497, dedicated QA database, verified official SHA-256. No existing volume or DB changed.",
+      "evidence": [
+        "backend/data/round7-postgres/server.log"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-003B",
+      "phase": "B",
+      "priority": "P0",
+      "title": "PostgreSQL engine and test isolation",
+      "requirement": "Ensure test fixtures fail closed when DB identity is not explicitly test-only. Add a Postgres-specific test configuration/markers that runs against actual Psycopg connection and independent sessions. Do not silently reuse a production URL or truncate cloud live tables.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Explicit fixture requires loopback exact QA role/port/database, creates unique per-test database and cleans only created cases. Actual independent PG tests executed.",
+          "evidence": "backend/tests/conftest.py"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Ensure test fixtures fail closed when DB identity is not explicitly test-only. Add a Postgres-specific test configuration/markers that runs against actual Psycopg connection and independent sessions. Do not silently reuse a production URL or truncate cloud live tables.",
+      "observed": "Explicit fixture requires loopback exact QA role/port/database, creates unique per-test database and cleans only created cases. Actual independent PG tests executed.",
+      "evidence": [
+        "backend/tests/conftest.py"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-003C",
+      "phase": "B",
+      "priority": "P0",
+      "title": "PostgreSQL engine and test isolation",
+      "requirement": "Prove UTC/RFC3339, time-zone-aware persistence, local-time/UTC conversion incl. DST, numeric precision, uniqueness, foreign keys/check constraints, JSON serialization and nullable semantics using actual PostgreSQL; compare relevant SQLite behavior.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Actual PG UTC and local zone persistence, 101 existing security/solver/transaction and simulation tests passed; complete precision/DST/nullable verification pending.",
+          "evidence": "backend/data/round7-postgres-regression.xml"
+        },
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "Native PostgreSQL and SQLite parity for UTC/RFC3339, DST folds, decimal/float semantics, JSON/nulls, FK and uniqueness. Domain checks are independently validated in app (no pre-existing DB CheckConstraint model).",
+          "evidence": "backend/data/round7-postgres-resume.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Prove UTC/RFC3339, time-zone-aware persistence, local-time/UTC conversion incl. DST, numeric precision, uniqueness, foreign keys/check constraints, JSON serialization and nullable semantics using actual PostgreSQL; compare relevant SQLite behavior.",
+      "observed": "Native PostgreSQL and SQLite parity for UTC/RFC3339, DST folds, decimal/float semantics, JSON/nulls, FK and uniqueness. Domain checks are independently validated in app (no pre-existing DB CheckConstraint model).",
+      "evidence": [
+        "backend/data/round7-postgres-resume.xml"
+      ],
+      "changed_files": [
+        "backend/tests/test_qa_round7_postgres.py"
+      ],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-004A",
+      "phase": "B",
+      "priority": "P0",
+      "title": "Fresh/upgrade migrations, safe startup",
+      "requirement": "Run actual Alembic upgrade fresh empty PostgreSQL DB to head; inspect revision/tables/indexes/constraints and validate startup readiness. Repeat upgrade idempotently.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Fresh and repeated upgrade actual PG head v4_operational_admission, tables/indexes/foreign keys checked, initial empty user records and disabled AI gate.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Run actual Alembic upgrade fresh empty PostgreSQL DB to head; inspect revision/tables/indexes/constraints and validate startup readiness. Repeat upgrade idempotently.",
+      "observed": "Fresh and repeated upgrade actual PG head v4_operational_admission, tables/indexes/foreign keys checked, initial empty user records and disabled AI gate.",
+      "evidence": [
+        "backend/data/round7-postgres-expanded.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-004B",
+      "phase": "B",
+      "priority": "P0",
+      "title": "Fresh/upgrade migrations, safe startup",
+      "requirement": "On isolated copy of supported prior schema, populate synthetic linked events/resources/activities/incidents/audit and apply migrations; assert exact preserved IDs, references, ownership, versions, scheduling rules and audit. Do not stamp unrelated schema or discard prior rows.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Previous v4_resource_requirements schema seeded with linked activities, assignments, incident and audit; exact records and IDs survived upgrade.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "On isolated copy of supported prior schema, populate synthetic linked events/resources/activities/incidents/audit and apply migrations; assert exact preserved IDs, references, ownership, versions, scheduling rules and audit. Do not stamp unrelated schema or discard prior rows.",
+      "observed": "Previous v4_resource_requirements schema seeded with linked activities, assignments, incident and audit; exact records and IDs survived upgrade.",
+      "evidence": [
+        "backend/data/round7-postgres-expanded.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-004C",
+      "phase": "B",
+      "priority": "P0",
+      "title": "Fresh/upgrade migrations, safe startup",
+      "requirement": "Check migration safety if two startups overlap; serialize migrations or prove safe deployment policy preventing concurrent upgrades and identify exact lock/timeout behavior. Simulate failure locally: not-ready state, no serving inconsistent schema, recovery and rollback/restore procedure.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Actual concurrent two independent Alembic process upgrade passed; PostgreSQL session lock survives enum autocommit; readiness failure/recovery tested. Startup migration-failure drill pending.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        },
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "Actual concurrent Alembic processes serialized; local startup script invalid revision failed closed before uvicorn; readiness 503 then repaired readiness and startup marker success. Initial Windows Git Bash PATH test harness mismatch corrected and rechecked.",
+          "evidence": "backend/data/round7-postgres-expanded.xml; backend/data/round7-postgres-startup-retest.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Check migration safety if two startups overlap; serialize migrations or prove safe deployment policy preventing concurrent upgrades and identify exact lock/timeout behavior. Simulate failure locally: not-ready state, no serving inconsistent schema, recovery and rollback/restore procedure.",
+      "observed": "Actual concurrent Alembic processes serialized; local startup script invalid revision failed closed before uvicorn; readiness 503 then repaired readiness and startup marker success. Initial Windows Git Bash PATH test harness mismatch corrected and rechecked.",
+      "evidence": [
+        "backend/data/round7-postgres-expanded.xml",
+        "backend/data/round7-postgres-startup-retest.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-004D",
+      "phase": "B",
+      "priority": "P0",
+      "title": "Fresh/upgrade migrations, safe startup",
+      "requirement": "If introducing migrations (e.g., durable admission ledger), document schema changes, backward compatibility, upgrade, rollback plan, and data preservation. Prefer forward-compatible safe revisions rather than destructive downgrades.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Additive admission migration initializes durable switch false, backward-compatible domain schema verified; forward/isolated restore plan documented.",
+          "evidence": "docs/deployment.md"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "If introducing migrations (e.g., durable admission ledger), document schema changes, backward compatibility, upgrade, rollback plan, and data preservation. Prefer forward-compatible safe revisions rather than destructive downgrades.",
+      "observed": "Additive admission migration initializes durable switch false, backward-compatible domain schema verified; forward/isolated restore plan documented.",
+      "evidence": [
+        "docs/deployment.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-005A",
+      "phase": "B",
+      "priority": "P0",
+      "title": "Transaction and concurrency integrity",
+      "requirement": "Execute current critical security, solver, transaction, narration, migration and reliability tests on PostgreSQL, adapting only fixture infrastructure when necessary. Independent read-only connections must verify committed state, not shared-session illusions.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "101 critical tests passed against actual isolated PostgreSQL plus 14 extended cases including controlled actual Gemini transport/API all four workflows. Not live provider evidence.",
+          "evidence": "backend/data/round7-postgres-regression.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Execute current critical security, solver, transaction, narration, migration and reliability tests on PostgreSQL, adapting only fixture infrastructure when necessary. Independent read-only connections must verify committed state, not shared-session illusions.",
+      "observed": "101 critical tests passed against actual isolated PostgreSQL plus 14 extended cases including controlled actual Gemini transport/API all four workflows. Not live provider evidence.",
+      "evidence": [
+        "backend/data/round7-postgres-regression.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-005B",
+      "phase": "B",
+      "priority": "P0",
+      "title": "Transaction and concurrency integrity",
+      "requirement": "Use two independent sessions/transactions and controlled barriers for competing approvals, concurrent activity/resource edits, stale proposals, duplicate requests, restore and lifecycle operations. Exactly one valid version-changing commit for competing same-base writes; typed stale/conflict response; no partial write, duplicate audit, invalid schedule or cross-event reference.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Real independent concurrent outage restore and approval, version and transaction regressions passed; remaining additional contention permutations pending.",
+          "evidence": "backend/data/round7-postgres-regression.xml"
+        },
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "Independent PG happy/conflict paths for competing approvals, concurrent activity/resource/rule edits, archival, restore and idempotent creations. Initial PG create 404 fixed with INSERT RETURNING; actual concurrent event and incident same-key requests each produced exactly one receipt/object/audit.",
+          "evidence": "backend/data/round7-postgres-resume.xml; backend/data/round7-postgres-fix.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Use two independent sessions/transactions and controlled barriers for competing approvals, concurrent activity/resource edits, stale proposals, duplicate requests, restore and lifecycle operations. Exactly one valid version-changing commit for competing same-base writes; typed stale/conflict response; no partial write, duplicate audit, invalid schedule or cross-event reference.",
+      "observed": "Independent PG happy/conflict paths for competing approvals, concurrent activity/resource/rule edits, archival, restore and idempotent creations. Initial PG create 404 fixed with INSERT RETURNING; actual concurrent event and incident same-key requests each produced exactly one receipt/object/audit.",
+      "evidence": [
+        "backend/data/round7-postgres-resume.xml",
+        "backend/data/round7-postgres-fix.xml"
+      ],
+      "changed_files": [
+        "backend/app/services/events.py",
+        "backend/tests/test_qa_round7_postgres.py"
+      ],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-005C",
+      "phase": "B",
+      "priority": "P0",
+      "title": "Transaction and concurrency integrity",
+      "requirement": "Inject commit failure/lock contention only on isolated DB. Prove rollback after flush across activity assignments/dependencies/outages/history and recovery with a fresh session. Revalidate committed plans independently against hard constraints C1–C5 and confirmed rules.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Existing six commit failures after flush verified against PostgreSQL using independent sessions, rejection/rollback and exact recovery; real cross-event assignment read-only checks pass.",
+          "evidence": "backend/data/round7-postgres-regression.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Inject commit failure/lock contention only on isolated DB. Prove rollback after flush across activity assignments/dependencies/outages/history and recovery with a fresh session. Revalidate committed plans independently against hard constraints C1–C5 and confirmed rules.",
+      "observed": "Existing six commit failures after flush verified against PostgreSQL using independent sessions, rejection/rollback and exact recovery; real cross-event assignment read-only checks pass.",
+      "evidence": [
+        "backend/data/round7-postgres-regression.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-005D",
+      "phase": "B",
+      "priority": "P0",
+      "title": "Transaction and concurrency integrity",
+      "requirement": "Exercise concurrent late Gemini results with controlled transport (no external calls) and confirm draft/incident/planner/narration stale version rejection and simulation isolation using PostgreSQL.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Late incident/planner/draft/narration tests passed against PostgreSQL; provider controlled four-workflow scope/immutability test verified.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Exercise concurrent late Gemini results with controlled transport (no external calls) and confirm draft/incident/planner/narration stale version rejection and simulation isolation using PostgreSQL.",
+      "observed": "Late incident/planner/draft/narration tests passed against PostgreSQL; provider controlled four-workflow scope/immutability test verified.",
+      "evidence": [
+        "backend/data/round7-postgres-expanded.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-006A",
+      "phase": "B",
+      "priority": "P0/P1",
+      "title": "Connections, readiness and persistence",
+      "requirement": "Confirm bounded pool/overflow, connection and statement timeouts, pre-ping and safe reconnect. Test clean transaction release, connection loss, pool exhaustion, canceled request and subsequent recovery on disposable DB; record actual observed session counts and timeout behavior.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Actual bounded pool 7 checked-out max, checkout timeout, pre-ping recovery after isolated backend termination, statement and lock timeout settings verified.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Confirm bounded pool/overflow, connection and statement timeouts, pre-ping and safe reconnect. Test clean transaction release, connection loss, pool exhaustion, canceled request and subsequent recovery on disposable DB; record actual observed session counts and timeout behavior.",
+      "observed": "Actual bounded pool 7 checked-out max, checkout timeout, pre-ping recovery after isolated backend termination, statement and lock timeout settings verified.",
+      "evidence": [
+        "backend/data/round7-postgres-expanded.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-006B",
+      "phase": "B",
+      "priority": "P0/P1",
+      "title": "Connections, readiness and persistence",
+      "requirement": "`/health` reflects process liveness; `/ready` requires usable DB and exact Alembic head without sensitive details. Prove failure/recovery by controlled local tests, never intentionally disable cloud DB to test this.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Actual PostgreSQL readiness reports 503 without schema and mismatched revision then 200 after migration/recovery; liveness intact.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "`/health` reflects process liveness; `/ready` requires usable DB and exact Alembic head without sensitive details. Prove failure/recovery by controlled local tests, never intentionally disable cloud DB to test this.",
+      "observed": "Actual PostgreSQL readiness reports 503 without schema and mismatched revision then 200 after migration/recovery; liveness intact.",
+      "evidence": [
+        "backend/data/round7-postgres-expanded.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-006C",
+      "phase": "B",
+      "priority": "P0/P1",
+      "title": "Connections, readiness and persistence",
+      "requirement": "Test same isolated committed data across backend restart, including schedule version, assignments, confirmed outages/rules, History and non-persisted simulation. DB remains independent of container filesystem.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "Actual Uvicorn process restart with isolated dedicated PG preserves version, assignments, rules/outage, history, auth and rate limit; simulation remained read-only; subsequent authorized manual write succeeded.",
+          "evidence": "backend/data/round7-postgres-resume.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": null,
+      "expected": "Test same isolated committed data across backend restart, including schedule version, assignments, confirmed outages/rules, History and non-persisted simulation. DB remains independent of container filesystem.",
+      "observed": "Actual Uvicorn process restart with isolated dedicated PG preserves version, assignments, rules/outage, history, auth and rate limit; simulation remained read-only; subsequent authorized manual write succeeded.",
+      "evidence": [
+        "backend/data/round7-postgres-resume.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-007A",
+      "phase": "B",
+      "priority": "P0/P1",
+      "title": "Docker build and end-to-end runtime",
+      "requirement": "Build actual backend Docker image from source; production-like non-root process, correct PORT, healthy after Alembic. Check image/scoped dependency vulnerabilities and secret-bearing layers/build context; no `.env` or real DB included. Pin compatible dependencies; don't change versions gratuitously.",
+      "status": "BLOCKED",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "BLOCKED",
+          "observed": "Docker engine unavailable in native Windows and WSL; real hosted Render Docker build requires authorized verified-free account.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Build actual backend Docker image from source; production-like non-root process, correct PORT, healthy after Alembic. Check image/scoped dependency vulnerabilities and secret-bearing layers/build context; no `.env` or real DB included. Pin compatible dependencies; don't change versions gratuitously.",
+      "observed": "Docker engine unavailable in native Windows and WSL; real hosted Render Docker build requires authorized verified-free account.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-007B",
+      "phase": "B",
+      "priority": "P0/P1",
+      "title": "Docker build and end-to-end runtime",
+      "requirement": "Build frontend production assets with actual public API URL shape; test local Compose with isolated Postgres and frontend proxy/static serving where available. Verify core signup/manual plan/approval/read-only simulation with controlled test-only transport permitted solely in isolated test configuration.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Local Render build and exact CSP/API origin verified; isolated Compose runtime not yet executed.",
+          "evidence": "frontend/dist/index.html"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Build frontend production assets with actual public API URL shape; test local Compose with isolated Postgres and frontend proxy/static serving where available. Verify core signup/manual plan/approval/read-only simulation with controlled test-only transport permitted solely in isolated test configuration.",
+      "observed": "Local Render build and exact CSP/API origin verified; isolated Compose runtime not yet executed.",
+      "evidence": [
+        "frontend/dist/index.html"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-007C",
+      "phase": "B",
+      "priority": "P0/P1",
+      "title": "Docker build and end-to-end runtime",
+      "requirement": "Record image/build logs, startup timing, architecture, dependencies, container health and safe cleanup. No Docker prune/down -v against owner environment, no keeping temporary containers unnecessarily running. If local Docker engine unavailable, report it honestly; obtain real backend image build evidence from Render plus independent local/isolated PostgreSQL tests, not a static-only Docker PASS.",
+      "status": "BLOCKED",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "BLOCKED",
+          "observed": "Docker unavailable, hosted build and runtime evidence pending.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Record image/build logs, startup timing, architecture, dependencies, container health and safe cleanup. No Docker prune/down -v against owner environment, no keeping temporary containers unnecessarily running. If local Docker engine unavailable, report it honestly; obtain real backend image build evidence from Render plus independent local/isolated PostgreSQL tests, not a static-only Docker PASS.",
+      "observed": "Docker unavailable, hosted build and runtime evidence pending.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-008A",
+      "phase": "C",
+      "priority": "P0",
+      "title": "Shared and restart-safe AI budget",
+      "requirement": "Inspect Round 6 process-local guards and execution telemetry. Implement a durable PostgreSQL-backed atomic quota/reservation mechanism (or equivalent proven existing durable solution) for project-wide request/time/token budgets, across all six roles and four workflows, across processes/restarts and rollout overlap. Retain safe local development compatibility. Use trusted server time; reserve before dispatch, account conservatively for retries, failed/uncertain attempts and input units. Enforce the lowest verified limit and a configured safety margin. Treat the Gemini project as also shared with other callers; do not claim the application ledger observes external clients.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Durable PG atomic reservation per global and per-manager daily/RPM/TPM cap before actual controlled provider transport; concurrent process test and all four controlled workflows passed. Actual free project allowance not verified and switch stays off.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        },
+        {
+          "timestamp": "2026-12-18T17:24:09.503022+02:00",
+          "status": "PASS",
+          "observed": "Genuine PG shared global/manager quota and pre-dispatch reservation, two-process checks, controlled actual API transport all four workflows; new negative test verifies no SQLite/process-local fallback for a mismatched PG engine.",
+          "evidence": "backend/data/round7-postgres-expanded.xml; backend/data/round7-trace-retest.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T17:24:09.503022+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "local/read-only authenticated discovery",
+      "expected": "Inspect Round 6 process-local guards and execution telemetry. Implement a durable PostgreSQL-backed atomic quota/reservation mechanism (or equivalent proven existing durable solution) for project-wide request/time/token budgets, across all six roles and four workflows, across processes/restarts and rollout overlap. Retain safe local development compatibility. Use trusted server time; reserve before dispatch, account conservatively for retries, failed/uncertain attempts and input units. Enforce the lowest verified limit and a configured safety margin. Treat the Gemini project as also shared with other callers; do not claim the application ledger observes external clients.",
+      "observed": "Genuine PG shared global/manager quota and pre-dispatch reservation, two-process checks, controlled actual API transport all four workflows; new negative test verifies no SQLite/process-local fallback for a mismatched PG engine.",
+      "evidence": [
+        "backend/data/round7-postgres-expanded.xml; backend/data/round7-trace-retest.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-008B",
+      "phase": "C",
+      "priority": "P0",
+      "title": "Shared and restart-safe AI budget",
+      "requirement": "Implement/verify per-manager and global workflow admission, bounded lease recovery/expiry and release on timeout/cancellation. Ensure stale/crashed jobs cannot bypass limits; no duplicate provider dispatch for a lost acknowledgement. No extra external infrastructure. Retain one free API instance/one worker in deployment; demonstrate two-process correctness via local/isolated PostgreSQL, not paid scaling.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Shared workflow leases and expired isolated lease recovery passed; two-process quota test also passed; cross-process claim/release test remains.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        },
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "Actual cross-process PG workflow claim, expiry/release, concurrency and controlled provider admission passed.",
+          "evidence": "backend/data/round7-postgres-expanded.xml; backend/data/round7-postgres-resume.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Implement/verify per-manager and global workflow admission, bounded lease recovery/expiry and release on timeout/cancellation. Ensure stale/crashed jobs cannot bypass limits; no duplicate provider dispatch for a lost acknowledgement. No extra external infrastructure. Retain one free API instance/one worker in deployment; demonstrate two-process correctness via local/isolated PostgreSQL, not paid scaling.",
+      "observed": "Actual cross-process PG workflow claim, expiry/release, concurrency and controlled provider admission passed.",
+      "evidence": [
+        "backend/data/round7-postgres-expanded.xml",
+        "backend/data/round7-postgres-resume.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-008C",
+      "phase": "C",
+      "priority": "P0",
+      "title": "Shared and restart-safe AI budget",
+      "requirement": "Controlled concurrent boundary tests for RPM, TPM and daily caps, reservations, provider retry/backoff, restart, overlap and safe rejection with typed errors/Retry-After. No real provider quota exhaustion. Persist safe aggregate counters and record actual provider token counts only when supplied.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Concurrent budget, two processes, restart, minute and daily and token cap, retry charged through four-workflow controlled transport passed; explicit Pacific boundary recheck pending.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        },
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "Controlled PG concurrent minute/token/day caps, reservations, typed rate rejection, restart and Pacific midnight/DST rolling boundary passed.",
+          "evidence": "backend/data/round7-postgres-expanded.xml; backend/data/round7-postgres-resume.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Controlled concurrent boundary tests for RPM, TPM and daily caps, reservations, provider retry/backoff, restart, overlap and safe rejection with typed errors/Retry-After. No real provider quota exhaustion. Persist safe aggregate counters and record actual provider token counts only when supplied.",
+      "observed": "Controlled PG concurrent minute/token/day caps, reservations, typed rate rejection, restart and Pacific midnight/DST rolling boundary passed.",
+      "evidence": [
+        "backend/data/round7-postgres-expanded.xml",
+        "backend/data/round7-postgres-resume.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-008D",
+      "phase": "C",
+      "priority": "P0",
+      "title": "Shared and restart-safe AI budget",
+      "requirement": "Protect public signup/login/auth admission with bounded expensive work and a defensible shared/restart strategy. Test independent users, absent accounts, trusted proxy handling, multiple sessions, no attacker-controlled forwarded-header trust, no raw credential logs, no denial of unrelated manual writes. Keep public UI and normal manual features working even when AI is unavailable.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Shared PG auth lease and hashed account/peer rate limit passed; 101 existing auth and authorization cases pass on PG; more actual PG auth endpoint path and restart checks pending.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        },
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "Actual PG API auth with two processes/restart, independent accounts and manual writes after AI disable; existing auth/forwarded header/ownership regressions passed.",
+          "evidence": "backend/data/round7-postgres-regression.xml; backend/data/round7-postgres-resume.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Protect public signup/login/auth admission with bounded expensive work and a defensible shared/restart strategy. Test independent users, absent accounts, trusted proxy handling, multiple sessions, no attacker-controlled forwarded-header trust, no raw credential logs, no denial of unrelated manual writes. Keep public UI and normal manual features working even when AI is unavailable.",
+      "observed": "Actual PG API auth with two processes/restart, independent accounts and manual writes after AI disable; existing auth/forwarded header/ownership regressions passed.",
+      "evidence": [
+        "backend/data/round7-postgres-regression.xml",
+        "backend/data/round7-postgres-resume.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-008E",
+      "phase": "C",
+      "priority": "P0",
+      "title": "Shared and restart-safe AI budget",
+      "requirement": "Before enabling hosted real Gemini, prove durable global kill switch/administrative config and user-level limits that cannot be bypassed by registering extra accounts. Default public release quotas conservatively within the verified Free project; provide owner simple instructions to disable AI safely without deleting data. If project-wide budget cannot be bounded safely, keep hosted AI disabled, mark the AI release BLOCKED and ask owner.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Global durable AI control initialized false; explicit production environment opt-in plus DB switch, user-level and global caps guard extra account registration. Tests verified disabling across stores and no charge admitted. Hosted enabling prohibited until entitlement.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Before enabling hosted real Gemini, prove durable global kill switch/administrative config and user-level limits that cannot be bypassed by registering extra accounts. Default public release quotas conservatively within the verified Free project; provide owner simple instructions to disable AI safely without deleting data. If project-wide budget cannot be bounded safely, keep hosted AI disabled, mark the AI release BLOCKED and ask owner.",
+      "observed": "Global durable AI control initialized false; explicit production environment opt-in plus DB switch, user-level and global caps guard extra account registration. Tests verified disabling across stores and no charge admitted. Hosted enabling prohibited until entitlement.",
+      "evidence": [
+        "backend/data/round7-postgres-expanded.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-009A",
+      "phase": "C",
+      "priority": "P0",
+      "title": "Security gates and deployment hygiene",
+      "requirement": "Retain config guards (production PostgreSQL, strong unique JWT key, no demo/mock, safe logging and exact HTTPS origins). Verify production requests fail safely for missing provider/invalid settings; no accidental use of development fallback.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "PASS",
+          "observed": "Production requires Postgres/TLS/exact HTTPS origins and explicit Gemini; outputs/flags retained; production default AI disabled. New settings test passed.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Retain config guards (production PostgreSQL, strong unique JWT key, no demo/mock, safe logging and exact HTTPS origins). Verify production requests fail safely for missing provider/invalid settings; no accidental use of development fallback.",
+      "observed": "Production requires Postgres/TLS/exact HTTPS origins and explicit Gemini; outputs/flags retained; production default AI disabled. New settings test passed.",
+      "evidence": [
+        "backend/data/round7-postgres-expanded.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-009B",
+      "phase": "C",
+      "priority": "P0",
+      "title": "Security gates and deployment hygiene",
+      "requirement": "Scan repository changes, tracked secrets patterns, frontend build/source maps and Docker context using sanitized secret scanner plus sentinel tests, not actual secret exposure. Verify backend-only Gemini/DB/JWT secrets; no raw prompt/token/credential leakage in logs or telemetry. Check known relevant dependencies/audits; risk-classify actual findings rather than declaring blanket certification.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Baseline secret scan passed, Docker build context excludes .env/data/tests, final updated code scan and dependency audits pending.",
+          "evidence": "docs/qa-round-7-evidence.md"
+        },
+        {
+          "timestamp": "2026-12-18T17:24:09.503022+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Current secret scan self-test passed, 239 workspace files and 39 generated assets plus local commit messages; no matched credential patterns. Docker actual image and final dependency audits pending.",
+          "evidence": "docs/qa-round-7-evidence.md"
+        },
+        {
+          "timestamp": "2026-12-18T19:57:49.757502+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Current local pnpm production audit 52 dependencies, zero advisories. Backend pip-audit 64 dependencies, zero known advisories. Docker secret file excluded; source/bundle canary scan previously PASS; fresh final scan and actual hosted image/bundle/logs pending.",
+          "evidence": "backend/data/round7-pip-audit.json; docs/qa-round-7-evidence.md"
+        }
+      ],
+      "timestamp": "2026-12-18T19:57:49.757502+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "local/read-only authenticated discovery",
+      "expected": "Scan repository changes, tracked secrets patterns, frontend build/source maps and Docker context using sanitized secret scanner plus sentinel tests, not actual secret exposure. Verify backend-only Gemini/DB/JWT secrets; no raw prompt/token/credential leakage in logs or telemetry. Check known relevant dependencies/audits; risk-classify actual findings rather than declaring blanket certification.",
+      "observed": "Current local pnpm production audit 52 dependencies, zero advisories. Backend pip-audit 64 dependencies, zero known advisories. Docker secret file excluded; source/bundle canary scan previously PASS; fresh final scan and actual hosted image/bundle/logs pending.",
+      "evidence": [
+        "backend/data/round7-pip-audit.json",
+        "docs/qa-round-7-evidence.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-009C",
+      "phase": "C",
+      "priority": "P0",
+      "title": "Security gates and deployment hygiene",
+      "requirement": "Verify user authorization on direct API routes, account ownership and no client-trusted identifiers; exact allowed methods/headers/origins, request size limits and safe error response. Frontend session lifecycle preserves account separation and logout behavior. No unreviewed changes to auth contract; test any intentional security changes.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "101 real PostgreSQL security and transaction regressions passed; controlled browser rerun after changes pending.",
+          "evidence": "backend/data/round7-postgres-regression.xml"
+        },
+        {
+          "timestamp": "2026-12-18T17:24:09.503022+02:00",
+          "status": "PASS",
+          "observed": "Current native PG security/authority regression and controlled browser account switch, stale unauthorized write, schedule/incident/simulation, error recovery and migrated startup passed. Hosted direct authorization remains separately gated.",
+          "evidence": "backend/data/round7-postgres-regression.xml; frontend/test-results/round6-chromium-controlled-round7-regression.json"
+        }
+      ],
+      "timestamp": "2026-12-18T17:24:09.503022+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "local/read-only authenticated discovery",
+      "expected": "Verify user authorization on direct API routes, account ownership and no client-trusted identifiers; exact allowed methods/headers/origins, request size limits and safe error response. Frontend session lifecycle preserves account separation and logout behavior. No unreviewed changes to auth contract; test any intentional security changes.",
+      "observed": "Current native PG security/authority regression and controlled browser account switch, stale unauthorized write, schedule/incident/simulation, error recovery and migrated startup passed. Hosted direct authorization remains separately gated.",
+      "evidence": [
+        "backend/data/round7-postgres-regression.xml; frontend/test-results/round6-chromium-controlled-round7-regression.json"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-009D",
+      "phase": "C",
+      "priority": "P0",
+      "title": "Security gates and deployment hygiene",
+      "requirement": "Review public API documentation exposure and diagnostic endpoints; limit sensitive operational details in production. Verify headers proportionate to deployment: HTTPS, HSTS where safely supported, no MIME sniffing, frame restriction, Referrer-Policy, CSP appropriate to built assets and exact API connect-src. Test no blocked legitimate navigation/API/AI requests. CORS must also wrap error responses; do not use wildcard origins.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Production docs/OpenAPI off, API HSTS/referrer/frame/no-sniff, static exact CSP and headers added; hosted verification pending.",
+          "evidence": "docs/deployment.md"
+        }
+      ],
+      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Review public API documentation exposure and diagnostic endpoints; limit sensitive operational details in production. Verify headers proportionate to deployment: HTTPS, HSTS where safely supported, no MIME sniffing, frame restriction, Referrer-Policy, CSP appropriate to built assets and exact API connect-src. Test no blocked legitimate navigation/API/AI requests. CORS must also wrap error responses; do not use wildcard origins.",
+      "observed": "Production docs/OpenAPI off, API HSTS/referrer/frame/no-sniff, static exact CSP and headers added; hosted verification pending.",
+      "evidence": [
+        "docs/deployment.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-010A",
+      "phase": "C",
+      "priority": "P0/P1",
+      "title": "Provision dedicated Neon PostgreSQL",
+      "requirement": "Authenticate owner-confirmed Neon organization, verify Free quotas and choose a region close to Render API (record actual availability and rationale). Create/reuse **one** dedicated MissionFlow project, database and role(s), record non-secret identity; separate hosted data from test data. Do not provision duplicate resources after a timeout.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Neon Free org and no projects previously verified; Frankfurt PG16 dedicated project planned. Exact branch/push approval pending for Render publication. Neon creation authorized by Round 7 scope and owner-directed setup.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md"
+        },
+        {
+          "timestamp": "2026-12-18T19:57:49.757502+00:00",
+          "status": "PASS",
+          "observed": "Created one dedicated Free Neon organization project shy-mode-67514239 in Frankfurt, PostgreSQL 16, branch main br-muddy-math-bgl2gu09, database missionflow, dedicated role missionflow_owner, read-write compute ep-gentle-bread-bg8mmujb fixed 0.25 CU, default 5 minute scale-to-zero, 6 hour retention. Verified actual resource inventory.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md"
+        }
+      ],
+      "timestamp": "2026-12-18T19:57:49.757502+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": null,
+      "expected": "Authenticate owner-confirmed Neon organization, verify Free quotas and choose a region close to Render API (record actual availability and rationale). Create/reuse **one** dedicated MissionFlow project, database and role(s), record non-secret identity; separate hosted data from test data. Do not provision duplicate resources after a timeout.",
+      "observed": "Created one dedicated Free Neon organization project shy-mode-67514239 in Frankfurt, PostgreSQL 16, branch main br-muddy-math-bgl2gu09, database missionflow, dedicated role missionflow_owner, read-write compute ep-gentle-bread-bg8mmujb fixed 0.25 CU, default 5 minute scale-to-zero, 6 hour retention. Verified actual resource inventory.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-010B",
+      "phase": "C",
+      "priority": "P0/P1",
+      "title": "Provision dedicated Neon PostgreSQL",
+      "requirement": "Establish TLS-required connection using Neon-generated URI securely; use direct connection for migrations, select direct or pooled runtime with verified current compatibility. Configure least-privilege effective role for application and migration responsibility; if using same scoped role because current startup performs migrations, document tradeoff and avoid unrelated access. Never expose URI/password.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T19:57:49.757502+00:00",
+          "status": "PASS",
+          "observed": "Direct Neon-generated URI with sslmode=require stored privately; actual libpq client TLS true and app SQLAlchemy connection confirmed PostgreSQL 16.16 and dedicated role/database. Neon proxy terminates TLS; backend pg_stat_ssl false is not client TLS evidence. Role scoped to new project/database with DDL needed for startup migrations; no unrelated projects touched.",
+          "evidence": "backend/data/round7-neon-app-evidence.json; docs/qa-round-7-evidence.md"
+        }
+      ],
+      "timestamp": "2026-12-18T19:57:49.757502+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "Establish TLS-required connection using Neon-generated URI securely; use direct connection for migrations, select direct or pooled runtime with verified current compatibility. Configure least-privilege effective role for application and migration responsibility; if using same scoped role because current startup performs migrations, document tradeoff and avoid unrelated access. Never expose URI/password.",
+      "observed": "Direct Neon-generated URI with sslmode=require stored privately; actual libpq client TLS true and app SQLAlchemy connection confirmed PostgreSQL 16.16 and dedicated role/database. Neon proxy terminates TLS; backend pg_stat_ssl false is not client TLS evidence. Role scoped to new project/database with DDL needed for startup migrations; no unrelated projects touched.",
+      "evidence": [
+        "backend/data/round7-neon-app-evidence.json",
+        "docs/qa-round-7-evidence.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-010C",
+      "phase": "C",
+      "priority": "P0/P1",
+      "title": "Provision dedicated Neon PostgreSQL",
+      "requirement": "Verify full isolated migration/locking parity, create clean hosted schema once, confirm exact revision and empty logical application data; validate owner isolation/DB quotas. Avoid importing local user/test/demo records. Retain synthetic data until evidence captured, clean up only synthetic owned records deliberately if permitted.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T19:57:49.757502+00:00",
+          "status": "PASS",
+          "observed": "Actual hosted Neon empty schema before migration; all five Alembic revisions applied in 8.516s; idempotent repeat 1.766s; exact head v4_operational_admission; 17 tables and no user/event/domain rows, one AI control row disabled. Actual FastAPI with production settings connected to Neon and /health /ready 200, docs/OpenAPI 404, unauthenticated events 401. Isolated PG ownership/locking regressions passed. Hosted two-account real journey tracked separately.",
+          "evidence": "backend/data/round7-neon-app-evidence.json; backend/data/round7-neon-migration-evidence.json; backend/data/round7-postgres-expanded.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T19:57:49.757502+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "Verify full isolated migration/locking parity, create clean hosted schema once, confirm exact revision and empty logical application data; validate owner isolation/DB quotas. Avoid importing local user/test/demo records. Retain synthetic data until evidence captured, clean up only synthetic owned records deliberately if permitted.",
+      "observed": "Actual hosted Neon empty schema before migration; all five Alembic revisions applied in 8.516s; idempotent repeat 1.766s; exact head v4_operational_admission; 17 tables and no user/event/domain rows, one AI control row disabled. Actual FastAPI with production settings connected to Neon and /health /ready 200, docs/OpenAPI 404, unauthenticated events 401. Isolated PG ownership/locking regressions passed. Hosted two-account real journey tracked separately.",
+      "evidence": [
+        "backend/data/round7-neon-app-evidence.json",
+        "backend/data/round7-neon-migration-evidence.json",
+        "backend/data/round7-postgres-expanded.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-010D",
+      "phase": "C",
+      "priority": "P0/P1",
+      "title": "Provision dedicated Neon PostgreSQL",
+      "requirement": "Perform no-cost backup/restore drill on disposable data: use supported manual snapshot or encrypted/local private pg_dump plus restore to isolated database/branch; verify schema, representative exact rows, relation integrity, audit and application readback. Record duration and recovery limits; no destructive restore to hosted live database, no paid restore features. Remove temporary test resources only with confirmed identity/owner authorization; preserve required evidence.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Actual native isolated pg_dump/pg_restore and exact record snapshot/revision passed; app readback and hosted recovery limits pending.",
+          "evidence": "backend/data/round7-postgres-expanded.xml"
+        },
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "Native isolated disposable PG dump/restore exact relational rows, schema revision and API snapshot/audit; 0.375s dump and 0.485s restore. Initial nondeterministic equal-start activity ordering fixed; hosted recovery limits separately tracked in R7-016C.",
+          "evidence": "backend/data/round7-postgres-fix.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "isolated local verification",
+      "expected": "Perform no-cost backup/restore drill on disposable data: use supported manual snapshot or encrypted/local private pg_dump plus restore to isolated database/branch; verify schema, representative exact rows, relation integrity, audit and application readback. Record duration and recovery limits; no destructive restore to hosted live database, no paid restore features. Remove temporary test resources only with confirmed identity/owner authorization; preserve required evidence.",
+      "observed": "Native isolated disposable PG dump/restore exact relational rows, schema revision and API snapshot/audit; 0.375s dump and 0.485s restore. Initial nondeterministic equal-start activity ordering fixed; hosted recovery limits separately tracked in R7-016C.",
+      "evidence": [
+        "backend/data/round7-postgres-fix.xml"
+      ],
+      "changed_files": [
+        "backend/app/models.py",
+        "backend/tests/test_qa_round7_postgres.py"
+      ],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-011A",
+      "phase": "C",
+      "priority": "P0/P1",
+      "title": "Provision and launch Render API",
+      "requirement": "Create/reuse exact `missionflow-api` free Docker Web Service in authorized Render workspace, region near Neon, correct branch/source revision, root `backend`, Dockerfile path and /ready health check. Verify plan before and after. Do not provision paid instances or resize without approval.",
+      "status": "BLOCKED",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T19:57:49.757502+00:00",
+          "status": "BLOCKED",
+          "observed": "Render free workspace and exact GitHub repo verified. No MissionFlow Render service created. Local code prepared; Neon ready.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md"
+        }
+      ],
+      "timestamp": "2026-12-18T19:57:49.757502+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "Create/reuse exact `missionflow-api` free Docker Web Service in authorized Render workspace, region near Neon, correct branch/source revision, root `backend`, Dockerfile path and /ready health check. Verify plan before and after. Do not provision paid instances or resize without approval.",
+      "observed": "Render free workspace and exact GitHub repo verified. No MissionFlow Render service created. Local code prepared; Neon ready.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": "Owner explicit approval of codex/qa-round-7 branch push and public deployment required by specification section 3.3.",
+      "next_action": "After owner approval, commit and push reviewed release branch only; create API and verify allocation."
+    },
+    {
+      "id": "R7-011B",
+      "phase": "C",
+      "priority": "P0/P1",
+      "title": "Provision and launch Render API",
+      "requirement": "Set secrets/config with official secure mechanism: `ENVIRONMENT=production`, `DATABASE_URL`, stable `JWT_SECRET`, exact `CORS_ORIGINS`, `AI_PROVIDER=gemini`, existing verified model, `ENABLE_DEMO_SEED=false`, safe logs, bounded verified AI limits and timeouts. `GEMINI_API_KEY` only after AI spend guard passes; no raw secret in docs. Configure additional migration/runtime variables only if implemented/documented.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T19:57:49.757502+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Production environment and secure runtime secret-file support prepared; targeted 2 PASS and actual Neon connection. No Render secret posted or API service created.",
+          "evidence": "backend/data/round7-secret-file.xml; backend/data/round7-neon-app-evidence.json"
+        }
+      ],
+      "timestamp": "2026-12-18T19:57:49.757502+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "Set secrets/config with official secure mechanism: `ENVIRONMENT=production`, `DATABASE_URL`, stable `JWT_SECRET`, exact `CORS_ORIGINS`, `AI_PROVIDER=gemini`, existing verified model, `ENABLE_DEMO_SEED=false`, safe logs, bounded verified AI limits and timeouts. `GEMINI_API_KEY` only after AI spend guard passes; no raw secret in docs. Configure additional migration/runtime variables only if implemented/documented.",
+      "observed": "Production environment and secure runtime secret-file support prepared; targeted 2 PASS and actual Neon connection. No Render secret posted or API service created.",
+      "evidence": [
+        "backend/data/round7-secret-file.xml",
+        "backend/data/round7-neon-app-evidence.json"
+      ],
+      "changed_files": [
+        "backend/app/config.py",
+        "backend/Dockerfile",
+        "backend/.dockerignore",
+        "backend/tests/test_qa_round7_postgres.py",
+        "docs/deployment.md"
+      ],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-011C",
+      "phase": "C",
+      "priority": "P0/P1",
+      "title": "Provision and launch Render API",
+      "requirement": "Trigger bounded deploy from approved committed revision. Inspect actual build logs, Docker runtime, migrations, worker count, health checks and HTTPS public origin. Diagnose memory/CPU/timeout failures on free instance without silently upgrading or degrading constraints. Actual /health and /ready must return successful safe responses; record URL and deployment ID. Check for pre-existing ongoing deploy before retry.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Trigger bounded deploy from approved committed revision. Inspect actual build logs, Docker runtime, migrations, worker count, health checks and HTTPS public origin. Diagnose memory/CPU/timeout failures on free instance without silently upgrading or degrading constraints. Actual /health and /ready must return successful safe responses; record URL and deployment ID. Check for pre-existing ongoing deploy before retry.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-011D",
+      "phase": "C",
+      "priority": "P0/P1",
+      "title": "Provision and launch Render API",
+      "requirement": "Verify DB SSL-required connection from app environment, correct database/revision, no fallback to SQLite, fresh account empty data. Capture actual safe runtime/connection evidence. Cloud provider limitations blocking a requirement are BLOCKED rather than fabricated success.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Verify DB SSL-required connection from app environment, correct database/revision, no fallback to SQLite, fresh account empty data. Capture actual safe runtime/connection evidence. Cloud provider limitations blocking a requirement are BLOCKED rather than fabricated success.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-012A",
+      "phase": "C",
+      "priority": "P0/P1",
+      "title": "Deploy frontend on Render Static Site",
+      "requirement": "Create/reuse `missionflow-web` (or owner-confirmed unique name) in the same Render workspace, same repository/release revision, correct build/publish settings. Build from frozen lock using verified available Node/pnpm invocation; configure public `VITE_API_BASE_URL=https://<actual-api-host>/api/v1`. Never inject provider/DB/JWT credentials.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Create/reuse `missionflow-web` (or owner-confirmed unique name) in the same Render workspace, same repository/release revision, correct build/publish settings. Build from frozen lock using verified available Node/pnpm invocation; configure public `VITE_API_BASE_URL=https://<actual-api-host>/api/v1`. Never inject provider/DB/JWT credentials.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-012B",
+      "phase": "C",
+      "priority": "P0/P1",
+      "title": "Deploy frontend on Render Static Site",
+      "requirement": "Configure exact SPA rewrite and headers, HTTPS redirect and exact API CORS origin matching actual static URL without trailing slash. Verify deep-link refresh and asset MIME types; unlisted origins must not receive CORS permission. If URL changes, update both sides explicitly and retest.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Configure exact SPA rewrite and headers, HTTPS redirect and exact API CORS origin matching actual static URL without trailing slash. Verify deep-link refresh and asset MIME types; unlisted origins must not receive CORS permission. If URL changes, update both sides explicitly and retest.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-012C",
+      "phase": "C",
+      "priority": "P0/P1",
+      "title": "Deploy frontend on Render Static Site",
+      "requirement": "Build and deploy the actual production bundle; verify final served assets correspond to approved revision, no localhost or Netlify production dependency, no secrets, no mock data or API bypass. Observe deployed UI with actual browser; capture URL, deploy ID, revision and build evidence. Return only actual service URLs; never invent a URL.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Build and deploy the actual production bundle; verify final served assets correspond to approved revision, no localhost or Netlify production dependency, no secrets, no mock data or API bypass. Observe deployed UI with actual browser; capture URL, deploy ID, revision and build evidence. Return only actual service URLs; never invent a URL.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-013A",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "HTTPS, frontend routing and authorization on actual host",
+      "requirement": "Browser landing/sign-up/sign-in/sign-out, direct protected deep-link (fresh session/reload), empty portfolio, responsive desktop/mobile navigation and public pages. No broken assets, console errors, browser mixed content or accidental network calls to local API. Recent production build identity verified.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Browser landing/sign-up/sign-in/sign-out, direct protected deep-link (fresh session/reload), empty portfolio, responsive desktop/mobile navigation and public pages. No broken assets, console errors, browser mixed content or accidental network calls to local API. Recent production build identity verified.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-013B",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "HTTPS, frontend routing and authorization on actual host",
+      "requirement": "Verify HTTPS and HTTP redirect, applicable security headers/valid TLS, exact allowed origin CORS preflight for Authorization/If-Match/Content-Type, disallowed origin, exposed Retry-After/request correlation as needed and readable safe API errors. Test against own URL only, no high-volume security scanning.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Verify HTTPS and HTTP redirect, applicable security headers/valid TLS, exact allowed origin CORS preflight for Authorization/If-Match/Content-Type, disallowed origin, exposed Retry-After/request correlation as needed and readable safe API errors. Test against own URL only, no high-volume security scanning.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-013C",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "HTTPS, frontend routing and authorization on actual host",
+      "requirement": "Use two synthetic manager accounts; own vs foreign event/read/write/AI flow, rejected unauthenticated/expired/malformed token; verify denied operations do not change either snapshot/audit. Existing roles and inactive tests may be exercised in isolated PostgreSQL if hosted account role setup would require a dangerous admin path; record coverage scope explicitly.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Use two synthetic manager accounts; own vs foreign event/read/write/AI flow, rejected unauthenticated/expired/malformed token; verify denied operations do not change either snapshot/audit. Existing roles and inactive tests may be exercised in isolated PostgreSQL if hosted account role setup would require a dangerous admin path; record coverage scope explicitly.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-014A",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Manual end-to-end hosted journey",
+      "requirement": "Register new account; create synthetic multi-activity event manually, confirm time zone/local dates, rooms/staff/equipment, capacities/availability and activity requirements. Verify durable persisted values after reload/re-login.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T20:11:31.536565+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Actual complete manual event creation, resource confirmation, named assignments and login/reload journey passed on isolated local Chromium; final production browser execution pending verified Render origins.",
+          "evidence": "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+        }
+      ],
+      "timestamp": "2026-12-18T20:11:31.536565+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "Register new account; create synthetic multi-activity event manually, confirm time zone/local dates, rooms/staff/equipment, capacities/availability and activity requirements. Verify durable persisted values after reload/re-login.",
+      "observed": "Actual complete manual event creation, resource confirmation, named assignments and login/reload journey passed on isolated local Chromium; final production browser execution pending verified Render origins.",
+      "evidence": [
+        "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-014B",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Manual end-to-end hosted journey",
+      "requirement": "Assign/edit schedule where allowed, inspect locks/conflicts/requirements, validate using independent solver/validator, activate; verify explicit action, version and audit exactly. Try safe invalid placement and foreign resource; ensure rejection and unchanged committed plan.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T20:11:31.536565+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Local rehearsal verified manual schedule/lifecycle, invalid LIVE placement and foreign resource/write denial, unchanged snapshot/audit. Actual hosted run still required.",
+          "evidence": "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+        }
+      ],
+      "timestamp": "2026-12-18T20:11:31.536565+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "Assign/edit schedule where allowed, inspect locks/conflicts/requirements, validate using independent solver/validator, activate; verify explicit action, version and audit exactly. Try safe invalid placement and foreign resource; ensure rejection and unchanged committed plan.",
+      "observed": "Local rehearsal verified manual schedule/lifecycle, invalid LIVE placement and foreign resource/write denial, unchanged snapshot/audit. Actual hosted run still required.",
+      "evidence": [
+        "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-014C",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Manual end-to-end hosted journey",
+      "requirement": "Update approved ordinary settings, view Overview and Resources/History, complete/archive/reopen only permitted lifecycle states, verify search and filters. Empty/loading/error states and retry remain present. Data returned by real API, not fabricated visual counters.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T20:11:31.536565+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Local rehearsal verified settings invalidation/revalidation, lifecycle, Overview/Resources/History, archive and sign-in/reload. Actual hosted run still required.",
+          "evidence": "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+        }
+      ],
+      "timestamp": "2026-12-18T20:11:31.536565+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "Update approved ordinary settings, view Overview and Resources/History, complete/archive/reopen only permitted lifecycle states, verify search and filters. Empty/loading/error states and retry remain present. Data returned by real API, not fabricated visual counters.",
+      "observed": "Local rehearsal verified settings invalidation/revalidation, lifecycle, Overview/Resources/History, archive and sign-in/reload. Actual hosted run still required.",
+      "evidence": [
+        "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-015A",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Bounded live Gemini on the hosted system",
+      "requirement": "Real configured model with complex but bounded English/Hebrew synthetic event brief, missing-detail clarification if applicable; preserve exact event times, activities, roles, rooms, equipment and availability. Review and explicitly save. Verify no invented requirements, correct DB facts and language behavior.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Real configured model with complex but bounded English/Hebrew synthetic event brief, missing-detail clarification if applicable; preserve exact event times, activities, roles, rooms, equipment and availability. Review and explicitly save. Verify no invented requirements, correct DB facts and language behavior.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-015B",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Bounded live Gemini on the hosted system",
+      "requirement": "On synthetic unscheduled fixture with explicit local slots, hard rooms, existing AV/staff/equipment requirements, gaps/dependencies and lock, compute actual CP-SAT plan; independently validate all placements and resource needs, preview does not mutate, explicit apply changes one version/audit. English response when requested.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "On synthetic unscheduled fixture with explicit local slots, hard rooms, existing AV/staff/equipment requirements, gaps/dependencies and lock, compute actual CP-SAT plan; independently validate all placements and resource needs, preview does not mutate, explicit apply changes one version/audit. English response when requested.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-015C",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Bounded live Gemini on the hosted system",
+      "requirement": "Synthetic confirmed delay/absolute earliest local start (e.g., 11:30), preserve duration/gap and resources; reviewed interpretation, up to three distinct feasible options where possible, impact computed, Hebrew response when requested. Explicit valid approval only, confirmed rule/outage/version/history persisted; stale/repeated proposal rejected.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Synthetic confirmed delay/absolute earliest local start (e.g., 11:30), preserve duration/gap and resources; reviewed interpretation, up to three distinct feasible options where possible, impact computed, Hebrew response when requested. Explicit valid approval only, confirmed rule/outage/version/history persisted; stale/repeated proposal rejected.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-015D",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Bounded live Gemini on the hosted system",
+      "requirement": "Synthetic time-bounded equipment/room capacity reduction and restoration (e.g., 2→1→2), reviewed hypothesis, grounded ranked alternatives, explanation in requested language; exact active snapshot, version, outages and History unchanged both after result and reload. No apply route.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Synthetic time-bounded equipment/room capacity reduction and restoration (e.g., 2→1→2), reviewed hypothesis, grounded ranked alternatives, explanation in requested language; exact active snapshot, version, outages and History unchanged both after result and reload. No apply route.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-015E",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Bounded live Gemini on the hosted system",
+      "requirement": "Verify genuine provider/model metadata linked to safe host request ID/role/attempt ledger, controlled no-fallback tests, correct language, real server-side provider calls. All six existing AI roles remain active according to existing design; do not claim broad live role coverage without actual evidence. If no key/network/quota or provider returns transient failure, record BLOCKED/FAIL truthfully and continue other cases.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Verify genuine provider/model metadata linked to safe host request ID/role/attempt ledger, controlled no-fallback tests, correct language, real server-side provider calls. All six existing AI roles remain active according to existing design; do not claim broad live role coverage without actual evidence. If no key/network/quota or provider returns transient failure, record BLOCKED/FAIL truthfully and continue other cases.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-016A",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Real data persistence and controlled restart",
+      "requirement": "Capture exact synthetic event snapshot/version/rules/assignments/incident/history after approved changes. Sign out, restart or redeploy the single dedicated API service once (if within budget and owner-approved operational window), sign in again and independently read DB/API/History. Assert exact retained records; ephemeral simulation never becomes an applied event change. Verify ready returns and durable AI counters remain enforceable.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Capture exact synthetic event snapshot/version/rules/assignments/incident/history after approved changes. Sign out, restart or redeploy the single dedicated API service once (if within budget and owner-approved operational window), sign in again and independently read DB/API/History. Assert exact retained records; ephemeral simulation never becomes an applied event change. Verify ready returns and durable AI counters remain enforceable.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-016B",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Real data persistence and controlled restart",
+      "requirement": "Observe natural free-tier sleep/wake when practical; do not send periodic keep-alive pings or intentionally burn quotas. Test initial frontend recovery with bounded requests and clear pending/retry states; no duplicate mutations or silent lost session. Treat unobserved cold-start as NOT_RUN/BLOCKED rather than claiming pass.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Observe natural free-tier sleep/wake when practical; do not send periodic keep-alive pings or intentionally burn quotas. Test initial frontend recovery with bounded requests and clear pending/retry states; no duplicate mutations or silent lost session. Treat unobserved cold-start as NOT_RUN/BLOCKED rather than claiming pass.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-016C",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Real data persistence and controlled restart",
+      "requirement": "Validate backup artifacts/recovery instructions from R7-010, rollback route to last known viable application revision and a migration-aware restoration plan. Do not execute destructive rollback on live data. Record actual rollback drill on isolated copy.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T20:11:31.536565+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Local native PG backup and restore exact data/app snapshot verified; actual Neon Free project history retention 21600 seconds. Hosted Render rollback revision not yet available; no destructive restore or paid recovery.",
+          "evidence": "backend/data/round7-postgres-fix.xml; docs/qa-round-7-cloud-inventory.md"
+        }
+      ],
+      "timestamp": "2026-12-18T20:11:31.536565+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "Validate backup artifacts/recovery instructions from R7-010, rollback route to last known viable application revision and a migration-aware restoration plan. Do not execute destructive rollback on live data. Record actual rollback drill on isolated copy.",
+      "observed": "Local native PG backup and restore exact data/app snapshot verified; actual Neon Free project history retention 21600 seconds. Hosted Render rollback revision not yet available; no destructive restore or paid recovery.",
+      "evidence": [
+        "backend/data/round7-postgres-fix.xml",
+        "docs/qa-round-7-cloud-inventory.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-017A",
+      "phase": "D",
+      "priority": "P1; P0 for integrity/cost",
+      "title": "Performance and free-tier operating envelope",
+      "requirement": "Reproduce local 25-activity validator PRD PERF-01 p95 <=1s using a documented fixture, real solver and PostgreSQL where applicable; compare Round 6 baseline. Do not redefine the PRD or count infeasible/search-limit as successful scheduling. Report server-side and E2E/network metrics separately.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T19:46:27.153866+00:00",
+          "status": "PASS",
+          "observed": "Actual PG 25-activity validator: 100 warm and 100 cold samples, p95 nearest-rank 2.78ms/20.45ms; valid cases accepted and intentional overlaps rejected; below 1s PRD.",
+          "evidence": "backend/data/round7-postgres-resume.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T19:46:27.153866+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": null,
+      "expected": "Reproduce local 25-activity validator PRD PERF-01 p95 <=1s using a documented fixture, real solver and PostgreSQL where applicable; compare Round 6 baseline. Do not redefine the PRD or count infeasible/search-limit as successful scheduling. Report server-side and E2E/network metrics separately.",
+      "observed": "Actual PG 25-activity validator: 100 warm and 100 cold samples, p95 nearest-rank 2.78ms/20.45ms; valid cases accepted and intentional overlaps rejected; below 1s PRD.",
+      "evidence": [
+        "backend/data/round7-postgres-resume.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-017B",
+      "phase": "D",
+      "priority": "P1; P0 for integrity/cost",
+      "title": "Performance and free-tier operating envelope",
+      "requirement": "Hosted warm sample: 10–20 sequential lightweight owned portfolio/snapshot/validator reads or bounded valid operations, at most 1–2 concurrent clients only if allowance permits, no AI during sampling. Include p50/p95/max and sample count, unexpected failures, memory/CPU where platform exposes them, DB pool/latency and correctness. Use proposed warm engineering goals p95 <=2s for representative normal read/validation and edit <=3s end-to-end; contrast with PRD server metric. Report misses with root cause and retest; do not publish falsely passing data. Do not confuse cold starts with steady latency.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Hosted warm sample: 10–20 sequential lightweight owned portfolio/snapshot/validator reads or bounded valid operations, at most 1–2 concurrent clients only if allowance permits, no AI during sampling. Include p50/p95/max and sample count, unexpected failures, memory/CPU where platform exposes them, DB pool/latency and correctness. Use proposed warm engineering goals p95 <=2s for representative normal read/validation and edit <=3s end-to-end; contrast with PRD server metric. Report misses with root cause and retest; do not publish falsely passing data. Do not confuse cold starts with steady latency.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-017C",
+      "phase": "D",
+      "priority": "P1; P0 for integrity/cost",
+      "title": "Performance and free-tier operating envelope",
+      "requirement": "Record separate naturally cold startup timing from request to readiness to successful normal task; initial cold response/retry clarity, eventual recovery. Proposed academic operating goal: recover within 120s where provider/network allows; if not, mark result and assess against actual provider behavior, no unconditional uptime promise. Record whether browser or API timeout required manual retry.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Record separate naturally cold startup timing from request to readiness to successful normal task; initial cold response/retry clarity, eventual recovery. Proposed academic operating goal: recover within 120s where provider/network allows; if not, mark result and assess against actual provider behavior, no unconditional uptime promise. Record whether browser or API timeout required manual retry.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-017D",
+      "phase": "D",
+      "priority": "P1; P0 for integrity/cost",
+      "title": "Performance and free-tier operating envelope",
+      "requirement": "Assess free instance RAM/CPU against OR-Tools and normal event sizes using bounded local performance tests; verify actual hosted service doesn't crash or produce illegal partial plans. Report provider resource caps/remaining quotas, bandwidth/build usage, Neon scale-to-zero and storage, API budget and number of live calls/builds. No large stress/soak on public free service. Known resource limits are reported; mandatory correctness or safety failures block closure.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T20:11:31.536565+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Actual Neon sole Free 0.25 CU min/max, default 300-second suspend confirmed naturally idle via read-only management API on later check. PostgreSQL validator perf and bounded local correctness passed. Hosted free Docker memory/runtime/operating quotas remain to verify.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; backend/data/round7-postgres-resume.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T20:11:31.536565+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "Assess free instance RAM/CPU against OR-Tools and normal event sizes using bounded local performance tests; verify actual hosted service doesn't crash or produce illegal partial plans. Report provider resource caps/remaining quotas, bandwidth/build usage, Neon scale-to-zero and storage, API budget and number of live calls/builds. No large stress/soak on public free service. Known resource limits are reported; mandatory correctness or safety failures block closure.",
+      "observed": "Actual Neon sole Free 0.25 CU min/max, default 300-second suspend confirmed naturally idle via read-only management API on later check. PostgreSQL validator perf and bounded local correctness passed. Hosted free Docker memory/runtime/operating quotas remain to verify.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md",
+        "backend/data/round7-postgres-resume.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-018A",
+      "phase": "D",
+      "priority": "P1",
+      "title": "Hosted usability and accessibility smoke",
+      "requirement": "Representative production desktop, mobile (at least 390px) and keyboard path in Chromium; test Firefox/WebKit or actual supported Safari when available for representative hosted pages without repeating all Round 6 permutations. Verify focus, labels, visible content, navigation/refresh, errors and requested Hebrew/English output. Run scoped axe checks; preserve Round 6 fixes. No claim of complete accessibility certification.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Representative production desktop, mobile (at least 390px) and keyboard path in Chromium; test Firefox/WebKit or actual supported Safari when available for representative hosted pages without repeating all Round 6 permutations. Verify focus, labels, visible content, navigation/refresh, errors and requested Hebrew/English output. Run scoped axe checks; preserve Round 6 fixes. No claim of complete accessibility certification.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-018B",
+      "phase": "D",
+      "priority": "P1",
+      "title": "Hosted usability and accessibility smoke",
+      "requirement": "Verify single-account session invalidation, AI progress/error/retry status and schedule-first usable layout in existing design. Do not redesign screen visuals, add invented dashboard metrics, or change workflows for cosmetic reasons. Record Windows WebKit full-tab limitation; if native Safari unavailable document exact boundary and remaining check.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Verify single-account session invalidation, AI progress/error/retry status and schedule-first usable layout in existing design. Do not redesign screen visuals, add invented dashboard metrics, or change workflows for cosmetic reasons. Record Windows WebKit full-tab limitation; if native Safari unavailable document exact boundary and remaining check.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-019A",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Operational diagnosis and failure runbook",
+      "requirement": "Actual provider logs/Render status and Neon connection metrics (only safe data), request correlation across browser/API/AI trace and audit, readiness and useful typed errors. Confirm log verbosity and retention limits; no private user text, token, secret or model chain-of-thought.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Actual provider logs/Render status and Neon connection metrics (only safe data), request correlation across browser/API/AI trace and audit, readiness and useful typed errors. Confirm log verbosity and retention limits; no private user text, token, secret or model chain-of-thought.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-019B",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Operational diagnosis and failure runbook",
+      "requirement": "Document exact safe steps to diagnose cold start, failed build, migration error, DB connection/quota/restore, provider quota/timeout, stale conflicts, CORS/configuration and secret rotation. Demonstrate relevant fault paths locally/isolated, then benign hosted verification; no deliberately disrupting external service.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Document exact safe steps to diagnose cold start, failed build, migration error, DB connection/quota/restore, provider quota/timeout, stale conflicts, CORS/configuration and secret rotation. Demonstrate relevant fault paths locally/isolated, then benign hosted verification; no deliberately disrupting external service.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-019C",
+      "phase": "D",
+      "priority": "P0/P1",
+      "title": "Operational diagnosis and failure runbook",
+      "requirement": "Write owner-friendly start/promote/rollback/disable-AI and cost-control runbook with exact dashboard paths, current URLs, release branch/commit, settings names (no values for secrets), how to monitor free allowances and when to stop. Document no commercial SLA and expected free-tier cold-start behavior.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Write owner-friendly start/promote/rollback/disable-AI and cost-control runbook with exact dashboard paths, current URLs, release branch/commit, settings names (no values for secrets), how to monitor free allowances and when to stop. Document no commercial SLA and expected free-tier cold-start behavior.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-020A",
+      "phase": "E",
+      "priority": "P0/P1",
+      "title": "Final code and regression",
+      "requirement": "Run complete current deterministic backend pytest suite against isolated SQLite (previous 456+6 explicit live skips is historical), and required PostgreSQL-specific integration/transaction suite on real PostgreSQL. Record actual counts, skips and scope; no hidden failures, disabled tests, mock production bypass or false pass. Add regression coverage per newly repaired defect.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:11:40.8162743+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Full SQLite current-code regression running; 101 critical PG plus 14 expanded PG cases already passed.",
+          "evidence": "backend/data/round7-sqlite-full.xml"
+        },
+        {
+          "timestamp": "2026-12-18T17:24:09.503022+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Actual full SQLite run: 456 passed, 1 harness failure, 18 skips (six live opt-ins and 12 PG-only). Existing leakage test used intentionally fictitious PostgreSQL URL while actual SQLite fixture; new fail-closed admission correctly rejected mismatch. Adjusted only the synthetic test URL and added explicit fail-closed coverage. Both focused reruns passed. Consolidated 458 deterministic unique passing assertions, with native PG 101 + expanded 14 pass; final clean broad regression pending after subsequent release changes.",
+          "evidence": "backend/data/round7-sqlite-full.xml; backend/data/round7-trace-retest.xml; backend/data/round7-postgres-expanded.xml"
+        },
+        {
+          "timestamp": "2026-12-18T19:57:49.757502+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Final broad isolated SQLite after PG idempotent creation/order fixes: 458 PASS, 24 skips (6 live opt-ins, 18 PG-only), 399.08s, no failures. Targeted dotenv precedence/security change 2 PASS; last broad run after runtime config change session 17730. Actual PG passes and targeted rechecks preserved.",
+          "evidence": "backend/data/round7-sqlite-final-local.xml; backend/data/round7-secret-file.xml; backend/data/round7-postgres-regression.xml; backend/data/round7-postgres-expanded.xml; backend/data/round7-postgres-fix.xml; backend/data/round7-postgres-startup-retest.xml"
+        },
+        {
+          "timestamp": "2026-12-18T20:11:31.536565+00:00",
+          "status": "PASS",
+          "observed": "Final current backend SQLite deterministic suite 459 PASS, 24 explicit skips (6 live opt-in/18 PG-only), 0 failures, 384.91s. Real PostgreSQL 16.16 critical 101 PASS, expanded 14 PASS, resumed 11 PASS with two defects fixed, targeted 3 product checks passed and startup harness 1 passed; overlap across batches intentionally not summed. Targeted secret-file config 2 PASS. Hosted code revision gate tracked separately R7-020C.",
+          "evidence": "backend/data/round7-sqlite-release-local.xml; backend/data/round7-postgres-regression.xml; backend/data/round7-postgres-expanded.xml; backend/data/round7-postgres-resume.xml; backend/data/round7-postgres-fix.xml; backend/data/round7-postgres-startup-retest.xml; backend/data/round7-secret-file.xml"
+        }
+      ],
+      "timestamp": "2026-12-18T20:11:31.536565+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "local/read-only authenticated discovery",
+      "expected": "Run complete current deterministic backend pytest suite against isolated SQLite (previous 456+6 explicit live skips is historical), and required PostgreSQL-specific integration/transaction suite on real PostgreSQL. Record actual counts, skips and scope; no hidden failures, disabled tests, mock production bypass or false pass. Add regression coverage per newly repaired defect.",
+      "observed": "Final current backend SQLite deterministic suite 459 PASS, 24 explicit skips (6 live opt-in/18 PG-only), 0 failures, 384.91s. Real PostgreSQL 16.16 critical 101 PASS, expanded 14 PASS, resumed 11 PASS with two defects fixed, targeted 3 product checks passed and startup harness 1 passed; overlap across batches intentionally not summed. Targeted secret-file config 2 PASS. Hosted code revision gate tracked separately R7-020C.",
+      "evidence": [
+        "backend/data/round7-sqlite-release-local.xml",
+        "backend/data/round7-postgres-regression.xml",
+        "backend/data/round7-postgres-expanded.xml",
+        "backend/data/round7-postgres-resume.xml",
+        "backend/data/round7-postgres-fix.xml",
+        "backend/data/round7-postgres-startup-retest.xml",
+        "backend/data/round7-secret-file.xml"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-020B",
+      "phase": "E",
+      "priority": "P0/P1",
+      "title": "Final code and regression",
+      "requirement": "Frontend nine historical unit cases plus new unit tests, both app/E2E TypeScript checks, frozen dependency build, severe/static checks, relevant audit and secret scan. Re-run impacted browser suites for changed areas (R3–R6 contracts, shared auth/cache/CORS/draft/planner/incident/simulation). Re-run broad regression if shared change warrants. Deduplicate test counts; preserve prior failures and final rechecks. Avoid unnecessary live Gemini reruns.",
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T17:24:09.503022+02:00",
+          "status": "IN_PROGRESS",
+          "observed": "Current frontend unit 9 PASS, both TypeScript and build PASS, seven actual controlled Chromium regression workflows PASS, scanner and Ruff fatal PASS. Final frozen hosted build and dependency audit pending.",
+          "evidence": "frontend/test-results/round6-chromium-controlled-round7-regression.json"
+        },
+        {
+          "timestamp": "2026-12-18T19:57:49.757502+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Final frozen pnpm install and local production build PASS, earlier unit 9, app/E2E TS, controlled Chromium 7 PASS. Current dependency audits zero known advisories; hosted Playwright harness under preparation/typecheck and local actual manual fixture smoke running. Hosted final build and actual screenshots pending.",
+          "evidence": "docs/qa-round-7-evidence.md; backend/data/round7-pip-audit.json"
+        },
+        {
+          "timestamp": "2026-12-18T20:11:31.536565+00:00",
+          "status": "PASS",
+          "observed": "Current nine frontend unit tests, app/E2E TypeScript including hosted config, frozen pnpm install/build, severe Ruff, 242-file/39-asset secret scan with canaries, pip-audit/pnpm production zero known advisories. Previous 7 actual Chromium PASS verified from retained HTML report; 3 impacted existing controlled flow tests PASS after final harness changes; new manual hosted case rehearsed successfully on isolated local Chromium (1 PASS, 24.1s). No production browser result claimed. Earlier local Playwright invocation cleared older ignored JSON files; retained 59 HTML report summaries extracted with exact case outcomes, previous Round 7 seven-case HTML complete. Hosted build/tests tracked separately.",
+          "evidence": "frontend/playwright-report/round6-chromium-controlled-round7-regression/index.html; backend/data/round7-browser-html-evidence-index.json; frontend/test-results/round6-chromium-controlled-round7-live-fixture-regression.json; frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json; backend/data/round7-pip-audit.json; docs/qa-round-7-evidence.md"
+        }
+      ],
+      "timestamp": "2026-12-18T20:11:31.536565+00:00",
+      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "environment": "local/read-only authenticated discovery",
+      "expected": "Frontend nine historical unit cases plus new unit tests, both app/E2E TypeScript checks, frozen dependency build, severe/static checks, relevant audit and secret scan. Re-run impacted browser suites for changed areas (R3–R6 contracts, shared auth/cache/CORS/draft/planner/incident/simulation). Re-run broad regression if shared change warrants. Deduplicate test counts; preserve prior failures and final rechecks. Avoid unnecessary live Gemini reruns.",
+      "observed": "Current nine frontend unit tests, app/E2E TypeScript including hosted config, frozen pnpm install/build, severe Ruff, 242-file/39-asset secret scan with canaries, pip-audit/pnpm production zero known advisories. Previous 7 actual Chromium PASS verified from retained HTML report; 3 impacted existing controlled flow tests PASS after final harness changes; new manual hosted case rehearsed successfully on isolated local Chromium (1 PASS, 24.1s). No production browser result claimed. Earlier local Playwright invocation cleared older ignored JSON files; retained 59 HTML report summaries extracted with exact case outcomes, previous Round 7 seven-case HTML complete. Hosted build/tests tracked separately.",
+      "evidence": [
+        "frontend/playwright-report/round6-chromium-controlled-round7-regression/index.html",
+        "backend/data/round7-browser-html-evidence-index.json",
+        "frontend/test-results/round6-chromium-controlled-round7-live-fixture-regression.json",
+        "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json",
+        "backend/data/round7-pip-audit.json",
+        "docs/qa-round-7-evidence.md"
+      ],
+      "changed_files": [
+        "frontend/e2e/qa-round6-live.spec.ts",
+        "frontend/e2e/qa-round7-hosted.spec.ts",
+        "frontend/playwright.round7.config.ts",
+        "backend/tests/run_round7_hosted_live.py"
+      ],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-020C",
+      "phase": "E",
+      "priority": "P0/P1",
+      "title": "Final code and regression",
+      "requirement": "Verify final deployed revision matches code tested. If fix after hosted smoke, redeploy bounded approved revision and rerun affected hosted gates; recheck health, TLS, actual DB, secrets, CORS, critical journey and cost budget. If deploy failed, give truthful rollback/blocked status; never mix evidence across revisions without impact assessment.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Verify final deployed revision matches code tested. If fix after hosted smoke, redeploy bounded approved revision and rerun affected hosted gates; recheck health, TLS, actual DB, secrets, CORS, critical journey and cost budget. If deploy failed, give truthful rollback/blocked status; never mix evidence across revisions without impact assessment.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-021A",
+      "phase": "E",
+      "priority": "P0/P1",
+      "title": "Traceability, risk and mandatory closure",
+      "requirement": "Complete every lettered subcase in `qa-round-7-verification.md` with actual observation and evidence. Map FR-01–22, NFR-01–10 and specialized quality/acceptance requirements to prior and new evidence in `docs/requirements-traceability.md` and `tests/test-run-ledger.md`. Mark historical, locally verified and hosted verified separately.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T20:11:31.536565+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "77-case matrix updated with local, managed database and pending public host evidence; requirement traceability and test ledger updated. Hosted rows remain open.",
+          "evidence": "docs/qa-round-7-verification.md; docs/requirements-traceability.md; tests/test-run-ledger.md"
+        }
+      ],
+      "timestamp": "2026-12-18T20:11:31.536565+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "Complete every lettered subcase in `qa-round-7-verification.md` with actual observation and evidence. Map FR-01–22, NFR-01–10 and specialized quality/acceptance requirements to prior and new evidence in `docs/requirements-traceability.md` and `tests/test-run-ledger.md`. Mark historical, locally verified and hosted verified separately.",
+      "observed": "77-case matrix updated with local, managed database and pending public host evidence; requirement traceability and test ledger updated. Hosted rows remain open.",
+      "evidence": [
+        "docs/qa-round-7-verification.md",
+        "docs/requirements-traceability.md",
+        "tests/test-run-ledger.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-021B",
+      "phase": "E",
+      "priority": "P0/P1",
+      "title": "Traceability, risk and mandatory closure",
+      "requirement": "Maintain defect register (R7-BUG-xxx: severity, actual reproduction, root cause, fix/source, before/after tests, affected regression, remaining risk); distinguish infrastructure blockers, provider restrictions and harness errors. Report all failing/blocked cases with actionable next step. Include actual no-cost configuration, usage observed, known overage limitations, provider free entitlement, account-specific limitations, data recovery evidence and bounded performance measurements.",
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T20:11:31.536565+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Five product findings + test harness defects registered; exact PG/SQLite/managed Neon tests and free account controls documented. Actual hosted remaining limitations and owner gate recorded.",
+          "evidence": "docs/qa-round-7.md; docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md"
+        }
+      ],
+      "timestamp": "2026-12-18T20:11:31.536565+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "Maintain defect register (R7-BUG-xxx: severity, actual reproduction, root cause, fix/source, before/after tests, affected regression, remaining risk); distinguish infrastructure blockers, provider restrictions and harness errors. Report all failing/blocked cases with actionable next step. Include actual no-cost configuration, usage observed, known overage limitations, provider free entitlement, account-specific limitations, data recovery evidence and bounded performance measurements.",
+      "observed": "Five product findings + test harness defects registered; exact PG/SQLite/managed Neon tests and free account controls documented. Actual hosted remaining limitations and owner gate recorded.",
+      "evidence": [
+        "docs/qa-round-7.md",
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    },
+    {
+      "id": "R7-021C",
+      "phase": "E",
+      "priority": "P0/P1",
+      "title": "Traceability, risk and mandatory closure",
+      "requirement": "A **PASS / Round 7 complete** decision requires actual HTTPS frontend and backend on Render, persistent Neon PostgreSQL with migrated correct schema, successful Docker/cloud runtime, current-code complete deterministic regressions, real hosted manual journey plus four hosted Gemini workflows, no unauthorized access or illegal/partial schedule or simulation mutation, verified durable limits, restart persistence, no leaked credentials, tested isolated backup/restore, actual billing/free-tier verification and all mandatory subcases PASS or genuinely justified conditional N/A. Mandatory NOT_RUN, BLOCKED or FAIL remains an open gate; do not mark complete merely because a URL loads. No unresolved P0 or mandatory P1. If a required account action has not happened, final status is INCOMPLETE/BLOCKED with next step, not a fake completion.",
+      "status": "BLOCKED",
+      "attempts": [
+        {
+          "timestamp": "2026-12-18T20:11:31.536565+00:00",
+          "status": "BLOCKED",
+          "observed": "Required Neon project, migration and TLS verified and local deterministic/audit gates passed. Still no Render API/static public deployments, hosted browser/manual/live Gemini, hosted restart/monitoring or exact served commit. Round 7 incomplete.",
+          "evidence": "docs/qa-round-7.md; docs/qa-round-7-resume.md"
+        }
+      ],
+      "timestamp": "2026-12-18T20:11:31.536565+00:00",
+      "revision": null,
+      "environment": null,
+      "expected": "A **PASS / Round 7 complete** decision requires actual HTTPS frontend and backend on Render, persistent Neon PostgreSQL with migrated correct schema, successful Docker/cloud runtime, current-code complete deterministic regressions, real hosted manual journey plus four hosted Gemini workflows, no unauthorized access or illegal/partial schedule or simulation mutation, verified durable limits, restart persistence, no leaked credentials, tested isolated backup/restore, actual billing/free-tier verification and all mandatory subcases PASS or genuinely justified conditional N/A. Mandatory NOT_RUN, BLOCKED or FAIL remains an open gate; do not mark complete merely because a URL loads. No unresolved P0 or mandatory P1. If a required account action has not happened, final status is INCOMPLETE/BLOCKED with next step, not a fake completion.",
+      "observed": "Required Neon project, migration and TLS verified and local deterministic/audit gates passed. Still no Render API/static public deployments, hosted browser/manual/live Gemini, hosted restart/monitoring or exact served commit. Round 7 incomplete.",
+      "evidence": [
+        "docs/qa-round-7.md",
+        "docs/qa-round-7-resume.md"
+      ],
+      "changed_files": [],
+      "unresolved_blocker": "Owner exact release branch/push/publication approval required per spec 3.3.",
+      "next_action": "Obtain owner confirmation then proceed from R7-011A without repeating completed local batches."
+    },
+    {
+      "id": "R7-021D",
+      "phase": "E",
+      "priority": "P0/P1",
+      "title": "Traceability, risk and mandatory closure",
+      "requirement": "Save final checkpoint, deployment/revision IDs, exact next action, verified URLs and sanitized reports. Stop after Round 7; await owner review. Do not start visual redesign/Round 8 or final submission/Round 9 automatically.",
+      "status": "NOT_RUN",
+      "attempts": [],
+      "timestamp": null,
+      "revision": null,
+      "environment": null,
+      "expected": "Save final checkpoint, deployment/revision IDs, exact next action, verified URLs and sanitized reports. Stop after Round 7; await owner review. Do not start visual redesign/Round 8 or final submission/Round 9 automatically.",
+      "observed": null,
+      "evidence": [],
+      "changed_files": [],
+      "unresolved_blocker": null,
+      "next_action": null
+    }
+  ],
+  "defects": [
+    {
+      "id": "R7-BUG-001",
+      "severity": "P0",
+      "status": "FIXED_LOCAL_HOSTED_PENDING",
+      "cause": "Auth/AI process-local counters and admission reset on process restart",
+      "fix": "Durable PostgreSQL reservations and leases, manager/global budgets, explicit default-off switch",
+      "evidence": "backend/data/round7-postgres-expanded.xml"
+    },
+    {
+      "id": "R7-BUG-002",
+      "severity": "P0",
+      "status": "FIXED_LOCAL_HOSTED_PENDING",
+      "cause": "Alembic overlap and unbounded default database connection behavior",
+      "fix": "PostgreSQL session advisory migration lock and bounded runtime pool/timeouts",
+      "evidence": "backend/data/round7-postgres-expanded.xml"
+    },
+    {
+      "id": "R7-BUG-003",
+      "severity": "P1",
+      "status": "FIXED_LOCAL_HOSTED_PENDING",
+      "cause": "Previous deployment configuration targeted Netlify and lacked Render-specific exact API origin enforcement",
+      "fix": "Render Static Site Blueprint plus frozen build and exact CSP",
+      "evidence": "backend/data/round7-render-schema.json; backend/data/round7-render-build-index.html"
+    },
+    {
+      "id": "R7-HARNESS-001",
+      "severity": "test",
+      "status": "FIXED_VERIFIED",
+      "cause": "Round 6 trace canary supplied a fake PostgreSQL URI with actual SQLite fixture, conflicting with newly required fail-closed durable admission",
+      "fix": "Trace test uses a synthetic SQLite canary matching actual fixture; separate mismatch test verifies no provider dispatch",
+      "evidence": "backend/data/round7-sqlite-full.xml; backend/data/round7-trace-retest.xml"
+    },
+    {
+      "id": "R7-BUG-004",
+      "severity": "P0",
+      "status": "FIXED_LOCAL_HOSTED_PENDING",
+      "cause": "PostgreSQL ORM INSERT rowcount unreliable; first idempotent create tried reading nonexistent receipt target and returned 404.",
+      "fix": "Use INSERT ON CONFLICT DO NOTHING RETURNING object_id; sequential and concurrent same-key event/incident regressions.",
+      "evidence": "backend/data/round7-postgres-resume.xml; backend/data/round7-postgres-fix.xml; backend/data/round7-sqlite-fix.xml"
+    },
+    {
+      "id": "R7-BUG-005",
+      "severity": "P1",
+      "status": "FIXED_LOCAL_HOSTED_PENDING",
+      "cause": "Equal-start activities had nondeterministic ordering after restore despite identical database rows.",
+      "fix": "Stable ordering by starts_at, code and id in Event.activities.",
+      "evidence": "backend/data/round7-postgres-fix.xml"
+    },
+    {
+      "id": "R7-HARNESS-002",
+      "severity": "test",
+      "status": "FIXED_VERIFIED",
+      "cause": "Git Bash PATH shim used Windows drive colon and missed test executable.",
+      "fix": "Translate drive prefix to POSIX path; actual failing-startup/recovery regression passed.",
+      "evidence": "backend/data/round7-postgres-startup-retest.xml"
+    },
+    {
+      "id": "R7-HARNESS-003",
+      "severity": "test",
+      "status": "FIXED_VERIFIED",
+      "cause": "New hosted manual rehearsal used ambiguous date/room locators and assumed settings edits preserved READY, plus one initial browser path omission.",
+      "fix": "Exact date/combobox locators, actual browser path, revalidate after settings change and test invalid LIVE placement; final isolated Chromium case passed.",
+      "evidence": "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+    },
+    {
+      "id": "R7-HARNESS-004",
+      "severity": "test",
+      "status": "MITIGATED_EVIDENCE_LIMITATION",
+      "cause": "Initial Playwright rehearsal did not supply separate output directory; default test-results cleanup removed earlier ignored JSON reports.",
+      "fix": "All subsequent runs use separate output paths; retained HTML report archives individually extracted to sanitized summary index. Previous 7-case Round 7 report exact PASS preserved; prior tracked Round 1–6 reports preserved. Original missing raw JSON files not reconstructed as originals.",
+      "evidence": "backend/data/round7-browser-html-evidence-index.json; frontend/playwright-report/round6-chromium-controlled-round7-regression/index.html"
+    }
+  ],
+  "resources": [
+    {
+      "provider": "Neon",
+      "kind": "organization",
+      "id": "org-ancient-bird-55991345",
+      "plan": "free",
+      "projects_observed": 1,
+      "status": "verified",
+      "observed_utc": "2026-12-18T19:57:49.757502+00:00",
+      "usage_limits_verified": true
+    },
+    {
+      "provider": "Neon",
+      "kind": "project",
+      "id": "shy-mode-67514239",
+      "region": "aws-eu-central-1",
+      "database": "missionflow",
+      "role": "missionflow_owner",
+      "branch": "br-muddy-math-bgl2gu09",
+      "compute": "ep-gentle-bread-bg8mmujb",
+      "plan": "free",
+      "pg_version": 16,
+      "compute_min_cu": 0.25,
+      "compute_max_cu": 0.25,
+      "idle_suspend_seconds": 300,
+      "history_retention_seconds": 21600,
+      "migration_revision": "v4_operational_admission",
+      "status": "connected_tls_migrated_empty",
+      "observed_utc": "2026-12-18T20:11:31.536565+00:00",
+      "compute_state": "idle"
+    },
+    {
+      "provider": "Render",
+      "kind": "workspace",
+      "id": "tea-d1in2bp5pdvs73f5fd20",
+      "plan": "Hobby",
+      "has_payment_card": false,
+      "unrelated_services": 5,
+      "status": "authenticated_no_missionflow_services",
+      "observed_utc": "2026-12-18T19:57:49.757502+00:00"
+    },
+    {
+      "provider": "Gemini",
+      "kind": "project",
+      "id": "gen-lang-client-0518197932",
+      "plan": "Free",
+      "model": "gemini-3.5-flash-lite",
+      "provider_rpm": 15,
+      "provider_tpm": 250000,
+      "provider_rpd": 500,
+      "key_matches": true,
+      "status": "verified_no_calls",
+      "observed_utc": "2026-12-18T19:57:49.757502+00:00"
+    }
+  ],
+  "operations": [
+    {
+      "operation": "Official Neon CLI install",
+      "status": "SUCCESS",
+      "version": "9.19.3",
+      "command": "npm install -g neon@latest",
+      "scope": "local user",
+      "cost": "none"
+    },
+    {
+      "operation": "Neon browser login",
+      "status": "SUCCESS",
+      "profile": "missionflow-round7",
+      "credential_storage": "OS keyring",
+      "scope": "owner-authorized authentication"
+    },
+    {
+      "operation": "Official Neon Codex plugin install",
+      "status": "SUCCESS",
+      "version": "3.1.5",
+      "command": "neon plugins --agent codex -y",
+      "scope": "local user",
+      "mcp": "https://mcp.neon.tech/mcp",
+      "skills": 7,
+      "restart_required": true
+    },
+    {
+      "operation": "Neon org/project inventory",
+      "status": "SUCCESS",
+      "scope": "read-only",
+      "plan": "free",
+      "projects": 0
+    },
+    {
+      "timestamp": "2026-12-18T19:57:49.757502+00:00",
+      "provider": "Neon",
+      "operation": "create dedicated project; migrate empty schema and verify",
+      "resource_id": "shy-mode-67514239",
+      "plan": "free",
+      "status": "success",
+      "observed": "PG16 Frankfurt 0.25 CU; direct client TLS; exact Alembic head; no application records.",
+      "evidence": "backend/data/round7-neon-app-evidence.json"
+    }
+  ],
+  "live_gemini": {
+    "authorized_cumulative_ceiling": 24,
+    "actual_attempts": 0,
+    "reserved_or_uncertain_slots": 0,
+    "last_attempt_utc": null,
+    "provider_limit_verified": true,
+    "ledger_path": "backend/data/round7-hosted-gemini-ledger.json (will be created upon first approved reservation)"
+  },
+  "build_deploy_budget": {
+    "builds": 0,
+    "deploys": 0,
+    "remaining_verified_allowance": "500 build minutes and shared 750 compute hours, 5 GB bandwidth observed; no card and $0 pipeline spend limit; recheck before deployment."
+  },
+  "next_action": "Explicit owner branch/push/publication approval required. Then create exact reviewed release branch, commit scoped source/docs, scan, push and provision Render Free API and Static. Verify quotas before live runner. No remaining running local subprocesses.",
+  "local_worktree": [
+    " M README.md",
+    " M backend/.env.example",
+    " M backend/alembic/env.py",
+    " M backend/app/ai/providers.py",
+    " M backend/app/config.py",
+    " M backend/app/database.py",
+    " M backend/app/dependencies.py",
+    " M backend/app/main.py",
+    " M backend/app/models.py",
+    " M backend/start.sh",
+    " M backend/tests/conftest.py",
+    " M backend/tests/test_qa_round6_provider.py",
+    " M backend/tests/test_qa_round6_security.py",
+    " M backend/tests/test_v4_workflows.py",
+    " M docs/deployment.md",
+    " M docs/requirements-traceability.md",
+    " M frontend/package.json",
+    " M frontend/vite.config.ts",
+    " D netlify.toml",
+    " M render.yaml",
+    " M tests/test-run-ledger.md",
+    "?? backend/alembic/versions/v4_operational_admission.py",
+    "?? backend/app/scripts/set_ai_enabled.py",
+    "?? backend/app/services/durable_admission.py",
+    "?? backend/tests/test_qa_round7_postgres.py",
+    "?? docs/qa-round-7-cloud-inventory.md",
+    "?? docs/qa-round-7-evidence.md",
+    "?? docs/qa-round-7-progress.md",
+    "?? docs/qa-round-7-results.json",
+    "?? docs/qa-round-7-resume.md",
+    "?? docs/qa-round-7-spec.md",
+    "?? docs/qa-round-7-verification.md",
+    "?? docs/qa-round-7.md"
+  ]
+}

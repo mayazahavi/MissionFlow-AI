@@ -1,0 +1,17 @@
+# QA Round 7 cloud inventory
+
+Render: login required, workspace/plan/usage unknown. Neon: login required, organization/plan/projects unknown. AI Studio: login required, current free-tier project/model/limits unknown. Existing local Gemini configuration present. No API keys for Render or Neon detected in environment. No service created, no deploy, no live provider dispatch.
+Public documentation confirms free compute/static options, Neon Free limits and per-project Gemini limits; account-side evidence remains mandatory.
+- 2026-12-18T15:13:15.6300957+00:00 — Neon CLI 9.19.3 installed locally. No organization/project verified; owner sign-in pending. No resources provisioned.
+- 2026-12-18T15:17:29.1372854+00:00 — Neon owner authentication confirmed by CLI, dedicated keyring profile missionflow-round7; organization plan, allowances and project inventory still to verify. No resource created.
+- 2026-12-18T15:24:09.5030220+00:00 — Neon read-only account evidence: organization org-ancient-bird-55991345; plan free; projects observed 0. No project/database/region/connection yet. Official Neon plugin 3.1.5 enabled, MCP URL https://mcp.neon.tech/mcp, restart pending. Do not create resources before completing account cost verification. Render and Gemini account gates still pending.
+- 2026-12-18T15:29:25.5808642+00:00 — After Codex restart, authenticated Neon CLI read-only list again confirmed org-ancient-bird-55991345 plan free, zero projects. MCP tools not listed in this session; CLI verified. Render/Gemini sign-in still pending.
+- 2026-12-18T19:40:11.6811951+00:00 — Render authenticated workspace My Workspace (Hobby, no payment card); five existing unrelated services, 0/750 hours, 5/25 included services, 0/5GB included bandwidth, 0/500 pipeline minutes, 0 dollars build spend limit and current/projected bill. Exact GitHub repository listed. Gemini Default project gen-lang-client-0518197932 shows Free tier, Gemini 3.5 Flash Lite 15 RPM, 250K TPM, 500 RPD, zero usage on 1-day chart after enabling all-model view; 28-day historical peak not current usage. Account-side key match/owner branch confirmation pending. No project/resource mutations.
+
+- 2026-12-18T19:46:27.153866+00:00 — Render CLI authenticated in private ignored config; existing key matches Free AI Studio project (boolean only). Proposed Neon Frankfurt PG16, one dedicated project/database/role, 0.25 CU fixed and default free scale to zero. No cloud writes or Render publication before this checkpoint.
+
+- 2026-12-18T19:49:50.6544352Z — Sole Neon project created (shy-mode-67514239), PostgreSQL 16, Frankfurt, branch main br-muddy-math-bgl2gu09, missionflow DB, missionflow_owner, read/write compute ep-gentle-bread-bg8mmujb 0.25 CU fixed, plan default idle suspension 300s, 21600s history retention. Direct TLS URI saved privately, never printed. CLI docs: https://github.com/neondatabase/agent-skills/blob/main/skills/neon-postgres/SKILL.md.
+
+- 2026-12-18T19:57:49.757502+00:00 — Actual production app connection to new dedicated Neon successful; libpq TLS verified, revision v4_operational_admission, zero users/events, AI switch disabled. Current provider project retention 6h; actual free backup/restore local drill verified. No Render resource yet.
+
+- 2026-12-18T20:11:31.536565+00:00 — Later read-only management check confirmed Neon endpoint current_state idle, fixed 0.25 CU, default suspension and Free organization still present. No periodic keepalive. Render API/static services not created. Publication awaits exact branch confirmation.

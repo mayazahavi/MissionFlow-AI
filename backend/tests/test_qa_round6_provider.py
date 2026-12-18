@@ -49,7 +49,7 @@ def test_r6_006a_019a_scoped_workflow_provider_context_and_persisted_correlation
 ):
     # A transport-only substitute exercises the actual Gemini encoder, validator and ledger.
     # Every test credential and record is synthetic; HTTPX never opens a network connection.
-    from app import main
+    from app import database, main
 
     other = register(client, "qa6-context-other@example.com")
     root, event_id, _, projector = equipment_event(client, manager_headers)
@@ -80,6 +80,17 @@ def test_r6_006a_019a_scoped_workflow_provider_context_and_persisted_correlation
     settings = Settings(_env_file=None, ai_provider="gemini", gemini_api_key=key)
     factory = sessionmaker(bind=db_session.get_bind(), autoflush=False, expire_on_commit=False)
     monkeypatch.setattr(main, "SessionLocal", factory)
+    postgres = db_session.get_bind().dialect.name == "postgresql"
+    if postgres:
+        # Round 7 reuses the exact transport and authority oracle on genuine PG.
+        # The only changes are the isolated engine and a generous controlled budget.
+        settings = settings.model_copy(update={
+            "database_url": db_session.get_bind().url.render_as_string(hide_password=False),
+            "ai_requests_per_minute": 100,
+            "ai_input_tokens_per_minute": 1_000_000,
+        })
+        monkeypatch.setattr(database, "engine", db_session.get_bind())
+        monkeypatch.setattr(main, "engine", db_session.get_bind())
     monkeypatch.setattr(planning, "get_settings", lambda: settings)
     budget = UsageBudget(100, 1_000_000, 100)
     monkeypatch.setattr(providers, "server_budget", lambda *_: budget)
@@ -257,6 +268,12 @@ def test_r6_006a_019a_scoped_workflow_provider_context_and_persisted_correlation
         assert isolated.get("/api/v1/events", headers=manager_headers).json() == portfolio_before
 
     with factory() as reader:
+        if postgres:
+            from app.models import OperationalAttempt
+
+            assert len(list(reader.scalars(select(OperationalAttempt).where(
+                OperationalAttempt.scope == "ai"
+            )))) == len(manifest)
         persisted = list(reader.scalars(select(AIExecution)))
         roles = {row.role for row in persisted}
         assert {role for role, _ in ROLE_CONTRACTS} <= roles

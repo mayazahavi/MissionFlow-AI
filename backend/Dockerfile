@@ -2,7 +2,8 @@ FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
-RUN groupadd --system missionflow && useradd --system --gid missionflow missionflow
+# Render runtime secret files are readable by group 1000.
+RUN groupadd --gid 1000 missionflow && useradd --system --gid missionflow missionflow
 COPY pyproject.toml alembic.ini ./
 COPY app ./app
 COPY alembic ./alembic

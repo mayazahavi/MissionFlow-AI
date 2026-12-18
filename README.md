@@ -93,7 +93,7 @@ docker compose -f infrastructure/docker-compose.yml ps
 
 Open [MissionFlow at http://127.0.0.1:8080](http://127.0.0.1:8080). Compose starts PostgreSQL in a named volume, runs Alembic before starting the Backend, and serves the built frontend through an Nginx API proxy. `docker compose -f infrastructure/docker-compose.yml down` stops the services and retains the database volume.
 
-See [Cloud deployment](docs/deployment.md) for the production settings, free-tier considerations, deployment commands, and post-deploy checks. The cloud resources are prepared for a later deployment.
+See [Cloud deployment](docs/deployment.md) for the Render Static Site, Render Docker API and Neon PostgreSQL configuration, free-tier account gates and post-deploy checks. [QA Round 7](docs/qa-round-7.md) and its [cloud inventory](docs/qa-round-7-cloud-inventory.md) track actual deployment readiness and verified service status.
 
 ## Tests and dependencies
 

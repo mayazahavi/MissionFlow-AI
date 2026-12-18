@@ -93,3 +93,7 @@ The [Round 6 verification matrix](qa-round-6-verification.md) maps each acceptan
 | G6 · New-account operational journey | R6-018/022 use the Round 5 end-to-end journey across real engines, plus R6-020A restart and readback. | Round 6 local gate passed. |
 
 Scoped OWASP and WCAG evidence is described in the [defensive review and browser matrix](qa-round-6.md). Hosted configuration, production PostgreSQL and rollout evidence remain in Round 7 scope.
+
+### Round 7 interim verification (local)
+
+Preserve all Round 1–6 requirement results. Actual PostgreSQL 16.16 isolated regression verifies critical authorization, schedule constraints, rollback, stale-version behavior, controlled four-workflow provider transport and simulation isolation. New durable quota and migration/connection recovery plus isolated backup/restore have native PostgreSQL evidence. Official Render Blueprint and local frontend build passed. Current managed Neon PostgreSQL 16.16 TLS connection verified, clean migration/idempotence and production-configured local FastAPI readiness passed. Render/Gemini Free entitlements verified. Actual Render deployment and hosted workflows remain unverified. All 77 Round 7 subcases and scope evidence are recorded in [the Round 7 matrix](qa-round-7-verification.md).

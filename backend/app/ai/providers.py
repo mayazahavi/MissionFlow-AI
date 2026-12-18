@@ -23,6 +23,7 @@ from app.ai.language import prose_instruction
 from pydantic import BaseModel, ValidationError
 
 from app.config import Settings
+from app.services.durable_admission import AdmissionDenied, DurableAdmission, ai_manager_id
 from app.schemas import (
     CandidatePlan,
     CandidatePlanSet,
@@ -329,6 +330,8 @@ class StructuredLiveProvider(AIProvider):
         self.settings = settings
 
     async def run(self, role: str, instruction: str, data: dict, schema: type[SchemaT]) -> SchemaT:
+        if not self.settings.ai_dispatch_enabled:
+            raise AIProviderError("AI_DISABLED", "AI is temporarily disabled. Manual tools remain available.", retryable=False)
         prompt = json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=str)
         size = (
             len(prompt.encode())
@@ -341,11 +344,20 @@ class StructuredLiveProvider(AIProvider):
                 "The context is too large. Reduce the request scope.",
                 retryable=False,
             )
-        budget = server_budget(
-            self.settings.ai_requests_per_minute,
-            self.settings.ai_input_tokens_per_minute,
-            self.settings.ai_requests_per_day,
-        )
+        durable = self.settings.database_url.startswith(("postgresql+psycopg://", "postgresql://", "postgres://"))
+        if durable:
+            from app.database import engine
+
+            manager_id = ai_manager_id.get()
+            if engine.dialect.name != "postgresql" or manager_id is None:
+                raise AIProviderError("ADMISSION_UNAVAILABLE", "AI admission is unavailable. Try again shortly.", retryable=False)
+            budget = DurableAdmission(engine, self.settings)
+        else:
+            budget = server_budget(
+                self.settings.ai_requests_per_minute,
+                self.settings.ai_input_tokens_per_minute,
+                self.settings.ai_requests_per_day,
+            )
         repair = ""
         for attempt in range(self.settings.ai_max_retries + 1):
             started = monotonic()
@@ -359,7 +371,16 @@ class StructuredLiveProvider(AIProvider):
                     raise AIProviderError(
                         "AI_OUTPUT_INVALID", _INVALID_OUTPUT_MESSAGE, retryable=False
                     )
-                budget.consume(attempt_size)
+                if isinstance(budget, DurableAdmission):
+                    try:
+                        await asyncio.to_thread(budget.consume_ai, manager_id, attempt_size)
+                    except AdmissionDenied as exc:
+                        raise AIProviderError(exc.code, str(exc), retryable=False, retry_after=exc.retry_after) from None
+                else:
+                    budget.consume(attempt_size)
+                remaining = workflow_deadline.get() - monotonic()
+                if remaining <= 0:
+                    raise AIProviderError("AI_TIMEOUT", "The AI workflow reached its time limit.", retryable=False)
                 timeout = min(remaining, self.settings.ai_timeout_seconds)
                 async with asyncio.timeout(timeout):
                     output, usage = await self._generate(
