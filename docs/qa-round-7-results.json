@@ -4,7 +4,7 @@
   "spec_sha256": "254d1e1eaf50324aa0a511e65ba2f778504414bd8314a498651e16befd845afd",
   "phase": "E_COMPLETE",
   "active_case": null,
-  "last_checkpoint_utc": "2026-12-19T01:24:17.596279+00:00",
+  "last_checkpoint_utc": "2026-12-19T01:27:02.575690+00:00",
   "cases": [
     {
       "id": "R7-000A",
@@ -2756,18 +2756,15 @@
     "deploys": 5,
     "remaining_verified_allowance": "Hobby, no card, $0.00 unbilled and projected after all hosted AI workflows. Included 750 hours, 25 services, 5 GB and 500 pipeline minutes; dashboard usage may lag."
   },
-  "next_action": "Round 7 complete. Commit/push final test/report-only changes to approved codex/qa-round-7, verify remote HEAD, await owner review. No redeploy or Round 8.",
-  "local_worktree": [
-    " M docs/deployment.md",
-    " M docs/qa-round-7-cloud-inventory.md",
-    " M docs/qa-round-7-evidence.md",
-    " M docs/qa-round-7-progress.md",
-    " M docs/qa-round-7-results.json",
-    " M docs/qa-round-7-resume.md",
-    " M docs/qa-round-7-verification.md",
-    " M docs/qa-round-7.md",
-    " M docs/requirements-traceability.md",
-    " M frontend/e2e/qa-round7-hosted.spec.ts",
-    " M tests/test-run-ledger.md"
-  ]
+  "next_action": "Round 7 complete and final verification reports published. Await owner review; no further tests, deployment or Round 8.",
+  "local_worktree": [],
+  "publication_receipt": {
+    "verified_utc": "2026-12-19T01:27:02.575690+00:00",
+    "branch": "codex/qa-round-7",
+    "published_report_commit": "05b7a4027eeb630e6ec845749bb7932eeb10f9b0",
+    "remote_head_matched": true,
+    "worktree_clean_at_verification": true,
+    "runtime_diff_from_deployed_sha": [],
+    "followup": "report-only receipt"
+  }
 }
