@@ -6,6 +6,10 @@ The reliability update adds durable approved outages, early resource restoration
 
 See [the reliability walkthrough](docs/reliability-walkthrough.md) for Windows restart commands, a multi-incident smoke test, and opt-in live Gemini tests.
 
+## Course deployment
+
+Open the [live MissionFlow AI application](https://missionflow-web.onrender.com) and register a personal account to explore the manual and AI-assisted workflows. Both Render services deploy changes from `main` automatically. The Free service may take longer to respond after periods of inactivity. See the [deployment runbook](docs/deployment.md) and [Round 7 verification report](docs/qa-round-7.md) for the architecture, quota limits and verified acceptance evidence.
+
 ## Local setup on Windows
 
 Use Python 3.12, Node.js 24 LTS and pnpm 11.25.0. The project also supports Python 3.11–3.13. Python 3.14 is outside the supported dependency range.

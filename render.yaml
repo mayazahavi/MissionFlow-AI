@@ -4,7 +4,7 @@ services:
     runtime: docker
     plan: free
     rootDir: backend
-    branch: codex/qa-round-7
+    branch: main
     dockerfilePath: ./Dockerfile
     healthCheckPath: /ready
     autoDeployTrigger: commit
@@ -43,7 +43,7 @@ services:
     name: missionflow-web
     runtime: static
     rootDir: frontend
-    branch: codex/qa-round-7
+    branch: main
     autoDeployTrigger: commit
     previews:
       generation: "off"
