@@ -72,7 +72,7 @@ export function ResourcesPage() {
       <EmptyState title={search ? "No matching resources" : `No ${labels.title.toLowerCase()} yet`}
         message={search ? "Try a name, capability or resource code." : "Add resources to use them in the schedule."} />}
     <Dialog open={creating || Boolean(selected)} onOpenChange={open => { if (!open) { setCreating(false); setEditing(false); select(); } }}
-      title={creating ? `Add ${labels.singular}` : selected?.name ?? "Resource"} description={`Availability uses ${event.timezone}.`} className="side-dialog">
+      title={creating ? `Add ${labels.singular}` : selected?.name ?? "Resource"} description={`Availability uses ${event.timezone}.`} placement="side">
       {creating || editing ? <ResourceForm key={selected?.id ?? tab} resource={creating ? undefined : selected} kind={creating ? tab : selected?.kind ?? tab}
         saved={async (row) => { await refresh(); setCreating(false); setEditing(false); select(row.id); }} /> :
         selected && <div className="grid gap-5">

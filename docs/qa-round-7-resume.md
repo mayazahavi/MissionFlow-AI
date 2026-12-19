@@ -11,3 +11,9 @@ Checkpoint 2026-12-18T20:11:31.536565+00:00. Acceptance matrix {'PASS': 37, 'IN_
 7. Gemini key verified against Free project (15 RPM/250K TPM/500 RPD). No paid use. After secure host env and verified quota gate, use backend `python -m tests.run_round7_hosted_live A --web <actual-web-origin> --api <actual-api-origin> --database-uri-file data/round7-release-private/database-url.txt --confirm-free-budget`, then B/C/D individually after saved 65s cooldown and actual entitlement checks. Runner reserves before dispatch and uses real hosted browser; global durable switch closed after case, private ledger persists. If interrupted reconcile STARTED entry and **disable AI gate before further dispatch**, don't zero counters. 24 cumulative incl uncertain; 8/min, max 12 per batch, stop on quota. No Round 8.
 
 Owner approval received 2026-12-18T20:12:46.4262014Z. Proceed with exact branch push and Free-only Render provisioning. No further owner publication approval required.
+
+Release branch pushed b7a48a6956aacd9aa1200034bbdaafb3afb748fb. Next R7-011A create Free API only after re-listing current service inventory to avoid duplicates.
+
+Actual Render services created, both initial deployments Live. Exact CORS/AI env saved and static header/rewrite saved. Before any repeat creation inspect IDs srv-dcip7vutlv9c738j8n4g and srv-dcip868n74is739ig6p0. Next one API redeploy, then host verification.
+
+2026-12-19T00:51:15.9638240Z — Both Render services operational, actual public 3 and manual/security 2 PASS. A real Gemini 1 PASS and 1 charged. B failed before dispatch due production CSS drawer offscreen; 0 actual / 5 charged conservatively. Product fix underway in shared Dialog placement, build session 2413, E2E typecheck PASS. Next run local prod preview, push fix on codex/qa-round-7 and redeploy static; retain already-verified A, retry B after cooldown then C/D. 6/24 charged. No further main merge or paid service.

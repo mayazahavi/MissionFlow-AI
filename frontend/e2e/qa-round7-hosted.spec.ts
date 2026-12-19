@@ -172,6 +172,24 @@ test("R7-014 manual event, assignments, validation, lifecycle and owner isolatio
     expect(Date.parse(draft.event.starts_at)).toBe(Date.parse(at("09:00")));
     expect(draft.resources).toHaveLength(4);
     expect(draft.activities.every(item => item.duration_minutes === 60 && !item.starts_at && !item.room_id)).toBe(true);
+    // Production CSS optimization must not translate a right-aligned drawer
+    // using the centered dialog's utilities. Check both desktop and mobile.
+    for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await page.goto(`${root}/schedule`);
+      await page.getByRole("button", { name: "AI Planner", exact: true }).click();
+      const planner = page.getByRole("dialog", { name: "AI Schedule Planner" });
+      await expect(planner).toBeVisible();
+      const box = await planner.boundingBox();
+      expect(box).not.toBeNull();
+      expect(Math.abs(box!.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box!.x + box!.width - size.width)).toBeLessThanOrEqual(1);
+      const generate = planner.getByRole("button", { name: "Generate preview", exact: true });
+      await generate.scrollIntoViewIfNeeded();
+      await expect(generate).toBeInViewport();
+      await planner.getByRole("button", { name: "Close", exact: true }).click();
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
     for (const [index, title] of ["Opening", "Workshop"].entries()) {
       const item = draft.activities.find(activity => activity.title === title)!;
       await page.goto(`${root}/schedule?activity=${item.id}`);

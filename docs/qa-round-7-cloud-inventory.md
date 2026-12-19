@@ -15,3 +15,5 @@ Public documentation confirms free compute/static options, Neon Free limits and 
 - 2026-12-18T19:57:49.757502+00:00 — Actual production app connection to new dedicated Neon successful; libpq TLS verified, revision v4_operational_admission, zero users/events, AI switch disabled. Current provider project retention 6h; actual free backup/restore local drill verified. No Render resource yet.
 
 - 2026-12-18T20:11:31.536565+00:00 — Later read-only management check confirmed Neon endpoint current_state idle, fixed 0.25 CU, default suspension and Free organization still present. No periodic keepalive. Render API/static services not created. Publication awaits exact branch confirmation.
+
+- 2026-12-18T20:17:22.5294752Z — Render Free web service srv-dcip7vutlv9c738j8n4g Frankfurt /ready URL https://missionflow-api-yq52.onrender.com, static srv-dcip868n74is739ig6p0 URL https://missionflow-web.onrender.com. Initial deploy IDs dep-dcip80etlv9c738j8pl0 and dep-dcip86gn74is739ig7tg, both Live at b7a48a6956aacd9aa1200034bbdaafb3afb748fb. CORS exact and AI_ENABLED true saved, global control false. Static rewrite and headers saved. No paid service.

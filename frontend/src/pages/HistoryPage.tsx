@@ -70,7 +70,7 @@ export function HistoryPage() {
           </button>
         </li>;
         })}</ol>}
-    <Dialog open={Boolean(selected)} onOpenChange={open => !open && showAudit()} title="Audit details" description={selected && auditAction(selected)} className="side-dialog"
+    <Dialog open={Boolean(selected)} onOpenChange={open => !open && showAudit()} title="Audit details" description={selected && auditAction(selected)} placement="side"
       onCloseAutoFocus={e => { if (selectedTrigger.current?.isConnected) { e.preventDefault(); selectedTrigger.current.focus({ preventScroll: true }); } }}>
       {selected && <div className="audit-detail">
         <dl className="audit-meta">

@@ -220,11 +220,11 @@ export function SchedulePage() {
     </section> : !activities.length && <EmptyState title="Your schedule is empty" message="Add activities to start planning available time and resources." />}
 
     <Dialog open={Boolean(selectedItem) || (selected === "new" && !readonly)} onOpenChange={open => !open && selectActivity(null)}
-      title={selectedItem ? "Activity details" : "Add activity"} description={`All times use ${event.timezone}.`} className="side-dialog">
+      title={selectedItem ? "Activity details" : "Add activity"} description={`All times use ${event.timezone}.`} placement="side">
       <ActivityEditor key={selected ?? "new"} readonly={readonly} item={selectedItem} snapshot={snapshot} saved={async () => { await refresh(); selectActivity(null); }} />
     </Dialog>
     <Dialog open={planner && !readonly} onOpenChange={open => !busy && setPlanner(open)} title="AI Schedule Planner"
-      description={`${activities.length} ${activities.length === 1 ? "activity" : "activities"} · ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} · ${resources.filter(r => r.kind === "STAFF").length} staff`} className="side-dialog ai-dialog">
+      description={`${activities.length} ${activities.length === 1 ? "activity" : "activities"} · ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} · ${resources.filter(r => r.kind === "STAFF").length} staff`} placement="side" className="ai-dialog">
       {!proposal && plannerForm}
       <Failure error={plannerError} />
       {!result && !busy && Boolean(savedPreviews.data?.length) && <div className="mt-4">

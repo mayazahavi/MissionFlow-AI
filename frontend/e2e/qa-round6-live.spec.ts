@@ -193,6 +193,22 @@ test(`R6-021B ${provider} plans the exact local slots before approval`, async ({
   const headers = await manager(page, request, `qa6-${provider}-b`);
   const root = await operations(request, headers, false);
   const before = await state(request, root, headers);
+  if (hosted) {
+    const foreignPassword = "QA7ForeignManager123!";
+    const foreignAccount = await request.post("/api/v1/auth/register", { data: {
+      full_name: "QA7 Foreign AI Reviewer", email: `qa7-foreign-ai-${crypto.randomUUID()}@example.com`,
+      password: foreignPassword, password_confirmation: foreignPassword,
+    } });
+    expect(foreignAccount.status()).toBe(201);
+    const foreign = { Authorization: `Bearer ${(await foreignAccount.json()).access_token}` };
+    const denied = await request.post(`/api/v1${root}/schedule/plan`, {
+      headers: { ...foreign, "If-Match": String(before.snapshot.event.version) }, data: { text: "Plan this synthetic event" },
+    });
+    expect(denied.status()).toBe(404);
+    expect(await state(request, root, headers)).toEqual(before);
+    expect(await read(request, "/events", foreign)).toEqual([]);
+    await info.attach("foreign-ai-denied", { contentType: "application/json", body: JSON.stringify({ status: denied.status(), requestId: denied.headers()["x-request-id"] }) });
+  }
   await page.goto(`${root}/schedule`);
   await page.getByRole("button", { name: "AI Planner", exact: true }).click();
   await page.getByLabel("Scheduling preferences").fill("Schedule Alpha in Room A and Beta in Room B from 10:00 to 11:00 on May 20, 2027 in the event time zone. Keep Gamma in Room A from 11:15 to 11:45. Preserve the AV and projector requirements and the 15-minute Alpha-to-Gamma gap. Explain in English.");

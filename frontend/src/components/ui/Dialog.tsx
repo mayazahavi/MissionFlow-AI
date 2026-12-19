@@ -11,6 +11,7 @@ export function Dialog({
   description,
   children,
   className,
+  placement = "center",
   onOpenAutoFocus,
   onCloseAutoFocus,
 }: {
@@ -20,6 +21,7 @@ export function Dialog({
   description?: string;
   children: ReactNode;
   className?: string;
+  placement?: "center" | "side";
   onOpenAutoFocus?: (event: Event) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
@@ -46,7 +48,10 @@ export function Dialog({
           }}
           {...(!description && { "aria-describedby": undefined })}
           className={cn(
-            "mission-dialog fixed left-1/2 top-1/2 z-50 w-[min(680px,calc(100%-28px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl",
+            "mission-dialog fixed z-50 border border-[var(--border)] bg-[var(--surface)] shadow-2xl",
+            placement === "side"
+              ? "side-dialog"
+              : "left-1/2 top-1/2 w-[min(680px,calc(100%-28px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl",
             className,
           )}
         >

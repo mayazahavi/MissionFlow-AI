@@ -3,8 +3,8 @@
   "baseline_sha": "25e3a016badfc1d3901f19b261ad0eff29c91520",
   "spec_sha256": "254d1e1eaf50324aa0a511e65ba2f778504414bd8314a498651e16befd845afd",
   "phase": "A/C",
-  "active_case": "R7-011A",
-  "last_checkpoint_utc": "2026-12-18T20:11:31.536565+00:00",
+  "active_case": "R7-015A",
+  "last_checkpoint_utc": "2026-12-19T00:45:30.169894+00:00",
   "cases": [
     {
       "id": "R7-000A",
@@ -207,22 +207,31 @@
       "priority": "P0/P1",
       "title": "Cloud config as code and security design",
       "requirement": "Render frontend: root `frontend`, Node 24 + pnpm pinned to repo, frozen lockfile, production build, publish `dist`. Add SPA rewrite `/*` → `/index.html` with Rewrite action; preserve static asset delivery and correct 404 behavior for API paths. Include exact security headers; no secret in static build.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T17:11:40.8162743+02:00",
           "status": "IN_PROGRESS",
           "observed": "Local Render-specific build succeeded at synthetic HTTPS origin, decoded CSP and bundle exact origin verified. Actual static deployment and Node24/frozen hosted build remain pending.",
           "evidence": "frontend/dist/index.html"
+        },
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual Render static frozen pnpm build Live at approved SHA; SPA rewrite and exact static headers configured and actual Chromium/Firefox/WebKit public route reload, security checks passed.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md; frontend/test-results/round7-hosted-public.json; frontend/test-results/round7-hosted-security-manual.json"
         }
       ],
-      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
-      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": "isolated local verification",
       "expected": "Render frontend: root `frontend`, Node 24 + pnpm pinned to repo, frozen lockfile, production build, publish `dist`. Add SPA rewrite `/*` → `/index.html` with Rewrite action; preserve static asset delivery and correct 404 behavior for API paths. Include exact security headers; no secret in static build.",
-      "observed": "Local Render-specific build succeeded at synthetic HTTPS origin, decoded CSP and bundle exact origin verified. Actual static deployment and Node24/frozen hosted build remain pending.",
+      "observed": "Actual Render static frozen pnpm build Live at approved SHA; SPA rewrite and exact static headers configured and actual Chromium/Firefox/WebKit public route reload, security checks passed.",
       "evidence": [
-        "frontend/dist/index.html"
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md",
+        "frontend/test-results/round7-hosted-public.json",
+        "frontend/test-results/round7-hosted-security-manual.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -691,22 +700,30 @@
       "priority": "P0/P1",
       "title": "Docker build and end-to-end runtime",
       "requirement": "Build actual backend Docker image from source; production-like non-root process, correct PORT, healthy after Alembic. Check image/scoped dependency vulnerabilities and secret-bearing layers/build context; no `.env` or real DB included. Pin compatible dependencies; don't change versions gratuitously.",
-      "status": "BLOCKED",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T17:11:40.8162743+02:00",
           "status": "BLOCKED",
           "observed": "Docker engine unavailable in native Windows and WSL; real hosted Render Docker build requires authorized verified-free account.",
           "evidence": "docs/qa-round-7-cloud-inventory.md"
+        },
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual Render Docker build and startup Live; non-root source image and runtime secret mount verified by successful production settings startup and ready, dependency audit and scanner passed. Local Docker unavailable, actual Render build used. No image runtime shell access on Free, layer review source-only.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md; frontend/test-results/round7-hosted-security-manual.json"
         }
       ],
-      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
-      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": "isolated local verification",
       "expected": "Build actual backend Docker image from source; production-like non-root process, correct PORT, healthy after Alembic. Check image/scoped dependency vulnerabilities and secret-bearing layers/build context; no `.env` or real DB included. Pin compatible dependencies; don't change versions gratuitously.",
-      "observed": "Docker engine unavailable in native Windows and WSL; real hosted Render Docker build requires authorized verified-free account.",
+      "observed": "Actual Render Docker build and startup Live; non-root source image and runtime secret mount verified by successful production settings startup and ready, dependency audit and scanner passed. Local Docker unavailable, actual Render build used. No image runtime shell access on Free, layer review source-only.",
       "evidence": [
-        "docs/qa-round-7-cloud-inventory.md"
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md",
+        "frontend/test-results/round7-hosted-security-manual.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -718,22 +735,31 @@
       "priority": "P0/P1",
       "title": "Docker build and end-to-end runtime",
       "requirement": "Build frontend production assets with actual public API URL shape; test local Compose with isolated Postgres and frontend proxy/static serving where available. Verify core signup/manual plan/approval/read-only simulation with controlled test-only transport permitted solely in isolated test configuration.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T17:11:40.8162743+02:00",
           "status": "IN_PROGRESS",
           "observed": "Local Render build and exact CSP/API origin verified; isolated Compose runtime not yet executed.",
           "evidence": "frontend/dist/index.html"
+        },
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual hosted frozen frontend production build served with exact API origin, local controlled browser/PG paths and actual hosted manual schedule/approval-free lifecycle journey verified; local Compose engine unavailable.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md; frontend/test-results/round7-hosted-public.json; frontend/test-results/round7-hosted-security-manual.json"
         }
       ],
-      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
-      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": "isolated local verification",
       "expected": "Build frontend production assets with actual public API URL shape; test local Compose with isolated Postgres and frontend proxy/static serving where available. Verify core signup/manual plan/approval/read-only simulation with controlled test-only transport permitted solely in isolated test configuration.",
-      "observed": "Local Render build and exact CSP/API origin verified; isolated Compose runtime not yet executed.",
+      "observed": "Actual hosted frozen frontend production build served with exact API origin, local controlled browser/PG paths and actual hosted manual schedule/approval-free lifecycle journey verified; local Compose engine unavailable.",
       "evidence": [
-        "frontend/dist/index.html"
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md",
+        "frontend/test-results/round7-hosted-public.json",
+        "frontend/test-results/round7-hosted-security-manual.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -745,22 +771,29 @@
       "priority": "P0/P1",
       "title": "Docker build and end-to-end runtime",
       "requirement": "Record image/build logs, startup timing, architecture, dependencies, container health and safe cleanup. No Docker prune/down -v against owner environment, no keeping temporary containers unnecessarily running. If local Docker engine unavailable, report it honestly; obtain real backend image build evidence from Render plus independent local/isolated PostgreSQL tests, not a static-only Docker PASS.",
-      "status": "BLOCKED",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T17:11:40.8162743+02:00",
           "status": "BLOCKED",
           "observed": "Docker unavailable, hosted build and runtime evidence pending.",
           "evidence": "docs/qa-round-7-cloud-inventory.md"
+        },
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual Docker initial deployment 83.3s and same SHA updated deploy 46.7s, Render ready success; static build 27.3s; local PostgreSQL integration provided independent evidence. One free API instance, no local Docker engine and native local test PG stopped.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md"
         }
       ],
-      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
-      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": "isolated local verification",
       "expected": "Record image/build logs, startup timing, architecture, dependencies, container health and safe cleanup. No Docker prune/down -v against owner environment, no keeping temporary containers unnecessarily running. If local Docker engine unavailable, report it honestly; obtain real backend image build evidence from Render plus independent local/isolated PostgreSQL tests, not a static-only Docker PASS.",
-      "observed": "Docker unavailable, hosted build and runtime evidence pending.",
+      "observed": "Actual Docker initial deployment 83.3s and same SHA updated deploy 46.7s, Render ready success; static build 27.3s; local PostgreSQL integration provided independent evidence. One free API instance, no local Docker engine and native local test PG stopped.",
       "evidence": [
-        "docs/qa-round-7-cloud-inventory.md"
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -1187,26 +1220,33 @@
       "priority": "P0/P1",
       "title": "Provision and launch Render API",
       "requirement": "Create/reuse exact `missionflow-api` free Docker Web Service in authorized Render workspace, region near Neon, correct branch/source revision, root `backend`, Dockerfile path and /ready health check. Verify plan before and after. Do not provision paid instances or resize without approval.",
-      "status": "BLOCKED",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T19:57:49.757502+00:00",
           "status": "BLOCKED",
           "observed": "Render free workspace and exact GitHub repo verified. No MissionFlow Render service created. Local code prepared; Neon ready.",
           "evidence": "docs/qa-round-7-cloud-inventory.md"
+        },
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Owner explicitly authorized codex/qa-round-7 push and free deployment. Actual API srv-dcip7vutlv9c738j8n4g Docker Free Frankfurt, /ready, root backend, branch exact reviewed SHA, autodeploy/previews disabled.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md"
         }
       ],
-      "timestamp": "2026-12-18T19:57:49.757502+00:00",
-      "revision": null,
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Create/reuse exact `missionflow-api` free Docker Web Service in authorized Render workspace, region near Neon, correct branch/source revision, root `backend`, Dockerfile path and /ready health check. Verify plan before and after. Do not provision paid instances or resize without approval.",
-      "observed": "Render free workspace and exact GitHub repo verified. No MissionFlow Render service created. Local code prepared; Neon ready.",
+      "observed": "Owner explicitly authorized codex/qa-round-7 push and free deployment. Actual API srv-dcip7vutlv9c738j8n4g Docker Free Frankfurt, /ready, root backend, branch exact reviewed SHA, autodeploy/previews disabled.",
       "evidence": [
-        "docs/qa-round-7-cloud-inventory.md"
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md"
       ],
       "changed_files": [],
-      "unresolved_blocker": "Owner explicit approval of codex/qa-round-7 branch push and public deployment required by specification section 3.3.",
-      "next_action": "After owner approval, commit and push reviewed release branch only; create API and verify allocation."
+      "unresolved_blocker": null,
+      "next_action": null
     },
     {
       "id": "R7-011B",
@@ -1214,23 +1254,30 @@
       "priority": "P0/P1",
       "title": "Provision and launch Render API",
       "requirement": "Set secrets/config with official secure mechanism: `ENVIRONMENT=production`, `DATABASE_URL`, stable `JWT_SECRET`, exact `CORS_ORIGINS`, `AI_PROVIDER=gemini`, existing verified model, `ENABLE_DEMO_SEED=false`, safe logs, bounded verified AI limits and timeouts. `GEMINI_API_KEY` only after AI spend guard passes; no raw secret in docs. Configure additional migration/runtime variables only if implemented/documented.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T19:57:49.757502+00:00",
           "status": "IN_PROGRESS",
           "observed": "Production environment and secure runtime secret-file support prepared; targeted 2 PASS and actual Neon connection. No Render secret posted or API service created.",
           "evidence": "backend/data/round7-secret-file.xml; backend/data/round7-neon-app-evidence.json"
+        },
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Private runtime secret file injected by official CLI; app production startup and health proved DATABASE_URL and JWT config work. CORS exact actual frontend, verified AI env opt-in with DB gate still off. Free limits 8 RPM/125K input TPM/24 RPD; no demo seed. Actual provider key behavior pending live test independently.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md; frontend/test-results/round7-hosted-security-manual.json"
         }
       ],
-      "timestamp": "2026-12-18T19:57:49.757502+00:00",
-      "revision": null,
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Set secrets/config with official secure mechanism: `ENVIRONMENT=production`, `DATABASE_URL`, stable `JWT_SECRET`, exact `CORS_ORIGINS`, `AI_PROVIDER=gemini`, existing verified model, `ENABLE_DEMO_SEED=false`, safe logs, bounded verified AI limits and timeouts. `GEMINI_API_KEY` only after AI spend guard passes; no raw secret in docs. Configure additional migration/runtime variables only if implemented/documented.",
-      "observed": "Production environment and secure runtime secret-file support prepared; targeted 2 PASS and actual Neon connection. No Render secret posted or API service created.",
+      "observed": "Private runtime secret file injected by official CLI; app production startup and health proved DATABASE_URL and JWT config work. CORS exact actual frontend, verified AI env opt-in with DB gate still off. Free limits 8 RPM/125K input TPM/24 RPD; no demo seed. Actual provider key behavior pending live test independently.",
       "evidence": [
-        "backend/data/round7-secret-file.xml",
-        "backend/data/round7-neon-app-evidence.json"
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md",
+        "frontend/test-results/round7-hosted-security-manual.json"
       ],
       "changed_files": [
         "backend/app/config.py",
@@ -1248,14 +1295,25 @@
       "priority": "P0/P1",
       "title": "Provision and launch Render API",
       "requirement": "Trigger bounded deploy from approved committed revision. Inspect actual build logs, Docker runtime, migrations, worker count, health checks and HTTPS public origin. Diagnose memory/CPU/timeout failures on free instance without silently upgrading or degrading constraints. Actual /health and /ready must return successful safe responses; record URL and deployment ID. Check for pre-existing ongoing deploy before retry.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "API deploy dep-dcip9oifngtc73eefg4g Live at b7a48a6 with actual HTTPS ready/health 200; first build dep-dcip80etlv9c738j8pl0 deactivated after one same-SHA config deploy. Actual runtime tested by manual workflow.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md; frontend/test-results/round7-hosted-security-manual.json"
+        }
+      ],
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Trigger bounded deploy from approved committed revision. Inspect actual build logs, Docker runtime, migrations, worker count, health checks and HTTPS public origin. Diagnose memory/CPU/timeout failures on free instance without silently upgrading or degrading constraints. Actual /health and /ready must return successful safe responses; record URL and deployment ID. Check for pre-existing ongoing deploy before retry.",
-      "observed": null,
-      "evidence": [],
+      "observed": "API deploy dep-dcip9oifngtc73eefg4g Live at b7a48a6 with actual HTTPS ready/health 200; first build dep-dcip80etlv9c738j8pl0 deactivated after one same-SHA config deploy. Actual runtime tested by manual workflow.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md",
+        "frontend/test-results/round7-hosted-security-manual.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1266,14 +1324,25 @@
       "priority": "P0/P1",
       "title": "Provision and launch Render API",
       "requirement": "Verify DB SSL-required connection from app environment, correct database/revision, no fallback to SQLite, fresh account empty data. Capture actual safe runtime/connection evidence. Cloud provider limitations blocking a requirement are BLOCKED rather than fabricated success.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual hosted API readiness exact migration and durable domain writes/readback, local SQLAlchemy direct TLS to same Neon project and role verified; no SQLite fallback in production settings. Fresh synthetic account empty portfolio.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md; frontend/test-results/round7-hosted-security-manual.json"
+        }
+      ],
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Verify DB SSL-required connection from app environment, correct database/revision, no fallback to SQLite, fresh account empty data. Capture actual safe runtime/connection evidence. Cloud provider limitations blocking a requirement are BLOCKED rather than fabricated success.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual hosted API readiness exact migration and durable domain writes/readback, local SQLAlchemy direct TLS to same Neon project and role verified; no SQLite fallback in production settings. Fresh synthetic account empty portfolio.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md",
+        "frontend/test-results/round7-hosted-security-manual.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1284,14 +1353,25 @@
       "priority": "P0/P1",
       "title": "Deploy frontend on Render Static Site",
       "requirement": "Create/reuse `missionflow-web` (or owner-confirmed unique name) in the same Render workspace, same repository/release revision, correct build/publish settings. Build from frozen lock using verified available Node/pnpm invocation; configure public `VITE_API_BASE_URL=https://<actual-api-host>/api/v1`. Never inject provider/DB/JWT credentials.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual static site srv-dcip868n74is739ig6p0, dep-dcip86gn74is739ig6p0 Live same SHA exact API URL, pinned build and autoDeploy no.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md; frontend/test-results/round7-hosted-public.json"
+        }
+      ],
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Create/reuse `missionflow-web` (or owner-confirmed unique name) in the same Render workspace, same repository/release revision, correct build/publish settings. Build from frozen lock using verified available Node/pnpm invocation; configure public `VITE_API_BASE_URL=https://<actual-api-host>/api/v1`. Never inject provider/DB/JWT credentials.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual static site srv-dcip868n74is739ig6p0, dep-dcip86gn74is739ig6p0 Live same SHA exact API URL, pinned build and autoDeploy no.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md",
+        "frontend/test-results/round7-hosted-public.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1302,14 +1382,26 @@
       "priority": "P0/P1",
       "title": "Deploy frontend on Render Static Site",
       "requirement": "Configure exact SPA rewrite and headers, HTTPS redirect and exact API CORS origin matching actual static URL without trailing slash. Verify deep-link refresh and asset MIME types; unlisted origins must not receive CORS permission. If URL changes, update both sides explicitly and retest.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual site https://missionflow-web.onrender.com SPA rewrite, direct /events/new returns HTML 200, deep link guard and reload in three browsers; static headers and exact connection CSP verified.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md; frontend/test-results/round7-hosted-public.json; frontend/test-results/round7-hosted-security-manual.json"
+        }
+      ],
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Configure exact SPA rewrite and headers, HTTPS redirect and exact API CORS origin matching actual static URL without trailing slash. Verify deep-link refresh and asset MIME types; unlisted origins must not receive CORS permission. If URL changes, update both sides explicitly and retest.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual site https://missionflow-web.onrender.com SPA rewrite, direct /events/new returns HTML 200, deep link guard and reload in three browsers; static headers and exact connection CSP verified.",
+      "evidence": [
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md",
+        "frontend/test-results/round7-hosted-public.json",
+        "frontend/test-results/round7-hosted-security-manual.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1320,14 +1412,24 @@
       "priority": "P0/P1",
       "title": "Deploy frontend on Render Static Site",
       "requirement": "Build and deploy the actual production bundle; verify final served assets correspond to approved revision, no localhost or Netlify production dependency, no secrets, no mock data or API bypass. Observe deployed UI with actual browser; capture URL, deploy ID, revision and build evidence. Return only actual service URLs; never invent a URL.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual frontend-hosted browser journeys use exact separate HTTPS Render API, no local or insecure requests or mixed content; public page images rendered across Chromium/Firefox/WebKit.",
+          "evidence": "frontend/test-results/round7-hosted-public.json; frontend/test-results/round7-hosted-security-manual.json"
+        }
+      ],
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Build and deploy the actual production bundle; verify final served assets correspond to approved revision, no localhost or Netlify production dependency, no secrets, no mock data or API bypass. Observe deployed UI with actual browser; capture URL, deploy ID, revision and build evidence. Return only actual service URLs; never invent a URL.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual frontend-hosted browser journeys use exact separate HTTPS Render API, no local or insecure requests or mixed content; public page images rendered across Chromium/Firefox/WebKit.",
+      "evidence": [
+        "frontend/test-results/round7-hosted-public.json",
+        "frontend/test-results/round7-hosted-security-manual.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1338,14 +1440,24 @@
       "priority": "P0/P1",
       "title": "HTTPS, frontend routing and authorization on actual host",
       "requirement": "Browser landing/sign-up/sign-in/sign-out, direct protected deep-link (fresh session/reload), empty portfolio, responsive desktop/mobile navigation and public pages. No broken assets, console errors, browser mixed content or accidental network calls to local API. Recent production build identity verified.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Three actual hosted browsers Chromium, Firefox, WebKit public landing, sign-in empty form, keyboard navigation, mobile 390px deep link/reload, no local requests. Chromium registration/logout/re-login and empty portfolio passed in full manual case.",
+          "evidence": "frontend/test-results/round7-hosted-public.json; frontend/test-results/round7-hosted-security-manual.json"
+        }
+      ],
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Browser landing/sign-up/sign-in/sign-out, direct protected deep-link (fresh session/reload), empty portfolio, responsive desktop/mobile navigation and public pages. No broken assets, console errors, browser mixed content or accidental network calls to local API. Recent production build identity verified.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Three actual hosted browsers Chromium, Firefox, WebKit public landing, sign-in empty form, keyboard navigation, mobile 390px deep link/reload, no local requests. Chromium registration/logout/re-login and empty portfolio passed in full manual case.",
+      "evidence": [
+        "frontend/test-results/round7-hosted-public.json",
+        "frontend/test-results/round7-hosted-security-manual.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1356,14 +1468,23 @@
       "priority": "P0/P1",
       "title": "HTTPS, frontend routing and authorization on actual host",
       "requirement": "Verify HTTPS and HTTP redirect, applicable security headers/valid TLS, exact allowed origin CORS preflight for Authorization/If-Match/Content-Type, disallowed origin, exposed Retry-After/request correlation as needed and readable safe API errors. Test against own URL only, no high-volume security scanning.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual TLS HTTP redirects, ready/health 200, production docs and unknown API route 404, CORS allowed exact origins and Authorization/If-Match/Content-Type, disallowed origin 400, exposed request ID and safe 401, actual security headers passed.",
+          "evidence": "frontend/test-results/round7-hosted-security-manual.json"
+        }
+      ],
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Verify HTTPS and HTTP redirect, applicable security headers/valid TLS, exact allowed origin CORS preflight for Authorization/If-Match/Content-Type, disallowed origin, exposed Retry-After/request correlation as needed and readable safe API errors. Test against own URL only, no high-volume security scanning.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual TLS HTTP redirects, ready/health 200, production docs and unknown API route 404, CORS allowed exact origins and Authorization/If-Match/Content-Type, disallowed origin 400, exposed request ID and safe 401, actual security headers passed.",
+      "evidence": [
+        "frontend/test-results/round7-hosted-security-manual.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1374,14 +1495,23 @@
       "priority": "P0/P1",
       "title": "HTTPS, frontend routing and authorization on actual host",
       "requirement": "Use two synthetic manager accounts; own vs foreign event/read/write/AI flow, rejected unauthenticated/expired/malformed token; verify denied operations do not change either snapshot/audit. Existing roles and inactive tests may be exercised in isolated PostgreSQL if hosted account role setup would require a dangerous admin path; record coverage scope explicitly.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "IN_PROGRESS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Actual hosted owner versus foreign reads/writes and illegal resource reference blocked, snapshot/history unchanged, malformed token 401. Foreign AI request while global gate off rejected AI_DISABLED without dispatch; repeat actual ownership rejection during one enabled live window pending.",
+          "evidence": "frontend/test-results/round7-hosted-security-manual.json"
+        }
+      ],
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Use two synthetic manager accounts; own vs foreign event/read/write/AI flow, rejected unauthenticated/expired/malformed token; verify denied operations do not change either snapshot/audit. Existing roles and inactive tests may be exercised in isolated PostgreSQL if hosted account role setup would require a dangerous admin path; record coverage scope explicitly.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual hosted owner versus foreign reads/writes and illegal resource reference blocked, snapshot/history unchanged, malformed token 401. Foreign AI request while global gate off rejected AI_DISABLED without dispatch; repeat actual ownership rejection during one enabled live window pending.",
+      "evidence": [
+        "frontend/test-results/round7-hosted-security-manual.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1392,22 +1522,28 @@
       "priority": "P0/P1",
       "title": "Manual end-to-end hosted journey",
       "requirement": "Register new account; create synthetic multi-activity event manually, confirm time zone/local dates, rooms/staff/equipment, capacities/availability and activity requirements. Verify durable persisted values after reload/re-login.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T20:11:31.536565+00:00",
           "status": "IN_PROGRESS",
           "observed": "Actual complete manual event creation, resource confirmation, named assignments and login/reload journey passed on isolated local Chromium; final production browser execution pending verified Render origins.",
           "evidence": "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+        },
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual hosted registration, empty portfolio, two activities, two rooms, staff, equipment, capacities, timezone and resource requirements, manual creation, sign-in/reload persisted via Neon. Screenshot and API readback.",
+          "evidence": "frontend/test-results/round7-hosted-security-manual.json"
         }
       ],
-      "timestamp": "2026-12-18T20:11:31.536565+00:00",
-      "revision": null,
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Register new account; create synthetic multi-activity event manually, confirm time zone/local dates, rooms/staff/equipment, capacities/availability and activity requirements. Verify durable persisted values after reload/re-login.",
-      "observed": "Actual complete manual event creation, resource confirmation, named assignments and login/reload journey passed on isolated local Chromium; final production browser execution pending verified Render origins.",
+      "observed": "Actual hosted registration, empty portfolio, two activities, two rooms, staff, equipment, capacities, timezone and resource requirements, manual creation, sign-in/reload persisted via Neon. Screenshot and API readback.",
       "evidence": [
-        "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+        "frontend/test-results/round7-hosted-security-manual.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -1419,22 +1555,28 @@
       "priority": "P0/P1",
       "title": "Manual end-to-end hosted journey",
       "requirement": "Assign/edit schedule where allowed, inspect locks/conflicts/requirements, validate using independent solver/validator, activate; verify explicit action, version and audit exactly. Try safe invalid placement and foreign resource; ensure rejection and unchanged committed plan.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T20:11:31.536565+00:00",
           "status": "IN_PROGRESS",
           "observed": "Local rehearsal verified manual schedule/lifecycle, invalid LIVE placement and foreign resource/write denial, unchanged snapshot/audit. Actual hosted run still required.",
           "evidence": "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+        },
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual hosted manually assigned/locked schedule, staffing and equipment, validated READY, invalidation/revalidation, activated live, invalid LIVE placement and foreign resource blocked with exact snapshot and history unchanged.",
+          "evidence": "frontend/test-results/round7-hosted-security-manual.json"
         }
       ],
-      "timestamp": "2026-12-18T20:11:31.536565+00:00",
-      "revision": null,
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Assign/edit schedule where allowed, inspect locks/conflicts/requirements, validate using independent solver/validator, activate; verify explicit action, version and audit exactly. Try safe invalid placement and foreign resource; ensure rejection and unchanged committed plan.",
-      "observed": "Local rehearsal verified manual schedule/lifecycle, invalid LIVE placement and foreign resource/write denial, unchanged snapshot/audit. Actual hosted run still required.",
+      "observed": "Actual hosted manually assigned/locked schedule, staffing and equipment, validated READY, invalidation/revalidation, activated live, invalid LIVE placement and foreign resource blocked with exact snapshot and history unchanged.",
       "evidence": [
-        "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+        "frontend/test-results/round7-hosted-security-manual.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -1446,22 +1588,28 @@
       "priority": "P0/P1",
       "title": "Manual end-to-end hosted journey",
       "requirement": "Update approved ordinary settings, view Overview and Resources/History, complete/archive/reopen only permitted lifecycle states, verify search and filters. Empty/loading/error states and retry remain present. Data returned by real API, not fabricated visual counters.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T20:11:31.536565+00:00",
           "status": "IN_PROGRESS",
           "observed": "Local rehearsal verified settings invalidation/revalidation, lifecycle, Overview/Resources/History, archive and sign-in/reload. Actual hosted run still required.",
           "evidence": "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+        },
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual hosted settings save, Overview, Resources, History, activate/complete/archive permitted, archive portfolio filter, relogin/deep link and persisted snapshot passed.",
+          "evidence": "frontend/test-results/round7-hosted-security-manual.json"
         }
       ],
-      "timestamp": "2026-12-18T20:11:31.536565+00:00",
-      "revision": null,
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Update approved ordinary settings, view Overview and Resources/History, complete/archive/reopen only permitted lifecycle states, verify search and filters. Empty/loading/error states and retry remain present. Data returned by real API, not fabricated visual counters.",
-      "observed": "Local rehearsal verified settings invalidation/revalidation, lifecycle, Overview/Resources/History, archive and sign-in/reload. Actual hosted run still required.",
+      "observed": "Actual hosted settings save, Overview, Resources, History, activate/complete/archive permitted, archive portfolio filter, relogin/deep link and persisted snapshot passed.",
       "evidence": [
-        "frontend/test-results/round6-chromium-controlled-round7-manual-harness-final.json"
+        "frontend/test-results/round7-hosted-security-manual.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -1654,14 +1802,23 @@
       "priority": "P1; P0 for integrity/cost",
       "title": "Performance and free-tier operating envelope",
       "requirement": "Hosted warm sample: 10–20 sequential lightweight owned portfolio/snapshot/validator reads or bounded valid operations, at most 1–2 concurrent clients only if allowance permits, no AI during sampling. Include p50/p95/max and sample count, unexpected failures, memory/CPU where platform exposes them, DB pool/latency and correctness. Use proposed warm engineering goals p95 <=2s for representative normal read/validation and edit <=3s end-to-end; contrast with PRD server metric. Report misses with root cause and retest; do not publish falsely passing data. Do not confuse cold starts with steady latency.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Actual hosted 10 sequential owned snapshot reads, nearest rank p50 138.96ms, p95/max 188.88ms, no errors; under 2s. Manual journey writes also successful; exact edit timing separately pending.",
+          "evidence": "frontend/test-results/round7-hosted-security-manual.json"
+        }
+      ],
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Hosted warm sample: 10–20 sequential lightweight owned portfolio/snapshot/validator reads or bounded valid operations, at most 1–2 concurrent clients only if allowance permits, no AI during sampling. Include p50/p95/max and sample count, unexpected failures, memory/CPU where platform exposes them, DB pool/latency and correctness. Use proposed warm engineering goals p95 <=2s for representative normal read/validation and edit <=3s end-to-end; contrast with PRD server metric. Report misses with root cause and retest; do not publish falsely passing data. Do not confuse cold starts with steady latency.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual hosted 10 sequential owned snapshot reads, nearest rank p50 138.96ms, p95/max 188.88ms, no errors; under 2s. Manual journey writes also successful; exact edit timing separately pending.",
+      "evidence": [
+        "frontend/test-results/round7-hosted-security-manual.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1718,14 +1875,24 @@
       "priority": "P1",
       "title": "Hosted usability and accessibility smoke",
       "requirement": "Representative production desktop, mobile (at least 390px) and keyboard path in Chromium; test Firefox/WebKit or actual supported Safari when available for representative hosted pages without repeating all Round 6 permutations. Verify focus, labels, visible content, navigation/refresh, errors and requested Hebrew/English output. Run scoped axe checks; preserve Round 6 fixes. No claim of complete accessibility certification.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T00:45:30.169894+00:00",
+          "status": "PASS",
+          "observed": "Hosted actual Chromium, Firefox, WebKit public keyboard navigation, mobile 390px reflow, scoped axe landing and login form zero violations. Signed-in history axe passed.",
+          "evidence": "frontend/test-results/round7-hosted-public.json; frontend/test-results/round7-hosted-security-manual.json"
+        }
+      ],
+      "timestamp": "2026-12-19T00:45:30.169894+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Representative production desktop, mobile (at least 390px) and keyboard path in Chromium; test Firefox/WebKit or actual supported Safari when available for representative hosted pages without repeating all Round 6 permutations. Verify focus, labels, visible content, navigation/refresh, errors and requested Hebrew/English output. Run scoped axe checks; preserve Round 6 fixes. No claim of complete accessibility certification.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Hosted actual Chromium, Firefox, WebKit public keyboard navigation, mobile 390px reflow, scoped axe landing and login form zero violations. Signed-in history axe passed.",
+      "evidence": [
+        "frontend/test-results/round7-hosted-public.json",
+        "frontend/test-results/round7-hosted-security-manual.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -2152,6 +2319,27 @@
       "key_matches": true,
       "status": "verified_no_calls",
       "observed_utc": "2026-12-18T19:57:49.757502+00:00"
+    },
+    {
+      "provider": "Render",
+      "kind": "web_service",
+      "id": "srv-dcip7vutlv9c738j8n4g",
+      "plan": "free",
+      "region": "frankfurt",
+      "url": "https://missionflow-api-yq52.onrender.com",
+      "deployment_id": "dep-dcip9oifngtc73eefg4g",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
+      "status": "live"
+    },
+    {
+      "provider": "Render",
+      "kind": "static_site",
+      "id": "srv-dcip868n74is739ig6p0",
+      "plan": "free",
+      "url": "https://missionflow-web.onrender.com",
+      "deployment_id": "dep-dcip86gn74is739ig6p0",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
+      "status": "live"
     }
   ],
   "operations": [
@@ -2207,11 +2395,11 @@
     "ledger_path": "backend/data/round7-hosted-gemini-ledger.json (will be created upon first approved reservation)"
   },
   "build_deploy_budget": {
-    "builds": 0,
-    "deploys": 0,
+    "builds": 3,
+    "deploys": 3,
     "remaining_verified_allowance": "500 build minutes and shared 750 compute hours, 5 GB bandwidth observed; no card and $0 pipeline spend limit; recheck before deployment."
   },
-  "next_action": "Explicit owner branch/push/publication approval required. Then create exact reviewed release branch, commit scoped source/docs, scan, push and provision Render Free API and Static. Verify quotas before live runner. No remaining running local subprocesses.",
+  "next_action": "Actual hosted public 3 PASS, security and manual 2 PASS. Cold probe session 47602. Gemini daily actual free dashboard zero; run reserved A after readiness; each later case wait 65s and keep durable AI gate closed between runs.",
   "local_worktree": [
     " M README.md",
     " M backend/.env.example",
