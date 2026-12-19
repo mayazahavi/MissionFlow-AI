@@ -4,9 +4,10 @@ services:
     runtime: docker
     plan: free
     rootDir: backend
+    branch: codex/qa-round-7
     dockerfilePath: ./Dockerfile
     healthCheckPath: /ready
-    autoDeployTrigger: "off"
+    autoDeployTrigger: commit
     previews:
       generation: "off"
     envVars:
@@ -42,7 +43,8 @@ services:
     name: missionflow-web
     runtime: static
     rootDir: frontend
-    autoDeployTrigger: "off"
+    branch: codex/qa-round-7
+    autoDeployTrigger: commit
     previews:
       generation: "off"
     buildCommand: npx --yes pnpm@11.25.0 install --frozen-lockfile && npx --yes pnpm@11.25.0 run build:render
