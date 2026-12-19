@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
 import axeCore from "axe-core";
+import { readFileSync } from "node:fs";
 import type { AuditEvent, EventSnapshot } from "../src/lib/types";
 
 const hosted = process.env.MISSIONFLOW_E2E_ROUND7 === "1";
@@ -96,6 +97,37 @@ test("R7-013B HTTPS, CORS and exact security policy on actual origins", async ({
   } finally { await api.dispose(); await web.dispose(); }
 });
 
+test("R7-016B/017C cold frontend sign-in recovers after natural idle", async ({ page }, info) => {
+  const file = process.env.MISSIONFLOW_E2E_COLD_ACCOUNT_FILE;
+  test.skip(!file || info.project.name !== "chromium", "Run once after actual natural idle with a synthetic account.");
+  test.setTimeout(160_000);
+  const account: { email: string; password: string } = JSON.parse(readFileSync(file!, "utf8"));
+  expect(account.email).toMatch(/^qa6-gemini-a-.+@example\.com$/);
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill(account.email);
+  await page.getByLabel("Password", { exact: true }).fill(account.password);
+  const requests: string[] = [];
+  page.on("request", request => {
+    if (request.url().endsWith("/api/v1/auth/login") && request.method() === "POST") requests.push(request.method());
+  });
+  const submit = page.getByRole("button", { name: "Sign in", exact: true });
+  const started = performance.now();
+  const reply = page.waitForResponse(response => response.url().endsWith("/auth/login") && response.request().method() === "POST", { timeout: 120_000 });
+  await submit.click();
+  await expect(submit).toHaveAttribute("aria-busy", "true", { timeout: 3000 });
+  await expect(submit).toBeDisabled();
+  const response = await reply;
+  expect(response.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "My Events", exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("article", { name: "QA7 Gemini Workshop" })).toBeVisible();
+  const duration = performance.now() - started;
+  expect(duration).toBeLessThanOrEqual(120_000);
+  expect(requests).toHaveLength(1);
+  await info.attach("cold-frontend", { contentType: "application/json", body: JSON.stringify({ durationMs: duration, postCount: requests.length, status: response.status(), requestId: response.headers()["x-request-id"] }) });
+  await page.screenshot({ path: info.outputPath("cold-recovered-portfolio.png") });
+  await page.getByRole("button", { name: "Sign out" }).click();
+});
+
 test("R7-014 manual event, assignments, validation, lifecycle and owner isolation", async ({ page, playwright }, info) => {
   test.skip(info.project.name !== "chromium", "Hosted writes run once.");
   test.setTimeout(240_000);
@@ -187,6 +219,18 @@ test("R7-014 manual event, assignments, validation, lifecycle and owner isolatio
       const generate = planner.getByRole("button", { name: "Generate preview", exact: true });
       await generate.scrollIntoViewIfNeeded();
       await expect(generate).toBeInViewport();
+      if (size.width === 1280 && process.env.MISSIONFLOW_E2E_VERIFY_GATE_OFF === "1") {
+        await planner.getByLabel("Scheduling preferences").fill("Plan the synthetic workshop.");
+        const pending = page.waitForResponse(response => response.url().endsWith("/schedule/plan") && response.request().method() === "POST");
+        await generate.click();
+        const refused = await pending;
+        expect(refused.status()).toBe(503);
+        expect((await refused.json()).detail.code).toBe("AI_DISABLED");
+        await expect(planner.getByText(/AI is temporarily disabled/i)).toBeVisible();
+        await expect(generate).toBeEnabled();
+        expect(await snapshot()).toEqual(draft);
+        await page.screenshot({ path: info.outputPath("ai-disabled-retry.png") });
+      }
       await planner.getByRole("button", { name: "Close", exact: true }).click();
     }
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -212,8 +256,12 @@ test("R7-014 manual event, assignments, validation, lifecycle and owner isolatio
     await page.screenshot({ path: info.outputPath("validated-schedule.png") });
     await page.goto(`${root}/settings`);
     await page.getByLabel("Venue", { exact: true }).fill("Tel Aviv Conference Centre");
+    const editStarted = performance.now();
     await page.getByRole("button", { name: "Save event details" }).click();
     await expect.poll(async () => (await snapshot()).event.version).toBe(validated.event.version + 1);
+    const editDuration = performance.now() - editStarted;
+    await info.attach("settings-edit-latency", { contentType: "application/json", body: JSON.stringify({ endToEndMs: editDuration }) });
+    expect(editDuration).toBeLessThanOrEqual(3000);
     // A settings edit invalidates the previous readiness check.
     await page.goto(`${root}/schedule`);
     await page.getByRole("button", { name: "Validate schedule" }).click();

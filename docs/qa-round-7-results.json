@@ -2,9 +2,9 @@
   "round": 7,
   "baseline_sha": "25e3a016badfc1d3901f19b261ad0eff29c91520",
   "spec_sha256": "254d1e1eaf50324aa0a511e65ba2f778504414bd8314a498651e16befd845afd",
-  "phase": "A/C",
-  "active_case": "R7-015A",
-  "last_checkpoint_utc": "2026-12-19T00:45:30.169894+00:00",
+  "phase": "E_COMPLETE",
+  "active_case": null,
+  "last_checkpoint_utc": "2026-12-19T01:24:17.596279+00:00",
   "cases": [
     {
       "id": "R7-000A",
@@ -947,15 +947,22 @@
           "status": "PASS",
           "observed": "Global durable AI control initialized false; explicit production environment opt-in plus DB switch, user-level and global caps guard extra account registration. Tests verified disabling across stores and no charge admitted. Hosted enabling prohibited until entitlement.",
           "evidence": "backend/data/round7-postgres-expanded.xml"
+        },
+        {
+          "timestamp": "2026-12-19T01:24:17.596279+00:00",
+          "status": "PASS",
+          "observed": "Global durable control, user/global leases, manager and project quotas and production opt-in were verified locally and in actual hosted disabled and live modes. After all hosted cases, the authorized server-side CLI enabled the durable control on the exact dedicated Neon DB (TLS and revision v4_operational_admission). Direct before/after verification: control false to true; 11 AI reservations and 11 Gemini execution rows unchanged. Free app caps 8 RPM / 125K input TPM / 24 RPD. Zero new provider dispatches.",
+          "evidence": "backend/data/round7-final-ai-release.json"
         }
       ],
-      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
-      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "timestamp": "2026-12-19T01:24:17.596279+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": "isolated local verification",
       "expected": "Before enabling hosted real Gemini, prove durable global kill switch/administrative config and user-level limits that cannot be bypassed by registering extra accounts. Default public release quotas conservatively within the verified Free project; provide owner simple instructions to disable AI safely without deleting data. If project-wide budget cannot be bounded safely, keep hosted AI disabled, mark the AI release BLOCKED and ask owner.",
-      "observed": "Global durable AI control initialized false; explicit production environment opt-in plus DB switch, user-level and global caps guard extra account registration. Tests verified disabling across stores and no charge admitted. Hosted enabling prohibited until entitlement.",
+      "observed": "Global durable control, user/global leases, manager and project quotas and production opt-in were verified locally and in actual hosted disabled and live modes. After all hosted cases, the authorized server-side CLI enabled the durable control on the exact dedicated Neon DB (TLS and revision v4_operational_admission). Direct before/after verification: control false to true; 11 AI reservations and 11 Gemini execution rows unchanged. Free app caps 8 RPM / 125K input TPM / 24 RPD. Zero new provider dispatches.",
       "evidence": [
-        "backend/data/round7-postgres-expanded.xml"
+        "backend/data/round7-postgres-expanded.xml",
+        "backend/data/round7-final-ai-release.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -994,7 +1001,7 @@
       "priority": "P0",
       "title": "Security gates and deployment hygiene",
       "requirement": "Scan repository changes, tracked secrets patterns, frontend build/source maps and Docker context using sanitized secret scanner plus sentinel tests, not actual secret exposure. Verify backend-only Gemini/DB/JWT secrets; no raw prompt/token/credential leakage in logs or telemetry. Check known relevant dependencies/audits; risk-classify actual findings rather than declaring blanket certification.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T17:11:40.8162743+02:00",
@@ -1013,15 +1020,30 @@
           "status": "IN_PROGRESS",
           "observed": "Current local pnpm production audit 52 dependencies, zero advisories. Backend pip-audit 64 dependencies, zero known advisories. Docker secret file excluded; source/bundle canary scan previously PASS; fresh final scan and actual hosted image/bundle/logs pending.",
           "evidence": "backend/data/round7-pip-audit.json; docs/qa-round-7-evidence.md"
+        },
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Current scanner canary PASS (243 files, 39 assets), audits zero known advisories. Actual deployed original bundle 29 assets, 728160 bytes scanned zero secret matches/maps. Scoped provider logs first four traces matched and no configured secrets. Final corrected static bundle and complete trace scan pending.",
+          "evidence": "backend/data/round7-hosted-bundle-scan.json; backend/data/round7-pip-audit.json; docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md"
+        },
+        {
+          "timestamp": "2026-12-19T01:08:19.370453+00:00",
+          "status": "PASS",
+          "observed": "Final actual hosted static bundle 29 assets/728105 bytes scanned for configured DB/JWT/Gemini secrets, credential patterns and source maps, zero matches. Actual scoped Render provider logs matched all 11 request/role traces with zero secret matches. Final scanner 243 workspace files/39 assets canaries PASS; npm/pip audits zero known advisories. Docker context selective COPY and excludes runtime secret file/data; actual Render build passed, local image inspection unavailable.",
+          "evidence": "backend/data/round7-hosted-final-bundle-scan.json; backend/data/round7-hosted-final-operational-evidence.json; backend/data/round7-pip-audit.json; docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md"
         }
       ],
-      "timestamp": "2026-12-18T19:57:49.757502+00:00",
-      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "timestamp": "2026-12-19T01:08:19.370453+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": "local/read-only authenticated discovery",
       "expected": "Scan repository changes, tracked secrets patterns, frontend build/source maps and Docker context using sanitized secret scanner plus sentinel tests, not actual secret exposure. Verify backend-only Gemini/DB/JWT secrets; no raw prompt/token/credential leakage in logs or telemetry. Check known relevant dependencies/audits; risk-classify actual findings rather than declaring blanket certification.",
-      "observed": "Current local pnpm production audit 52 dependencies, zero advisories. Backend pip-audit 64 dependencies, zero known advisories. Docker secret file excluded; source/bundle canary scan previously PASS; fresh final scan and actual hosted image/bundle/logs pending.",
+      "observed": "Final actual hosted static bundle 29 assets/728105 bytes scanned for configured DB/JWT/Gemini secrets, credential patterns and source maps, zero matches. Actual scoped Render provider logs matched all 11 request/role traces with zero secret matches. Final scanner 243 workspace files/39 assets canaries PASS; npm/pip audits zero known advisories. Docker context selective COPY and excludes runtime secret file/data; actual Render build passed, local image inspection unavailable.",
       "evidence": [
+        "backend/data/round7-hosted-final-bundle-scan.json",
+        "backend/data/round7-hosted-final-operational-evidence.json",
         "backend/data/round7-pip-audit.json",
+        "docs/qa-round-7-cloud-inventory.md",
         "docs/qa-round-7-evidence.md"
       ],
       "changed_files": [],
@@ -1067,22 +1089,30 @@
       "priority": "P0",
       "title": "Security gates and deployment hygiene",
       "requirement": "Review public API documentation exposure and diagnostic endpoints; limit sensitive operational details in production. Verify headers proportionate to deployment: HTTPS, HSTS where safely supported, no MIME sniffing, frame restriction, Referrer-Policy, CSP appropriate to built assets and exact API connect-src. Test no blocked legitimate navigation/API/AI requests. CORS must also wrap error responses; do not use wildcard origins.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T17:11:40.8162743+02:00",
           "status": "IN_PROGRESS",
           "observed": "Production docs/OpenAPI off, API HSTS/referrer/frame/no-sniff, static exact CSP and headers added; hosted verification pending.",
           "evidence": "docs/deployment.md"
+        },
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Actual hosted health/ready safe, docs/openAPI 404, exact CORS preflight/error responses, HTTPS redirect, API HSTS 31536000s and static HSTS, frame/referrer/nosniff and exact connect-src CSP, Chromium/Firefox/WebKit public journey and real four AI workflows passed.",
+          "evidence": "frontend/test-results/round7-hosted-security-manual.json; backend/data/round7-hosted-bundle-scan.json; backend/data/round7-hosted-gemini-ledger.json"
         }
       ],
-      "timestamp": "2026-12-18T17:11:40.8162743+02:00",
-      "revision": "25e3a016badfc1d3901f19b261ad0eff29c91520 + local Round 7 uncommitted changes",
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": "isolated local verification",
       "expected": "Review public API documentation exposure and diagnostic endpoints; limit sensitive operational details in production. Verify headers proportionate to deployment: HTTPS, HSTS where safely supported, no MIME sniffing, frame restriction, Referrer-Policy, CSP appropriate to built assets and exact API connect-src. Test no blocked legitimate navigation/API/AI requests. CORS must also wrap error responses; do not use wildcard origins.",
-      "observed": "Production docs/OpenAPI off, API HSTS/referrer/frame/no-sniff, static exact CSP and headers added; hosted verification pending.",
+      "observed": "Actual hosted health/ready safe, docs/openAPI 404, exact CORS preflight/error responses, HTTPS redirect, API HSTS 31536000s and static HSTS, frame/referrer/nosniff and exact connect-src CSP, Chromium/Firefox/WebKit public journey and real four AI workflows passed.",
       "evidence": [
-        "docs/deployment.md"
+        "frontend/test-results/round7-hosted-security-manual.json",
+        "backend/data/round7-hosted-bundle-scan.json",
+        "backend/data/round7-hosted-gemini-ledger.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -1267,17 +1297,24 @@
           "status": "PASS",
           "observed": "Private runtime secret file injected by official CLI; app production startup and health proved DATABASE_URL and JWT config work. CORS exact actual frontend, verified AI env opt-in with DB gate still off. Free limits 8 RPM/125K input TPM/24 RPD; no demo seed. Actual provider key behavior pending live test independently.",
           "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md; frontend/test-results/round7-hosted-security-manual.json"
+        },
+        {
+          "timestamp": "2026-12-19T01:24:17.596279+00:00",
+          "status": "PASS",
+          "observed": "Official private server-only secret file; production startup, exact CORS, auth and all four real hosted Gemini workflows proved configuration. No demo seed or paid fallback. After all hosted cases, the authorized server-side CLI enabled the durable control on the exact dedicated Neon DB (TLS and revision v4_operational_admission). Direct before/after verification: control false to true; 11 AI reservations and 11 Gemini execution rows unchanged. Free app caps 8 RPM / 125K input TPM / 24 RPD. Zero new provider dispatches.",
+          "evidence": "backend/data/round7-final-ai-release.json"
         }
       ],
-      "timestamp": "2026-12-19T00:45:30.169894+00:00",
-      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
+      "timestamp": "2026-12-19T01:24:17.596279+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Set secrets/config with official secure mechanism: `ENVIRONMENT=production`, `DATABASE_URL`, stable `JWT_SECRET`, exact `CORS_ORIGINS`, `AI_PROVIDER=gemini`, existing verified model, `ENABLE_DEMO_SEED=false`, safe logs, bounded verified AI limits and timeouts. `GEMINI_API_KEY` only after AI spend guard passes; no raw secret in docs. Configure additional migration/runtime variables only if implemented/documented.",
-      "observed": "Private runtime secret file injected by official CLI; app production startup and health proved DATABASE_URL and JWT config work. CORS exact actual frontend, verified AI env opt-in with DB gate still off. Free limits 8 RPM/125K input TPM/24 RPD; no demo seed. Actual provider key behavior pending live test independently.",
+      "observed": "Official private server-only secret file; production startup, exact CORS, auth and all four real hosted Gemini workflows proved configuration. No demo seed or paid fallback. After all hosted cases, the authorized server-side CLI enabled the durable control on the exact dedicated Neon DB (TLS and revision v4_operational_admission). Direct before/after verification: control false to true; 11 AI reservations and 11 Gemini execution rows unchanged. Free app caps 8 RPM / 125K input TPM / 24 RPD. Zero new provider dispatches.",
       "evidence": [
         "docs/qa-round-7-cloud-inventory.md",
         "docs/qa-round-7-evidence.md",
-        "frontend/test-results/round7-hosted-security-manual.json"
+        "frontend/test-results/round7-hosted-security-manual.json",
+        "backend/data/round7-final-ai-release.json"
       ],
       "changed_files": [
         "backend/app/config.py",
@@ -1495,22 +1532,30 @@
       "priority": "P0/P1",
       "title": "HTTPS, frontend routing and authorization on actual host",
       "requirement": "Use two synthetic manager accounts; own vs foreign event/read/write/AI flow, rejected unauthenticated/expired/malformed token; verify denied operations do not change either snapshot/audit. Existing roles and inactive tests may be exercised in isolated PostgreSQL if hosted account role setup would require a dangerous admin path; record coverage scope explicitly.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-19T00:45:30.169894+00:00",
           "status": "IN_PROGRESS",
           "observed": "Actual hosted owner versus foreign reads/writes and illegal resource reference blocked, snapshot/history unchanged, malformed token 401. Foreign AI request while global gate off rejected AI_DISABLED without dispatch; repeat actual ownership rejection during one enabled live window pending.",
           "evidence": "frontend/test-results/round7-hosted-security-manual.json"
+        },
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Actual owner/foreign direct read/write invalid resource denied with unchanged snapshots/audit; active global gate during B rejected valid authenticated foreign AI request 404, no provider dispatch; expired signed synthetic token and malformed/unauthenticated 401. Isolated PG role/inactive tests preserved.",
+          "evidence": "frontend/test-results/round7-hosted-manual-drawer-fixed.json; frontend/test-results/round7-live-b-5f36d9472d.json; backend/data/round7-hosted-expired-token.json"
         }
       ],
-      "timestamp": "2026-12-19T00:45:30.169894+00:00",
-      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Use two synthetic manager accounts; own vs foreign event/read/write/AI flow, rejected unauthenticated/expired/malformed token; verify denied operations do not change either snapshot/audit. Existing roles and inactive tests may be exercised in isolated PostgreSQL if hosted account role setup would require a dangerous admin path; record coverage scope explicitly.",
-      "observed": "Actual hosted owner versus foreign reads/writes and illegal resource reference blocked, snapshot/history unchanged, malformed token 401. Foreign AI request while global gate off rejected AI_DISABLED without dispatch; repeat actual ownership rejection during one enabled live window pending.",
+      "observed": "Actual owner/foreign direct read/write invalid resource denied with unchanged snapshots/audit; active global gate during B rejected valid authenticated foreign AI request 404, no provider dispatch; expired signed synthetic token and malformed/unauthenticated 401. Isolated PG role/inactive tests preserved.",
       "evidence": [
-        "frontend/test-results/round7-hosted-security-manual.json"
+        "frontend/test-results/round7-hosted-manual-drawer-fixed.json",
+        "frontend/test-results/round7-live-b-5f36d9472d.json",
+        "backend/data/round7-hosted-expired-token.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -1535,15 +1580,21 @@
           "status": "PASS",
           "observed": "Actual hosted registration, empty portfolio, two activities, two rooms, staff, equipment, capacities, timezone and resource requirements, manual creation, sign-in/reload persisted via Neon. Screenshot and API readback.",
           "evidence": "frontend/test-results/round7-hosted-security-manual.json"
+        },
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Re-run after production drawer fix passed full hosted manual creation, required resources, dates, account, reload and login persistence.",
+          "evidence": "frontend/test-results/round7-hosted-manual-drawer-fixed.json"
         }
       ],
-      "timestamp": "2026-12-19T00:45:30.169894+00:00",
-      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Register new account; create synthetic multi-activity event manually, confirm time zone/local dates, rooms/staff/equipment, capacities/availability and activity requirements. Verify durable persisted values after reload/re-login.",
-      "observed": "Actual hosted registration, empty portfolio, two activities, two rooms, staff, equipment, capacities, timezone and resource requirements, manual creation, sign-in/reload persisted via Neon. Screenshot and API readback.",
+      "observed": "Re-run after production drawer fix passed full hosted manual creation, required resources, dates, account, reload and login persistence.",
       "evidence": [
-        "frontend/test-results/round7-hosted-security-manual.json"
+        "frontend/test-results/round7-hosted-manual-drawer-fixed.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -1568,15 +1619,21 @@
           "status": "PASS",
           "observed": "Actual hosted manually assigned/locked schedule, staffing and equipment, validated READY, invalidation/revalidation, activated live, invalid LIVE placement and foreign resource blocked with exact snapshot and history unchanged.",
           "evidence": "frontend/test-results/round7-hosted-security-manual.json"
+        },
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Final actual hosted manual assignment, lock, validation, settings revalidation, explicit activation, invalid live placement and foreign resource/ownership rejection, version and audit passed; desktop/mobile drawer geometry passed.",
+          "evidence": "frontend/test-results/round7-hosted-manual-drawer-fixed.json"
         }
       ],
-      "timestamp": "2026-12-19T00:45:30.169894+00:00",
-      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Assign/edit schedule where allowed, inspect locks/conflicts/requirements, validate using independent solver/validator, activate; verify explicit action, version and audit exactly. Try safe invalid placement and foreign resource; ensure rejection and unchanged committed plan.",
-      "observed": "Actual hosted manually assigned/locked schedule, staffing and equipment, validated READY, invalidation/revalidation, activated live, invalid LIVE placement and foreign resource blocked with exact snapshot and history unchanged.",
+      "observed": "Final actual hosted manual assignment, lock, validation, settings revalidation, explicit activation, invalid live placement and foreign resource/ownership rejection, version and audit passed; desktop/mobile drawer geometry passed.",
       "evidence": [
-        "frontend/test-results/round7-hosted-security-manual.json"
+        "frontend/test-results/round7-hosted-manual-drawer-fixed.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -1601,15 +1658,21 @@
           "status": "PASS",
           "observed": "Actual hosted settings save, Overview, Resources, History, activate/complete/archive permitted, archive portfolio filter, relogin/deep link and persisted snapshot passed.",
           "evidence": "frontend/test-results/round7-hosted-security-manual.json"
+        },
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Final hosted manual settings/Overview/Resources/History/complete/archive/filters/relogin regression passed and settings edit measured 399.88 ms.",
+          "evidence": "frontend/test-results/round7-hosted-manual-drawer-fixed.json"
         }
       ],
-      "timestamp": "2026-12-19T00:45:30.169894+00:00",
-      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Update approved ordinary settings, view Overview and Resources/History, complete/archive/reopen only permitted lifecycle states, verify search and filters. Empty/loading/error states and retry remain present. Data returned by real API, not fabricated visual counters.",
-      "observed": "Actual hosted settings save, Overview, Resources, History, activate/complete/archive permitted, archive portfolio filter, relogin/deep link and persisted snapshot passed.",
+      "observed": "Final hosted manual settings/Overview/Resources/History/complete/archive/filters/relogin regression passed and settings edit measured 399.88 ms.",
       "evidence": [
-        "frontend/test-results/round7-hosted-security-manual.json"
+        "frontend/test-results/round7-hosted-manual-drawer-fixed.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -1621,14 +1684,24 @@
       "priority": "P0/P1",
       "title": "Bounded live Gemini on the hosted system",
       "requirement": "Real configured model with complex but bounded English/Hebrew synthetic event brief, missing-detail clarification if applicable; preserve exact event times, activities, roles, rooms, equipment and availability. Review and explicitly save. Verify no invented requirements, correct DB facts and language behavior.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Actual hosted event setup: complex workshop English brief, Hebrew response preference, exact local times, confirmed room, staff role and equipment quantities and availability, mandatory requirements and persisted draft verified; one real event_setup provider reservation OK.",
+          "evidence": "backend/data/round7-hosted-gemini-ledger.json; frontend/test-results/round7-live-a-4779d79f2d.json"
+        }
+      ],
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
       "environment": null,
       "expected": "Real configured model with complex but bounded English/Hebrew synthetic event brief, missing-detail clarification if applicable; preserve exact event times, activities, roles, rooms, equipment and availability. Review and explicitly save. Verify no invented requirements, correct DB facts and language behavior.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual hosted event setup: complex workshop English brief, Hebrew response preference, exact local times, confirmed room, staff role and equipment quantities and availability, mandatory requirements and persisted draft verified; one real event_setup provider reservation OK.",
+      "evidence": [
+        "backend/data/round7-hosted-gemini-ledger.json",
+        "frontend/test-results/round7-live-a-4779d79f2d.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1639,14 +1712,25 @@
       "priority": "P0/P1",
       "title": "Bounded live Gemini on the hosted system",
       "requirement": "On synthetic unscheduled fixture with explicit local slots, hard rooms, existing AV/staff/equipment requirements, gaps/dependencies and lock, compute actual CP-SAT plan; independently validate all placements and resource needs, preview does not mutate, explicit apply changes one version/audit. English response when requested.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "First hosted run failed before dispatch because production CSS translated side drawer offscreen (zero actual, 5 charged). Explicit placement fix checked local built preview and deployed; real retry passed hard local times, rooms, resource assignments, 15-minute dependency, locked Gamma unchanged, preview isolated, one explicit approval/version/audit. 3 real role reservations OK.",
+          "evidence": "backend/data/round7-hosted-gemini-ledger.json; frontend/test-results/round7-live-b-5f36d9472d.json; frontend/test-results/round7-live-b-f82a507f06.json"
+        }
+      ],
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "On synthetic unscheduled fixture with explicit local slots, hard rooms, existing AV/staff/equipment requirements, gaps/dependencies and lock, compute actual CP-SAT plan; independently validate all placements and resource needs, preview does not mutate, explicit apply changes one version/audit. English response when requested.",
-      "observed": null,
-      "evidence": [],
+      "observed": "First hosted run failed before dispatch because production CSS translated side drawer offscreen (zero actual, 5 charged). Explicit placement fix checked local built preview and deployed; real retry passed hard local times, rooms, resource assignments, 15-minute dependency, locked Gamma unchanged, preview isolated, one explicit approval/version/audit. 3 real role reservations OK.",
+      "evidence": [
+        "backend/data/round7-hosted-gemini-ledger.json",
+        "frontend/test-results/round7-live-b-5f36d9472d.json",
+        "frontend/test-results/round7-live-b-f82a507f06.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1657,14 +1741,24 @@
       "priority": "P0/P1",
       "title": "Bounded live Gemini on the hosted system",
       "requirement": "Synthetic confirmed delay/absolute earliest local start (e.g., 11:30), preserve duration/gap and resources; reviewed interpretation, up to three distinct feasible options where possible, impact computed, Hebrew response when requested. Explicit valid approval only, confirmed rule/outage/version/history persisted; stale/repeated proposal rejected.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Actual hosted incident Hebrew interpretation and explanation, verified absolute local earliest 11:30, 60-minute duration and required gap, feasible alternatives, explicit approval and committed rule/audit/version, stale repeated approval rejected. Four real role reservations OK.",
+          "evidence": "backend/data/round7-hosted-gemini-ledger.json; frontend/test-results/round7-live-c-f8e6507d55.json"
+        }
+      ],
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Synthetic confirmed delay/absolute earliest local start (e.g., 11:30), preserve duration/gap and resources; reviewed interpretation, up to three distinct feasible options where possible, impact computed, Hebrew response when requested. Explicit valid approval only, confirmed rule/outage/version/history persisted; stale/repeated proposal rejected.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual hosted incident Hebrew interpretation and explanation, verified absolute local earliest 11:30, 60-minute duration and required gap, feasible alternatives, explicit approval and committed rule/audit/version, stale repeated approval rejected. Four real role reservations OK.",
+      "evidence": [
+        "backend/data/round7-hosted-gemini-ledger.json",
+        "frontend/test-results/round7-live-c-f8e6507d55.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1675,14 +1769,24 @@
       "priority": "P0/P1",
       "title": "Bounded live Gemini on the hosted system",
       "requirement": "Synthetic time-bounded equipment/room capacity reduction and restoration (e.g., 2→1→2), reviewed hypothesis, grounded ranked alternatives, explanation in requested language; exact active snapshot, version, outages and History unchanged both after result and reload. No apply route.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Actual hosted reviewed simulation of equipment capacity 2→1→2 with exact UTC conversions, distinct feasible alternatives, deterministic unit assignments, Hebrew narration, no apply route and exact live snapshot/history unchanged on reload. Three real role reservations OK.",
+          "evidence": "backend/data/round7-hosted-gemini-ledger.json; frontend/test-results/round7-live-d-0647ced617.json"
+        }
+      ],
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Synthetic time-bounded equipment/room capacity reduction and restoration (e.g., 2→1→2), reviewed hypothesis, grounded ranked alternatives, explanation in requested language; exact active snapshot, version, outages and History unchanged both after result and reload. No apply route.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual hosted reviewed simulation of equipment capacity 2→1→2 with exact UTC conversions, distinct feasible alternatives, deterministic unit assignments, Hebrew narration, no apply route and exact live snapshot/history unchanged on reload. Three real role reservations OK.",
+      "evidence": [
+        "backend/data/round7-hosted-gemini-ledger.json",
+        "frontend/test-results/round7-live-d-0647ced617.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1693,14 +1797,30 @@
       "priority": "P0/P1",
       "title": "Bounded live Gemini on the hosted system",
       "requirement": "Verify genuine provider/model metadata linked to safe host request ID/role/attempt ledger, controlled no-fallback tests, correct language, real server-side provider calls. All six existing AI roles remain active according to existing design; do not claim broad live role coverage without actual evidence. If no key/network/quota or provider returns transient failure, record BLOCKED/FAIL truthfully and continue other cases.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Actual 11 Gemini 3.5 Flash Lite reservations OK, roles event_setup, planning, logistics, impact_narrator, incident_analyst, scenario. All 4 hosted workflow tests PASS without paid fallback; conservative charge 16 including 5 never-dispatched B reservation; 24 ceiling and 65s spacing verified. Safe request-ID-linked traces and DB attempts, provider token counts available.",
+          "evidence": "backend/data/round7-hosted-gemini-ledger.json"
+        },
+        {
+          "timestamp": "2026-12-19T01:24:17.596279+00:00",
+          "status": "PASS",
+          "observed": "Actual 11 Gemini 3.5 Flash Lite reservations OK, all six roles and four hosted workflows PASS. Five conservatively reserved slots for failed B before dispatch, charge 16/24. 65s spacing. Independent AI Studio refreshed Free peak 4/15 RPM, 6.94K/250K TPM, 11/500 RPD; safe correlation and token counts. After all hosted cases, the authorized server-side CLI enabled the durable control on the exact dedicated Neon DB (TLS and revision v4_operational_admission). Direct before/after verification: control false to true; 11 AI reservations and 11 Gemini execution rows unchanged. Free app caps 8 RPM / 125K input TPM / 24 RPD. Zero new provider dispatches.",
+          "evidence": "backend/data/round7-final-ai-release.json"
+        }
+      ],
+      "timestamp": "2026-12-19T01:24:17.596279+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Verify genuine provider/model metadata linked to safe host request ID/role/attempt ledger, controlled no-fallback tests, correct language, real server-side provider calls. All six existing AI roles remain active according to existing design; do not claim broad live role coverage without actual evidence. If no key/network/quota or provider returns transient failure, record BLOCKED/FAIL truthfully and continue other cases.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual 11 Gemini 3.5 Flash Lite reservations OK, all six roles and four hosted workflows PASS. Five conservatively reserved slots for failed B before dispatch, charge 16/24. 65s spacing. Independent AI Studio refreshed Free peak 4/15 RPM, 6.94K/250K TPM, 11/500 RPD; safe correlation and token counts. After all hosted cases, the authorized server-side CLI enabled the durable control on the exact dedicated Neon DB (TLS and revision v4_operational_admission). Direct before/after verification: control false to true; 11 AI reservations and 11 Gemini execution rows unchanged. Free app caps 8 RPM / 125K input TPM / 24 RPD. Zero new provider dispatches.",
+      "evidence": [
+        "backend/data/round7-hosted-gemini-ledger.json",
+        "backend/data/round7-final-ai-release.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1711,14 +1831,32 @@
       "priority": "P0/P1",
       "title": "Real data persistence and controlled restart",
       "requirement": "Capture exact synthetic event snapshot/version/rules/assignments/incident/history after approved changes. Sign out, restart or redeploy the single dedicated API service once (if within budget and owner-approved operational window), sign in again and independently read DB/API/History. Assert exact retained records; ephemeral simulation never becomes an applied event change. Verify ready returns and durable AI counters remain enforceable.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Before restart exact API and DB hashes captured across five synthetic live workflow events; 11 durable AI reservations, gate disabled; API redeploy to corrected static SHA started, compare after live.",
+          "evidence": "backend/data/round7-hosted-persistence-before.json"
+        },
+        {
+          "timestamp": "2026-12-19T01:08:19.370453+00:00",
+          "status": "PASS",
+          "observed": "Actual API redeployed once for persistence drill to exact corrected static SHA; after re-login via new API session and independent Neon read, exact before/after hashes for five synthetic events (API snapshot/history/incidents and DB activities/resources/assignments/rules/proposals/audit), 11 durable AI reservations and 11 provider execution rows, identical event versions and schema head; global gate still disabled. No ordinary user data imported.",
+          "evidence": "backend/data/round7-hosted-persistence-before.json; backend/data/round7-hosted-persistence-after.json; docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md"
+        }
+      ],
+      "timestamp": "2026-12-19T01:08:19.370453+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Capture exact synthetic event snapshot/version/rules/assignments/incident/history after approved changes. Sign out, restart or redeploy the single dedicated API service once (if within budget and owner-approved operational window), sign in again and independently read DB/API/History. Assert exact retained records; ephemeral simulation never becomes an applied event change. Verify ready returns and durable AI counters remain enforceable.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual API redeployed once for persistence drill to exact corrected static SHA; after re-login via new API session and independent Neon read, exact before/after hashes for five synthetic events (API snapshot/history/incidents and DB activities/resources/assignments/rules/proposals/audit), 11 durable AI reservations and 11 provider execution rows, identical event versions and schema head; global gate still disabled. No ordinary user data imported.",
+      "evidence": [
+        "backend/data/round7-hosted-persistence-before.json",
+        "backend/data/round7-hosted-persistence-after.json",
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1729,14 +1867,33 @@
       "priority": "P0/P1",
       "title": "Real data persistence and controlled restart",
       "requirement": "Observe natural free-tier sleep/wake when practical; do not send periodic keep-alive pings or intentionally burn quotas. Test initial frontend recovery with bounded requests and clear pending/retry states; no duplicate mutations or silent lost session. Treat unobserved cold-start as NOT_RUN/BLOCKED rather than claiming pass.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
-      "environment": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:08:19.370453+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Actual natural Render idle cold /ready measured 37.837s then normal workflow passed; scoped AI disabled error/retry, auth and no duplicate writes verified. Dedicated final cold browser login test after natural idle scheduled not before 2026-12-19T01:21:50.554763+00:00. No keep-alive requests.",
+          "evidence": "backend/data/round7-hosted-cold-probe.json; backend/data/round7-cold-idle-checkpoint.json; frontend/test-results/round7-hosted-manual-drawer-fixed.json"
+        },
+        {
+          "timestamp": "2026-12-19T01:23:27.812538+00:00",
+          "status": "PASS",
+          "observed": "Natural inactive window 16m+; actual Chromium cold sign-in PASS. Pending aria-busy and disabled submit observed; exactly one POST returned 200; owned portfolio and synthetic AI event visible, sign-out completed. Click-to-recovered portfolio 39.704s, total test 49.130s; no retry, duplicate or new AI call. Request correlation 0b76c669-bee1-41b3-a100-ebfd39af7abe.",
+          "evidence": "frontend/test-results/round7-hosted-cold-frontend.json"
+        }
+      ],
+      "timestamp": "2026-12-19T01:23:27.812538+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
+      "environment": "actual hosted Render / Chromium / Neon Free",
       "expected": "Observe natural free-tier sleep/wake when practical; do not send periodic keep-alive pings or intentionally burn quotas. Test initial frontend recovery with bounded requests and clear pending/retry states; no duplicate mutations or silent lost session. Treat unobserved cold-start as NOT_RUN/BLOCKED rather than claiming pass.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Natural inactive window 16m+; actual Chromium cold sign-in PASS. Pending aria-busy and disabled submit observed; exactly one POST returned 200; owned portfolio and synthetic AI event visible, sign-out completed. Click-to-recovered portfolio 39.704s, total test 49.130s; no retry, duplicate or new AI call. Request correlation 0b76c669-bee1-41b3-a100-ebfd39af7abe.",
+      "evidence": [
+        "backend/data/round7-hosted-cold-probe.json",
+        "backend/data/round7-cold-idle-checkpoint.json",
+        "frontend/test-results/round7-hosted-manual-drawer-fixed.json",
+        "frontend/test-results/round7-hosted-cold-frontend.json",
+        "frontend/test-results/round7-hosted-cold-frontend/qa-round7-hosted-R7-016B-0-e596f-recovers-after-natural-idle-chromium/cold-recovered-portfolio.png"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1747,22 +1904,29 @@
       "priority": "P0/P1",
       "title": "Real data persistence and controlled restart",
       "requirement": "Validate backup artifacts/recovery instructions from R7-010, rollback route to last known viable application revision and a migration-aware restoration plan. Do not execute destructive rollback on live data. Record actual rollback drill on isolated copy.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T20:11:31.536565+00:00",
           "status": "IN_PROGRESS",
           "observed": "Local native PG backup and restore exact data/app snapshot verified; actual Neon Free project history retention 21600 seconds. Hosted Render rollback revision not yet available; no destructive restore or paid recovery.",
           "evidence": "backend/data/round7-postgres-fix.xml; docs/qa-round-7-cloud-inventory.md"
+        },
+        {
+          "timestamp": "2026-12-19T01:08:19.370453+00:00",
+          "status": "PASS",
+          "observed": "Local disposable native PostgreSQL pg_dump/restore drill passed exact relational rows and app snapshot/audit; actual dedicated Neon history window 21600 seconds. Documented migration-aware compatible same-backend-tree rollback candidate and keep ledger intact; cloud deploys/restart successful. No destructive live restore.",
+          "evidence": "backend/data/round7-postgres-fix.xml; docs/deployment.md; docs/qa-round-7-cloud-inventory.md"
         }
       ],
-      "timestamp": "2026-12-18T20:11:31.536565+00:00",
-      "revision": null,
+      "timestamp": "2026-12-19T01:08:19.370453+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Validate backup artifacts/recovery instructions from R7-010, rollback route to last known viable application revision and a migration-aware restoration plan. Do not execute destructive rollback on live data. Record actual rollback drill on isolated copy.",
-      "observed": "Local native PG backup and restore exact data/app snapshot verified; actual Neon Free project history retention 21600 seconds. Hosted Render rollback revision not yet available; no destructive restore or paid recovery.",
+      "observed": "Local disposable native PostgreSQL pg_dump/restore drill passed exact relational rows and app snapshot/audit; actual dedicated Neon history window 21600 seconds. Documented migration-aware compatible same-backend-tree rollback candidate and keep ledger intact; cloud deploys/restart successful. No destructive live restore.",
       "evidence": [
         "backend/data/round7-postgres-fix.xml",
+        "docs/deployment.md",
         "docs/qa-round-7-cloud-inventory.md"
       ],
       "changed_files": [],
@@ -1809,15 +1973,21 @@
           "status": "PASS",
           "observed": "Actual hosted 10 sequential owned snapshot reads, nearest rank p50 138.96ms, p95/max 188.88ms, no errors; under 2s. Manual journey writes also successful; exact edit timing separately pending.",
           "evidence": "frontend/test-results/round7-hosted-security-manual.json"
+        },
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Final actual hosted 10 sequential owned snapshot reads p50 132.13ms, p95/max 180.77ms; hosted settings edit end-to-end 399.88ms; no unexpected errors, under 2s read and 3s edit engineering goals.",
+          "evidence": "frontend/test-results/round7-hosted-manual-drawer-fixed.json"
         }
       ],
-      "timestamp": "2026-12-19T00:45:30.169894+00:00",
-      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Hosted warm sample: 10–20 sequential lightweight owned portfolio/snapshot/validator reads or bounded valid operations, at most 1–2 concurrent clients only if allowance permits, no AI during sampling. Include p50/p95/max and sample count, unexpected failures, memory/CPU where platform exposes them, DB pool/latency and correctness. Use proposed warm engineering goals p95 <=2s for representative normal read/validation and edit <=3s end-to-end; contrast with PRD server metric. Report misses with root cause and retest; do not publish falsely passing data. Do not confuse cold starts with steady latency.",
-      "observed": "Actual hosted 10 sequential owned snapshot reads, nearest rank p50 138.96ms, p95/max 188.88ms, no errors; under 2s. Manual journey writes also successful; exact edit timing separately pending.",
+      "observed": "Final actual hosted 10 sequential owned snapshot reads p50 132.13ms, p95/max 180.77ms; hosted settings edit end-to-end 399.88ms; no unexpected errors, under 2s read and 3s edit engineering goals.",
       "evidence": [
-        "frontend/test-results/round7-hosted-security-manual.json"
+        "frontend/test-results/round7-hosted-manual-drawer-fixed.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -1829,14 +1999,32 @@
       "priority": "P1; P0 for integrity/cost",
       "title": "Performance and free-tier operating envelope",
       "requirement": "Record separate naturally cold startup timing from request to readiness to successful normal task; initial cold response/retry clarity, eventual recovery. Proposed academic operating goal: recover within 120s where provider/network allows; if not, mark result and assess against actual provider behavior, no unconditional uptime promise. Record whether browser or API timeout required manual retry.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
-      "environment": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Actual naturally idle Render API cold /ready 37.837s then /health 200; next actual normal production workflow A completed successfully. No manual retry needed. Under 120s goal; not unconditional uptime.",
+          "evidence": "backend/data/round7-hosted-cold-probe.json; frontend/test-results/round7-live-a-4779d79f2d.json"
+        },
+        {
+          "timestamp": "2026-12-19T01:23:27.812538+00:00",
+          "status": "PASS",
+          "observed": "Natural inactive window 16m+; actual Chromium cold sign-in PASS. Pending aria-busy and disabled submit observed; exactly one POST returned 200; owned portfolio and synthetic AI event visible, sign-out completed. Click-to-recovered portfolio 39.704s, total test 49.130s; no retry, duplicate or new AI call. Request correlation 0b76c669-bee1-41b3-a100-ebfd39af7abe.",
+          "evidence": "frontend/test-results/round7-hosted-cold-frontend.json"
+        }
+      ],
+      "timestamp": "2026-12-19T01:23:27.812538+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
+      "environment": "actual hosted Render / Chromium / Neon Free",
       "expected": "Record separate naturally cold startup timing from request to readiness to successful normal task; initial cold response/retry clarity, eventual recovery. Proposed academic operating goal: recover within 120s where provider/network allows; if not, mark result and assess against actual provider behavior, no unconditional uptime promise. Record whether browser or API timeout required manual retry.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual naturally idle Render API cold /ready 37.837s then /health 200; next actual normal production workflow A completed successfully. No manual retry needed. Under 120s goal; not unconditional uptime. Natural inactive window 16m+; actual Chromium cold sign-in PASS. Pending aria-busy and disabled submit observed; exactly one POST returned 200; owned portfolio and synthetic AI event visible, sign-out completed. Click-to-recovered portfolio 39.704s, total test 49.130s; no retry, duplicate or new AI call. Request correlation 0b76c669-bee1-41b3-a100-ebfd39af7abe.",
+      "evidence": [
+        "backend/data/round7-hosted-cold-probe.json",
+        "frontend/test-results/round7-live-a-4779d79f2d.json",
+        "frontend/test-results/round7-hosted-cold-frontend.json",
+        "frontend/test-results/round7-hosted-cold-frontend/qa-round7-hosted-R7-016B-0-e596f-recovers-after-natural-idle-chromium/cold-recovered-portfolio.png"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1847,23 +2035,31 @@
       "priority": "P1; P0 for integrity/cost",
       "title": "Performance and free-tier operating envelope",
       "requirement": "Assess free instance RAM/CPU against OR-Tools and normal event sizes using bounded local performance tests; verify actual hosted service doesn't crash or produce illegal partial plans. Report provider resource caps/remaining quotas, bandwidth/build usage, Neon scale-to-zero and storage, API budget and number of live calls/builds. No large stress/soak on public free service. Known resource limits are reported; mandatory correctness or safety failures block closure.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T20:11:31.536565+00:00",
           "status": "IN_PROGRESS",
           "observed": "Actual Neon sole Free 0.25 CU min/max, default 300-second suspend confirmed naturally idle via read-only management API on later check. PostgreSQL validator perf and bounded local correctness passed. Hosted free Docker memory/runtime/operating quotas remain to verify.",
           "evidence": "docs/qa-round-7-cloud-inventory.md; backend/data/round7-postgres-resume.xml"
+        },
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Actual Render API free dashboard resource caps 512MB and 0.15 CPU, network 1MB used at read; all four hosted Gemini and manual journeys passed without service crash, no high-volume public stress. Isolated PG 25-activity and free-tier constraints verified, Neon idle and fixed 0.25 CU. Dashboard billing Hobby no card, projected/unbilled $0, usage may lag actual service inventory.",
+          "evidence": "docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md; frontend/test-results/round7-hosted-manual-drawer-fixed.json; backend/data/round7-hosted-gemini-ledger.json"
         }
       ],
-      "timestamp": "2026-12-18T20:11:31.536565+00:00",
-      "revision": null,
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Assess free instance RAM/CPU against OR-Tools and normal event sizes using bounded local performance tests; verify actual hosted service doesn't crash or produce illegal partial plans. Report provider resource caps/remaining quotas, bandwidth/build usage, Neon scale-to-zero and storage, API budget and number of live calls/builds. No large stress/soak on public free service. Known resource limits are reported; mandatory correctness or safety failures block closure.",
-      "observed": "Actual Neon sole Free 0.25 CU min/max, default 300-second suspend confirmed naturally idle via read-only management API on later check. PostgreSQL validator perf and bounded local correctness passed. Hosted free Docker memory/runtime/operating quotas remain to verify.",
+      "observed": "Actual Render API free dashboard resource caps 512MB and 0.15 CPU, network 1MB used at read; all four hosted Gemini and manual journeys passed without service crash, no high-volume public stress. Isolated PG 25-activity and free-tier constraints verified, Neon idle and fixed 0.25 CU. Dashboard billing Hobby no card, projected/unbilled $0, usage may lag actual service inventory.",
       "evidence": [
         "docs/qa-round-7-cloud-inventory.md",
-        "backend/data/round7-postgres-resume.xml"
+        "docs/qa-round-7-evidence.md",
+        "frontend/test-results/round7-hosted-manual-drawer-fixed.json",
+        "backend/data/round7-hosted-gemini-ledger.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -1903,14 +2099,24 @@
       "priority": "P1",
       "title": "Hosted usability and accessibility smoke",
       "requirement": "Verify single-account session invalidation, AI progress/error/retry status and schedule-first usable layout in existing design. Do not redesign screen visuals, add invented dashboard metrics, or change workflows for cosmetic reasons. Record Windows WebKit full-tab limitation; if native Safari unavailable document exact boundary and remaining check.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Final actual hosted drawer layout desktop 1280×720 and 390px mobile checked after production fix; AI_DISABLED typed 503 shown in UI, retry button enabled and manual snapshot unchanged. Actual signout/relogin and protected history, AI progress and success workflows; historical controlled timeout/retry verified.",
+          "evidence": "frontend/test-results/round7-hosted-manual-drawer-fixed.json; backend/data/round7-hosted-gemini-ledger.json"
+        }
+      ],
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Verify single-account session invalidation, AI progress/error/retry status and schedule-first usable layout in existing design. Do not redesign screen visuals, add invented dashboard metrics, or change workflows for cosmetic reasons. Record Windows WebKit full-tab limitation; if native Safari unavailable document exact boundary and remaining check.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Final actual hosted drawer layout desktop 1280×720 and 390px mobile checked after production fix; AI_DISABLED typed 503 shown in UI, retry button enabled and manual snapshot unchanged. Actual signout/relogin and protected history, AI progress and success workflows; historical controlled timeout/retry verified.",
+      "evidence": [
+        "frontend/test-results/round7-hosted-manual-drawer-fixed.json",
+        "backend/data/round7-hosted-gemini-ledger.json"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1921,14 +2127,25 @@
       "priority": "P0/P1",
       "title": "Operational diagnosis and failure runbook",
       "requirement": "Actual provider logs/Render status and Neon connection metrics (only safe data), request correlation across browser/API/AI trace and audit, readiness and useful typed errors. Confirm log verbosity and retention limits; no private user text, token, secret or model chain-of-thought.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:08:19.370453+00:00",
+          "status": "PASS",
+          "observed": "Actual Render scoped logs matched all 11 successful provider request/role traces, no configured secret matches. Actual Neon PG metrics verified three connections (one active, two idle), 9043968 bytes DB size; ready/health and typed errors; actual safe request correlation in CORS, expired JWT and live workflows. Hobby log/metric retention seven days per official docs.",
+          "evidence": "backend/data/round7-hosted-final-operational-evidence.json; backend/data/round7-hosted-expired-token.json; docs/deployment.md"
+        }
+      ],
+      "timestamp": "2026-12-19T01:08:19.370453+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Actual provider logs/Render status and Neon connection metrics (only safe data), request correlation across browser/API/AI trace and audit, readiness and useful typed errors. Confirm log verbosity and retention limits; no private user text, token, secret or model chain-of-thought.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual Render scoped logs matched all 11 successful provider request/role traces, no configured secret matches. Actual Neon PG metrics verified three connections (one active, two idle), 9043968 bytes DB size; ready/health and typed errors; actual safe request correlation in CORS, expired JWT and live workflows. Hobby log/metric retention seven days per official docs.",
+      "evidence": [
+        "backend/data/round7-hosted-final-operational-evidence.json",
+        "backend/data/round7-hosted-expired-token.json",
+        "docs/deployment.md"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1939,14 +2156,24 @@
       "priority": "P0/P1",
       "title": "Operational diagnosis and failure runbook",
       "requirement": "Document exact safe steps to diagnose cold start, failed build, migration error, DB connection/quota/restore, provider quota/timeout, stale conflicts, CORS/configuration and secret rotation. Demonstrate relevant fault paths locally/isolated, then benign hosted verification; no deliberately disrupting external service.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Actual cloud diagnosis runbook with account-specific exact service origins, cold-start, failed build, migrations/DB quota, AI quota/timeout, stale conflict/CORS/rotation. Local fault injection and benign hosted errors plus actual drawer correction verified. No cloud service intentionally disrupted.",
+          "evidence": "docs/deployment.md; docs/qa-round-7-progress.md"
+        }
+      ],
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Document exact safe steps to diagnose cold start, failed build, migration error, DB connection/quota/restore, provider quota/timeout, stale conflicts, CORS/configuration and secret rotation. Demonstrate relevant fault paths locally/isolated, then benign hosted verification; no deliberately disrupting external service.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Actual cloud diagnosis runbook with account-specific exact service origins, cold-start, failed build, migrations/DB quota, AI quota/timeout, stale conflict/CORS/rotation. Local fault injection and benign hosted errors plus actual drawer correction verified. No cloud service intentionally disrupted.",
+      "evidence": [
+        "docs/deployment.md",
+        "docs/qa-round-7-progress.md"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -1957,14 +2184,23 @@
       "priority": "P0/P1",
       "title": "Operational diagnosis and failure runbook",
       "requirement": "Write owner-friendly start/promote/rollback/disable-AI and cost-control runbook with exact dashboard paths, current URLs, release branch/commit, settings names (no values for secrets), how to monitor free allowances and when to stop. Document no commercial SLA and expected free-tier cold-start behavior.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:02:25.842157+00:00",
+          "status": "PASS",
+          "observed": "Owner runbook includes actual URLs/branch, deploy/recovery/disable AI flow and verified cost controls, safe monitor, no commercial SLA and observed cold start.",
+          "evidence": "docs/deployment.md"
+        }
+      ],
+      "timestamp": "2026-12-19T01:02:25.842157+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Write owner-friendly start/promote/rollback/disable-AI and cost-control runbook with exact dashboard paths, current URLs, release branch/commit, settings names (no values for secrets), how to monitor free allowances and when to stop. Document no commercial SLA and expected free-tier cold-start behavior.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Owner runbook includes actual URLs/branch, deploy/recovery/disable AI flow and verified cost controls, safe monitor, no commercial SLA and observed cold start.",
+      "evidence": [
+        "docs/deployment.md"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -2075,14 +2311,28 @@
       "priority": "P0/P1",
       "title": "Final code and regression",
       "requirement": "Verify final deployed revision matches code tested. If fix after hosted smoke, redeploy bounded approved revision and rerun affected hosted gates; recheck health, TLS, actual DB, secrets, CORS, critical journey and cost budget. If deploy failed, give truthful rollback/blocked status; never mix evidence across revisions without impact assessment.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:08:19.370453+00:00",
+          "status": "PASS",
+          "observed": "Both final public Render services Live at exact same reviewed SHA 1b540310c856c50dc63d37c37a4e00c9d57e2414; API dep-dcitelbl550s73d02jkg, static dep-dcitbbjl550s73cvo26g. Backend production tree unchanged from final 459-pass deterministic test. Drawer fix production build/local preview and actual hosted retest passed; final Chromium/WebKit public and security pass, Firefox page crashed during concurrent axe batch then isolated rerun PASS. Final hosted static asset scan, actual Neon readback/hash persistence and CORS, real B/C/D live passed. A passed previous revision, no event-creation/AI/backend source changes affected by drawer fix.",
+          "evidence": "frontend/test-results/round7-hosted-final-public-security.json; frontend/test-results/round7-hosted-final-firefox-retest.json; backend/data/round7-hosted-final-bundle-scan.json; backend/data/round7-hosted-persistence-after.json; docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md"
+        }
+      ],
+      "timestamp": "2026-12-19T01:08:19.370453+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Verify final deployed revision matches code tested. If fix after hosted smoke, redeploy bounded approved revision and rerun affected hosted gates; recheck health, TLS, actual DB, secrets, CORS, critical journey and cost budget. If deploy failed, give truthful rollback/blocked status; never mix evidence across revisions without impact assessment.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Both final public Render services Live at exact same reviewed SHA 1b540310c856c50dc63d37c37a4e00c9d57e2414; API dep-dcitelbl550s73d02jkg, static dep-dcitbbjl550s73cvo26g. Backend production tree unchanged from final 459-pass deterministic test. Drawer fix production build/local preview and actual hosted retest passed; final Chromium/WebKit public and security pass, Firefox page crashed during concurrent axe batch then isolated rerun PASS. Final hosted static asset scan, actual Neon readback/hash persistence and CORS, real B/C/D live passed. A passed previous revision, no event-creation/AI/backend source changes affected by drawer fix.",
+      "evidence": [
+        "frontend/test-results/round7-hosted-final-public-security.json",
+        "frontend/test-results/round7-hosted-final-firefox-retest.json",
+        "backend/data/round7-hosted-final-bundle-scan.json",
+        "backend/data/round7-hosted-persistence-after.json",
+        "docs/qa-round-7-cloud-inventory.md",
+        "docs/qa-round-7-evidence.md"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -2093,20 +2343,32 @@
       "priority": "P0/P1",
       "title": "Traceability, risk and mandatory closure",
       "requirement": "Complete every lettered subcase in `qa-round-7-verification.md` with actual observation and evidence. Map FR-01–22, NFR-01–10 and specialized quality/acceptance requirements to prior and new evidence in `docs/requirements-traceability.md` and `tests/test-run-ledger.md`. Mark historical, locally verified and hosted verified separately.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T20:11:31.536565+00:00",
           "status": "IN_PROGRESS",
           "observed": "77-case matrix updated with local, managed database and pending public host evidence; requirement traceability and test ledger updated. Hosted rows remain open.",
           "evidence": "docs/qa-round-7-verification.md; docs/requirements-traceability.md; tests/test-run-ledger.md"
+        },
+        {
+          "timestamp": "2026-12-19T01:08:19.370453+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "All requirements recorded with evidence; final cold browser test and closure pending. Historical Round 1–6 preserved; actual local and hosted separate.",
+          "evidence": "docs/qa-round-7-verification.md; docs/requirements-traceability.md; tests/test-run-ledger.md"
+        },
+        {
+          "timestamp": "2026-12-19T01:24:17.596279+00:00",
+          "status": "PASS",
+          "observed": "All 77 lettered acceptance rows reviewed with actual evidence and separate historical, local, native PostgreSQL and hosted verification. FR-01 through FR-22 and NFR-01 through NFR-10 mapped, with actual cold sign-in and final free activation included. No remaining mandatory functional verification.",
+          "evidence": "docs/qa-round-7.md"
         }
       ],
-      "timestamp": "2026-12-18T20:11:31.536565+00:00",
-      "revision": null,
+      "timestamp": "2026-12-19T01:24:17.596279+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Complete every lettered subcase in `qa-round-7-verification.md` with actual observation and evidence. Map FR-01–22, NFR-01–10 and specialized quality/acceptance requirements to prior and new evidence in `docs/requirements-traceability.md` and `tests/test-run-ledger.md`. Mark historical, locally verified and hosted verified separately.",
-      "observed": "77-case matrix updated with local, managed database and pending public host evidence; requirement traceability and test ledger updated. Hosted rows remain open.",
+      "observed": "All 77 lettered acceptance rows reviewed with actual evidence and separate historical, local, native PostgreSQL and hosted verification. FR-01 through FR-22 and NFR-01 through NFR-10 mapped, with actual cold sign-in and final free activation included. No remaining mandatory functional verification.",
       "evidence": [
         "docs/qa-round-7-verification.md",
         "docs/requirements-traceability.md",
@@ -2122,24 +2384,31 @@
       "priority": "P0/P1",
       "title": "Traceability, risk and mandatory closure",
       "requirement": "Maintain defect register (R7-BUG-xxx: severity, actual reproduction, root cause, fix/source, before/after tests, affected regression, remaining risk); distinguish infrastructure blockers, provider restrictions and harness errors. Report all failing/blocked cases with actionable next step. Include actual no-cost configuration, usage observed, known overage limitations, provider free entitlement, account-specific limitations, data recovery evidence and bounded performance measurements.",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T20:11:31.536565+00:00",
           "status": "IN_PROGRESS",
           "observed": "Five product findings + test harness defects registered; exact PG/SQLite/managed Neon tests and free account controls documented. Actual hosted remaining limitations and owner gate recorded.",
           "evidence": "docs/qa-round-7.md; docs/qa-round-7-cloud-inventory.md; docs/qa-round-7-evidence.md"
+        },
+        {
+          "timestamp": "2026-12-19T01:08:19.370453+00:00",
+          "status": "PASS",
+          "observed": "Defect registry contains six product fixes and verified regressions, all known active hosted defects corrected. Harness failures distinguished from product, raw JSON loss preserved as explicit evidence limitation with retained historical HTML index. Free costs, actual 11/16 reservations, caps, backup and runtime performance recorded.",
+          "evidence": "docs/qa-round-7.md; docs/qa-round-7-evidence.md; docs/qa-round-7-cloud-inventory.md; backend/data/round7-hosted-gemini-ledger.json"
         }
       ],
-      "timestamp": "2026-12-18T20:11:31.536565+00:00",
-      "revision": null,
+      "timestamp": "2026-12-19T01:08:19.370453+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Maintain defect register (R7-BUG-xxx: severity, actual reproduction, root cause, fix/source, before/after tests, affected regression, remaining risk); distinguish infrastructure blockers, provider restrictions and harness errors. Report all failing/blocked cases with actionable next step. Include actual no-cost configuration, usage observed, known overage limitations, provider free entitlement, account-specific limitations, data recovery evidence and bounded performance measurements.",
-      "observed": "Five product findings + test harness defects registered; exact PG/SQLite/managed Neon tests and free account controls documented. Actual hosted remaining limitations and owner gate recorded.",
+      "observed": "Defect registry contains six product fixes and verified regressions, all known active hosted defects corrected. Harness failures distinguished from product, raw JSON loss preserved as explicit evidence limitation with retained historical HTML index. Free costs, actual 11/16 reservations, caps, backup and runtime performance recorded.",
       "evidence": [
         "docs/qa-round-7.md",
+        "docs/qa-round-7-evidence.md",
         "docs/qa-round-7-cloud-inventory.md",
-        "docs/qa-round-7-evidence.md"
+        "backend/data/round7-hosted-gemini-ledger.json"
       ],
       "changed_files": [],
       "unresolved_blocker": null,
@@ -2151,27 +2420,41 @@
       "priority": "P0/P1",
       "title": "Traceability, risk and mandatory closure",
       "requirement": "A **PASS / Round 7 complete** decision requires actual HTTPS frontend and backend on Render, persistent Neon PostgreSQL with migrated correct schema, successful Docker/cloud runtime, current-code complete deterministic regressions, real hosted manual journey plus four hosted Gemini workflows, no unauthorized access or illegal/partial schedule or simulation mutation, verified durable limits, restart persistence, no leaked credentials, tested isolated backup/restore, actual billing/free-tier verification and all mandatory subcases PASS or genuinely justified conditional N/A. Mandatory NOT_RUN, BLOCKED or FAIL remains an open gate; do not mark complete merely because a URL loads. No unresolved P0 or mandatory P1. If a required account action has not happened, final status is INCOMPLETE/BLOCKED with next step, not a fake completion.",
-      "status": "BLOCKED",
+      "status": "PASS",
       "attempts": [
         {
           "timestamp": "2026-12-18T20:11:31.536565+00:00",
           "status": "BLOCKED",
           "observed": "Required Neon project, migration and TLS verified and local deterministic/audit gates passed. Still no Render API/static public deployments, hosted browser/manual/live Gemini, hosted restart/monitoring or exact served commit. Round 7 incomplete.",
           "evidence": "docs/qa-round-7.md; docs/qa-round-7-resume.md"
+        },
+        {
+          "timestamp": "2026-12-19T01:08:19.370453+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Actual HTTPS static/API, Neon migrated TLS and persistent DB, hosted manual journey, four hosted Gemini workflows, deterministic regression, restart exact and security/verifications passed. Dedicated final naturally cold browser login test remains before final release decision.",
+          "evidence": "docs/qa-round-7.md; docs/qa-round-7-resume.md"
+        },
+        {
+          "timestamp": "2026-12-19T01:24:17.596279+00:00",
+          "status": "PASS",
+          "observed": "Actual HTTPS Render frontend and Docker API, persistent migrated Neon PostgreSQL, all deterministic regressions, manual hosted journey and four actual Gemini workflows, isolation and concurrency safeguards, exact restart persistence, secret and dependency scans, isolated restore, cold frontend recovery 39.704s and free billing evidence passed. After all hosted cases, the authorized server-side CLI enabled the durable control on the exact dedicated Neon DB (TLS and revision v4_operational_admission). Direct before/after verification: control false to true; 11 AI reservations and 11 Gemini execution rows unchanged. Free app caps 8 RPM / 125K input TPM / 24 RPD. Zero new provider dispatches. All mandatory scoped cases PASS; no unresolved P0 or mandatory P1.",
+          "evidence": "backend/data/round7-final-ai-release.json"
         }
       ],
-      "timestamp": "2026-12-18T20:11:31.536565+00:00",
-      "revision": null,
+      "timestamp": "2026-12-19T01:24:17.596279+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "A **PASS / Round 7 complete** decision requires actual HTTPS frontend and backend on Render, persistent Neon PostgreSQL with migrated correct schema, successful Docker/cloud runtime, current-code complete deterministic regressions, real hosted manual journey plus four hosted Gemini workflows, no unauthorized access or illegal/partial schedule or simulation mutation, verified durable limits, restart persistence, no leaked credentials, tested isolated backup/restore, actual billing/free-tier verification and all mandatory subcases PASS or genuinely justified conditional N/A. Mandatory NOT_RUN, BLOCKED or FAIL remains an open gate; do not mark complete merely because a URL loads. No unresolved P0 or mandatory P1. If a required account action has not happened, final status is INCOMPLETE/BLOCKED with next step, not a fake completion.",
-      "observed": "Required Neon project, migration and TLS verified and local deterministic/audit gates passed. Still no Render API/static public deployments, hosted browser/manual/live Gemini, hosted restart/monitoring or exact served commit. Round 7 incomplete.",
+      "observed": "Actual HTTPS Render frontend and Docker API, persistent migrated Neon PostgreSQL, all deterministic regressions, manual hosted journey and four actual Gemini workflows, isolation and concurrency safeguards, exact restart persistence, secret and dependency scans, isolated restore, cold frontend recovery 39.704s and free billing evidence passed. After all hosted cases, the authorized server-side CLI enabled the durable control on the exact dedicated Neon DB (TLS and revision v4_operational_admission). Direct before/after verification: control false to true; 11 AI reservations and 11 Gemini execution rows unchanged. Free app caps 8 RPM / 125K input TPM / 24 RPD. Zero new provider dispatches. All mandatory scoped cases PASS; no unresolved P0 or mandatory P1.",
       "evidence": [
         "docs/qa-round-7.md",
-        "docs/qa-round-7-resume.md"
+        "docs/qa-round-7-resume.md",
+        "backend/data/round7-final-ai-release.json",
+        "frontend/test-results/round7-hosted-cold-frontend.json"
       ],
       "changed_files": [],
-      "unresolved_blocker": "Owner exact release branch/push/publication approval required per spec 3.3.",
-      "next_action": "Obtain owner confirmation then proceed from R7-011A without repeating completed local batches."
+      "unresolved_blocker": null,
+      "next_action": null
     },
     {
       "id": "R7-021D",
@@ -2179,14 +2462,30 @@
       "priority": "P0/P1",
       "title": "Traceability, risk and mandatory closure",
       "requirement": "Save final checkpoint, deployment/revision IDs, exact next action, verified URLs and sanitized reports. Stop after Round 7; await owner review. Do not start visual redesign/Round 8 or final submission/Round 9 automatically.",
-      "status": "NOT_RUN",
-      "attempts": [],
-      "timestamp": null,
-      "revision": null,
+      "status": "PASS",
+      "attempts": [
+        {
+          "timestamp": "2026-12-19T01:08:19.370453+00:00",
+          "status": "IN_PROGRESS",
+          "observed": "Checkpoint and report current, actual IDs/SHA evidence recorded. Await final cold browser evidence, close and commit final docs/test code without triggering unnecessary deploys.",
+          "evidence": "docs/qa-round-7-resume.md; docs/qa-round-7-cloud-inventory.md"
+        },
+        {
+          "timestamp": "2026-12-19T01:24:17.596279+00:00",
+          "status": "PASS",
+          "observed": "Final report, matrix, result registry, evidence/progress and resume checkpoint saved; actual URLs, both deployed IDs and runtime SHA recorded. Only final evidence/test changes relative to the deployed code, no new deploy needed. Approved branch receives final verification artifacts; stop for owner review, no Round 8.",
+          "evidence": "docs/qa-round-7.md"
+        }
+      ],
+      "timestamp": "2026-12-19T01:24:17.596279+00:00",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "environment": null,
       "expected": "Save final checkpoint, deployment/revision IDs, exact next action, verified URLs and sanitized reports. Stop after Round 7; await owner review. Do not start visual redesign/Round 8 or final submission/Round 9 automatically.",
-      "observed": null,
-      "evidence": [],
+      "observed": "Final report, matrix, result registry, evidence/progress and resume checkpoint saved; actual URLs, both deployed IDs and runtime SHA recorded. Only final evidence/test changes relative to the deployed code, no new deploy needed. Approved branch receives final verification artifacts; stop for owner review, no Round 8.",
+      "evidence": [
+        "docs/qa-round-7-resume.md",
+        "docs/qa-round-7-cloud-inventory.md"
+      ],
       "changed_files": [],
       "unresolved_blocker": null,
       "next_action": null
@@ -2196,26 +2495,26 @@
     {
       "id": "R7-BUG-001",
       "severity": "P0",
-      "status": "FIXED_LOCAL_HOSTED_PENDING",
+      "status": "FIXED_VERIFIED",
       "cause": "Auth/AI process-local counters and admission reset on process restart",
       "fix": "Durable PostgreSQL reservations and leases, manager/global budgets, explicit default-off switch",
-      "evidence": "backend/data/round7-postgres-expanded.xml"
+      "evidence": "backend/data/round7-postgres-expanded.xml; actual hosted manual/Neon/AI/restore acceptance and retained final hashes"
     },
     {
       "id": "R7-BUG-002",
       "severity": "P0",
-      "status": "FIXED_LOCAL_HOSTED_PENDING",
+      "status": "FIXED_VERIFIED",
       "cause": "Alembic overlap and unbounded default database connection behavior",
       "fix": "PostgreSQL session advisory migration lock and bounded runtime pool/timeouts",
-      "evidence": "backend/data/round7-postgres-expanded.xml"
+      "evidence": "backend/data/round7-postgres-expanded.xml; actual hosted manual/Neon/AI/restore acceptance and retained final hashes"
     },
     {
       "id": "R7-BUG-003",
       "severity": "P1",
-      "status": "FIXED_LOCAL_HOSTED_PENDING",
+      "status": "FIXED_VERIFIED",
       "cause": "Previous deployment configuration targeted Netlify and lacked Render-specific exact API origin enforcement",
       "fix": "Render Static Site Blueprint plus frozen build and exact CSP",
-      "evidence": "backend/data/round7-render-schema.json; backend/data/round7-render-build-index.html"
+      "evidence": "backend/data/round7-render-schema.json; backend/data/round7-render-build-index.html; actual hosted manual/Neon/AI/restore acceptance and retained final hashes"
     },
     {
       "id": "R7-HARNESS-001",
@@ -2228,18 +2527,18 @@
     {
       "id": "R7-BUG-004",
       "severity": "P0",
-      "status": "FIXED_LOCAL_HOSTED_PENDING",
+      "status": "FIXED_VERIFIED",
       "cause": "PostgreSQL ORM INSERT rowcount unreliable; first idempotent create tried reading nonexistent receipt target and returned 404.",
       "fix": "Use INSERT ON CONFLICT DO NOTHING RETURNING object_id; sequential and concurrent same-key event/incident regressions.",
-      "evidence": "backend/data/round7-postgres-resume.xml; backend/data/round7-postgres-fix.xml; backend/data/round7-sqlite-fix.xml"
+      "evidence": "backend/data/round7-postgres-resume.xml; backend/data/round7-postgres-fix.xml; backend/data/round7-sqlite-fix.xml; actual hosted manual/Neon/AI/restore acceptance and retained final hashes"
     },
     {
       "id": "R7-BUG-005",
       "severity": "P1",
-      "status": "FIXED_LOCAL_HOSTED_PENDING",
+      "status": "FIXED_VERIFIED",
       "cause": "Equal-start activities had nondeterministic ordering after restore despite identical database rows.",
       "fix": "Stable ordering by starts_at, code and id in Event.activities.",
-      "evidence": "backend/data/round7-postgres-fix.xml"
+      "evidence": "backend/data/round7-postgres-fix.xml; actual hosted manual/Neon/AI/restore acceptance and retained final hashes"
     },
     {
       "id": "R7-HARNESS-002",
@@ -2264,6 +2563,22 @@
       "cause": "Initial Playwright rehearsal did not supply separate output directory; default test-results cleanup removed earlier ignored JSON reports.",
       "fix": "All subsequent runs use separate output paths; retained HTML report archives individually extracted to sanitized summary index. Previous 7-case Round 7 report exact PASS preserved; prior tracked Round 1–6 reports preserved. Original missing raw JSON files not reconstructed as originals.",
       "evidence": "backend/data/round7-browser-html-evidence-index.json; frontend/playwright-report/round6-chromium-controlled-round7-regression/index.html"
+    },
+    {
+      "id": "R7-BUG-006",
+      "severity": "P0",
+      "status": "FIXED_VERIFIED",
+      "cause": "Production CSS optimization combined transform:none and translate:none into transform:translate(0), leaving Tailwind individual translate utilities from centered dialog applied to right-side drawer. Actual hosted B submit offscreen before any LLM dispatch.",
+      "fix": "Explicit dialog placement variant, side drawer no centered translation classes; update shared activity/planner/resource/history callers; verify built preview and deployed geometry desktop/mobile plus actual B retry.",
+      "evidence": "frontend/test-results/round7-live-b-f82a507f06.json; frontend/test-results/round6-chromium-controlled-round7-prod-drawer-retest.json; frontend/test-results/round7-hosted-manual-drawer-fixed.json; frontend/test-results/round7-live-b-5f36d9472d.json"
+    },
+    {
+      "id": "R7-HARNESS-005",
+      "severity": "test",
+      "status": "FIXED_VERIFIED",
+      "cause": "Firefox page crashed during concurrent final public/axe batch, before assertion (first earlier hosted Firefox run passed).",
+      "fix": "Re-ran only affected Firefox case after other sessions stopped, exact final revision PASS.",
+      "evidence": "frontend/test-results/round7-hosted-final-public-security.json; frontend/test-results/round7-hosted-final-firefox-retest.json"
     }
   ],
   "resources": [
@@ -2293,9 +2608,10 @@
       "idle_suspend_seconds": 300,
       "history_retention_seconds": 21600,
       "migration_revision": "v4_operational_admission",
-      "status": "connected_tls_migrated_empty",
-      "observed_utc": "2026-12-18T20:11:31.536565+00:00",
-      "compute_state": "idle"
+      "status": "connected_tls_migrated_persistence_verified",
+      "observed_utc": "2026-12-19T01:08:19.370453+00:00",
+      "last_observed_database_bytes": 9043968,
+      "last_observed_sessions": 3
     },
     {
       "provider": "Render",
@@ -2304,8 +2620,11 @@
       "plan": "Hobby",
       "has_payment_card": false,
       "unrelated_services": 5,
-      "status": "authenticated_no_missionflow_services",
-      "observed_utc": "2026-12-18T19:57:49.757502+00:00"
+      "status": "verified_two_missionflow_services_live",
+      "observed_utc": "2026-12-19T01:15:17.028679+00:00",
+      "unbilled_usd": 0,
+      "projected_usd": 0,
+      "actual_services_observed": 7
     },
     {
       "provider": "Gemini",
@@ -2317,8 +2636,11 @@
       "provider_tpm": 250000,
       "provider_rpd": 500,
       "key_matches": true,
-      "status": "verified_no_calls",
-      "observed_utc": "2026-12-18T19:57:49.757502+00:00"
+      "status": "verified_free_11_actual_calls",
+      "observed_utc": "2026-12-19T01:15:17.028679+00:00",
+      "peak_rpm": 4,
+      "peak_tpm_display": "6.94K",
+      "rpd": 11
     },
     {
       "provider": "Render",
@@ -2327,8 +2649,8 @@
       "plan": "free",
       "region": "frankfurt",
       "url": "https://missionflow-api-yq52.onrender.com",
-      "deployment_id": "dep-dcip9oifngtc73eefg4g",
-      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
+      "deployment_id": "dep-dcitelbl550s73d02jkg",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "status": "live"
     },
     {
@@ -2337,8 +2659,8 @@
       "id": "srv-dcip868n74is739ig6p0",
       "plan": "free",
       "url": "https://missionflow-web.onrender.com",
-      "deployment_id": "dep-dcip86gn74is739ig6p0",
-      "revision": "b7a48a6956aacd9aa1200034bbdaafb3afb748fb",
+      "deployment_id": "dep-dcitbbjl550s73cvo26g",
+      "revision": "1b540310c856c50dc63d37c37a4e00c9d57e2414",
       "status": "live"
     }
   ],
@@ -2384,55 +2706,68 @@
       "status": "success",
       "observed": "PG16 Frankfurt 0.25 CU; direct client TLS; exact Alembic head; no application records.",
       "evidence": "backend/data/round7-neon-app-evidence.json"
+    },
+    {
+      "timestamp": "2026-12-19T01:15:17.028679+00:00",
+      "provider": "Render / Google AI Studio",
+      "operation": "read-only final free entitlement and usage refresh",
+      "status": "success",
+      "observed": "Hobby no card, $0.00 unbilled/projected; Free Gemini 4/15 RPM, 6.94K/250K TPM, 11/500 RPD; no new dispatch or deploy"
+    },
+    {
+      "timestamp": "2026-12-19T01:24:17.596279+00:00",
+      "provider": "Neon",
+      "operation": "Enable global AI gate for owner-approved Free public release",
+      "status": "success",
+      "observed": "TLS exact dedicated schema, durable gate true, 11 reservations and executions unchanged, no new model calls",
+      "evidence": "backend/data/round7-final-ai-release.json"
     }
   ],
   "live_gemini": {
     "authorized_cumulative_ceiling": 24,
-    "actual_attempts": 0,
-    "reserved_or_uncertain_slots": 0,
-    "last_attempt_utc": null,
+    "actual_attempts": 11,
+    "reserved_or_uncertain_slots": 5,
+    "last_attempt_utc": "2026-12-19T00:59:26.028337+00:00",
     "provider_limit_verified": true,
-    "ledger_path": "backend/data/round7-hosted-gemini-ledger.json (will be created upon first approved reservation)"
+    "ledger_path": "backend/data/round7-hosted-gemini-ledger.json",
+    "provider_dashboard_after_verification": {
+      "observed_utc": "2026-12-19T01:15:17.028679+00:00",
+      "plan": "Free",
+      "model": "Gemini 3.5 Flash Lite",
+      "time_range": "1 Day",
+      "peak_rpm": 4,
+      "rpm_limit": 15,
+      "peak_tpm_display": "6.94K",
+      "tpm_limit": 250000,
+      "rpd": 11,
+      "rpd_limit": 500
+    },
+    "public_release": {
+      "gate_enabled": true,
+      "after_utc": "2026-12-19T01:24:17.596279+00:00",
+      "app_daily_reservations": 11,
+      "daily_cap": 24,
+      "remaining_app_daily_reservations_at_observation": 13,
+      "evidence": "backend/data/round7-final-ai-release.json"
+    }
   },
   "build_deploy_budget": {
-    "builds": 3,
-    "deploys": 3,
-    "remaining_verified_allowance": "500 build minutes and shared 750 compute hours, 5 GB bandwidth observed; no card and $0 pipeline spend limit; recheck before deployment."
+    "builds": 5,
+    "deploys": 5,
+    "remaining_verified_allowance": "Hobby, no card, $0.00 unbilled and projected after all hosted AI workflows. Included 750 hours, 25 services, 5 GB and 500 pipeline minutes; dashboard usage may lag."
   },
-  "next_action": "Actual hosted public 3 PASS, security and manual 2 PASS. Cold probe session 47602. Gemini daily actual free dashboard zero; run reserved A after readiness; each later case wait 65s and keep durable AI gate closed between runs.",
+  "next_action": "Round 7 complete. Commit/push final test/report-only changes to approved codex/qa-round-7, verify remote HEAD, await owner review. No redeploy or Round 8.",
   "local_worktree": [
-    " M README.md",
-    " M backend/.env.example",
-    " M backend/alembic/env.py",
-    " M backend/app/ai/providers.py",
-    " M backend/app/config.py",
-    " M backend/app/database.py",
-    " M backend/app/dependencies.py",
-    " M backend/app/main.py",
-    " M backend/app/models.py",
-    " M backend/start.sh",
-    " M backend/tests/conftest.py",
-    " M backend/tests/test_qa_round6_provider.py",
-    " M backend/tests/test_qa_round6_security.py",
-    " M backend/tests/test_v4_workflows.py",
     " M docs/deployment.md",
+    " M docs/qa-round-7-cloud-inventory.md",
+    " M docs/qa-round-7-evidence.md",
+    " M docs/qa-round-7-progress.md",
+    " M docs/qa-round-7-results.json",
+    " M docs/qa-round-7-resume.md",
+    " M docs/qa-round-7-verification.md",
+    " M docs/qa-round-7.md",
     " M docs/requirements-traceability.md",
-    " M frontend/package.json",
-    " M frontend/vite.config.ts",
-    " D netlify.toml",
-    " M render.yaml",
-    " M tests/test-run-ledger.md",
-    "?? backend/alembic/versions/v4_operational_admission.py",
-    "?? backend/app/scripts/set_ai_enabled.py",
-    "?? backend/app/services/durable_admission.py",
-    "?? backend/tests/test_qa_round7_postgres.py",
-    "?? docs/qa-round-7-cloud-inventory.md",
-    "?? docs/qa-round-7-evidence.md",
-    "?? docs/qa-round-7-progress.md",
-    "?? docs/qa-round-7-results.json",
-    "?? docs/qa-round-7-resume.md",
-    "?? docs/qa-round-7-spec.md",
-    "?? docs/qa-round-7-verification.md",
-    "?? docs/qa-round-7.md"
+    " M frontend/e2e/qa-round7-hosted.spec.ts",
+    " M tests/test-run-ledger.md"
   ]
 }

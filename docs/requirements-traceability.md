@@ -97,3 +97,46 @@ Scoped OWASP and WCAG evidence is described in the [defensive review and browser
 ### Round 7 interim verification (local)
 
 Preserve all Round 1–6 requirement results. Actual PostgreSQL 16.16 isolated regression verifies critical authorization, schedule constraints, rollback, stale-version behavior, controlled four-workflow provider transport and simulation isolation. New durable quota and migration/connection recovery plus isolated backup/restore have native PostgreSQL evidence. Official Render Blueprint and local frontend build passed. Current managed Neon PostgreSQL 16.16 TLS connection verified, clean migration/idempotence and production-configured local FastAPI readiness passed. Render/Gemini Free entitlements verified. Actual Render deployment and hosted workflows remain unverified. All 77 Round 7 subcases and scope evidence are recorded in [the Round 7 matrix](qa-round-7-verification.md).
+
+## Round 7 deployed verification
+
+The [Round 7 matrix](qa-round-7-verification.md) and [execution report](qa-round-7.md) separate native PostgreSQL, managed Neon, controlled local tests, and actual hosted Render browser/provider evidence. The owner-approved branch was deployed and both services run reviewed code 1b540310c856c50dc63d37c37a4e00c9d57e2414.
+
+| PRD | Round 7 current applicable evidence |
+| --- | --- |
+| FR-01 | R7-005A/B, 014A/C, 016A: actual hosted lifecycle, versioned audit, persisted schedules, re-login and exact readback after restart. |
+| FR-02 | R7-005B, 014B, 015B: hosted activity edits/lock, manual and AI assignment, owner and stale guards; native PG transaction tests. |
+| FR-03 | R7-003C, 014A/B, 015A/B/D: typed rooms, roles, equipment quantity and availability, locked placements, partial outage capacity. |
+| FR-04 | R7-014B, 018A/B: actual schedule validation and responsive user journey; corrected production drawer geometry, locked schedule and timeline evidence. |
+| FR-05 | R7-005A/B, 014B, 015B/C/D, 017A: CP-SAT/validator, hard constraints, independently grounded solution and illegal live write rejected. |
+| FR-06 | R7-015C: true Hebrew incident intake and review in production workflow. |
+| FR-07 | R7-015A/C/D, 008: real structured extraction, typed validation, confirmed facts and controlled invalid-response regressions. |
+| FR-08 | R7-008A–E, 015E: all six real roles, durable shared caps and claims, exact correlated execution metadata and caged provider failures. |
+| FR-09 | R7-015B/C/D, 005A: ranked feasible proposals, distinct grounded alternatives and deterministic constraints; isolated native PG regressions. |
+| FR-10 | R7-015B/C/D, 014B, 018B: actual reviewed comparison, language and impact narration, explicit application controls. |
+| FR-11 | R7-005A/B, 015B/C, 016A: one committed version/audit, stale repeated proposal rejection and exact restored readback. |
+| FR-12 | R7-005, 014C, 016A, 019A: hosted audit, actor/correlation/version, exact history hashes and trace IDs. |
+| FR-13 | R7-005D, 015D, 016A: actual simulation 2→1→2, no mutation on reload, exact persisted plan after restart. |
+| FR-14 | R7-008D, 009C, 013A/C, 014A: hosted authentication, empty owned portfolio, expired/malformed/foreign and active foreign AI denied. |
+| FR-15 | R7-015A, 014A: real complex event brief with confirmed staff/equipment/room and availability, draft before explicit create. |
+| FR-16 | R7-003C, 005B, 014A/B, 015C/D: managed resource CRUD/assignment/capacity/outage constraints and native PG availability. |
+| FR-17 | R7-015B, 017A, 018B: actual real planner, exact slots and locked Gamma, hosted verified approval and corrected drawer. |
+| FR-18 | R7-015C, 005A, 016A: actual confirm-before-generation, reviewed facts and persistent recovery approval. |
+| FR-19 | R7-015D, 016A: real scenario extraction and Hebrew explanation, deterministic capacity and unchanged active snapshot. |
+| FR-20 | R7-014A/C: hosted portfolio, settings/resources/history, validation, activation/completion/archive and sign-out/re-login. |
+| FR-21 | R7-001B/C, 008, 015A–E: existing actual Free project, eleven real model reservations, four workflows, six roles, no paid fallback. |
+| FR-22 | R7-013A, 018A/B: actual three browser public navigation, scoped axe, 390px layout, drawer correction, keyboard and error feedback. |
+| NFR-01 / TX-01 | R7-005, 014B, 015B/C/D: native PG races/legal schedule, actual immutable simulation and atomic approvals. |
+| NFR-02 / PERF-01 | R7-017A–D: 25 activities PG p95 2.78/20.45ms, hosted snapshot 180.77ms p95/edit 399.88ms, measured natural cold API 37.837s and actual cold browser login 39.704s with one POST and no retry. |
+| NFR-03 / REL-01 | R7-004C, 006, 008, 015E, 016: migration fail-closed, real startup/restart/connections, typed limits and retry. |
+| NFR-04 | R7-009C, 013C, 014B: actual tenant security, expired JWT and malformed/foreign/active-gate authorization. |
+| NFR-05 | R7-009B/D, 011B, 013B: backend-only secret file, actual TLS/HSTS/strict CORS, no secret in 29 served assets or logs. |
+| NFR-06 | R7-013A, 018A/B: three actual browser engines, 390 px and desktop user paths, axe, prior NVDA observations. |
+| NFR-07 | R7-015E, 019A: all eleven actual provider request/role trace correlations, measured token usage, safe logs and history. |
+| NFR-08 | R7-004–006, 014B, 016A: real PostgreSQL serialized migration and transactions, hosted restart hashes identical. |
+| NFR-09 | R7-001, 008, 015E, 017D: verified account Free quotas, global 8 RPM/125K TPM/24 RPD, durable reservation across process restart, refreshed provider dashboard 11/500 RPD, final CLI enabled with unchanged usage. |
+| NFR-10 | R7-010, 011D, 014C, 016A–C: real Neon persistent schema/TLS, exact synthetic DB/API readback after restart and disposable backup/restore. |
+
+The specialized quality/acceptance checks are indexed in the [case-by-case matrix](qa-round-7-verification.md) and dated [execution ledger](../tests/test-run-ledger.md). Actual public test scope is bounded; no formal third-party accessibility or security certification is claimed.
+
+Round 7 final verification: 77/77 mandatory rows PASS. Actual free production AI gate enabled after final cold browser acceptance; no additional model dispatches.
