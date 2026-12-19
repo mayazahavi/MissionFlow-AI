@@ -35,8 +35,8 @@ Connect the exact approved repository and release branch in Render. Select Docke
 | ENABLE_DEMO_SEED | false |
 | AI_ENABLED | false during provisioning and until durable budget, provider entitlement and approval are verified |
 | GEMINI_API_KEY | Inject securely only after the AI release gate passes |
-| AI_REQUESTS_PER_MINUTE, AI_INPUT_TOKENS_PER_MINUTE, AI_REQUESTS_PER_DAY | Explicit conservative project limits below confirmed provider allowance, including headroom for other callers |
-| AI_REQUESTS_PER_MANAGER_PER_DAY | Manager cap, default 24, further bounded by the persisted project quota |
+| AI_REQUESTS_PER_MINUTE, AI_INPUT_TOKENS_PER_MINUTE, AI_REQUESTS_PER_DAY | Course release: 8, 125000, 450 respectively; 50 daily attempts of headroom for other project callers |
+| AI_REQUESTS_PER_MANAGER_PER_DAY | Course release: 400 per manager, further bounded by the persisted 450-attempt project quota |
 | AI_MAX_CONCURRENT_WORKFLOWS | Prefer two for the course instance; verify actual resource envelope |
 | LOG_RAW_INCIDENT_TEXT, LOG_LEVEL | false, INFO |
 
@@ -82,7 +82,7 @@ The Render workspace is Hobby with no payment card and zero pipeline spend limit
 
 In Neon Console select the dedicated `MissionFlow-AI` project, not an unrelated database. Confirm Free, the single read/write compute fixed at 0.25 CU, five-minute idle suspension, and current usage/storage in project consumption. The actual history window is six hours. For risky changes, retain private encrypted backups and verify a restore into a disposable isolated target before considering production migration or rollback. Round 7 performed an exact native PostgreSQL dump/restore drill; it did not restore over cloud records.
 
-Google AI Studio → Rate Limit → the existing Default Gemini Project → 1 Day verifies model eligibility and current shared project activity; Usage and Spend show consumption and charges. The configured model is `gemini-3.5-flash-lite`. The verified Free entitlement was 15 RPM, 250K TPM and 500 RPD, with the app deliberately capped at 8 RPM, 125K input TPM, and 24 project attempts/day. Never enable paid billing or change provider merely to bypass a quota. Stop if an allowance is exhausted. The durable DB switch controls dispatch globally, while per-manager and global leases protect expensive work. A rollback preserves the durable budget rather than resetting it.
+Google AI Studio → Rate Limit → the existing Default Gemini Project → 1 Day verifies model eligibility and current shared project activity; Usage and Spend show consumption and charges. The configured model is `gemini-3.5-flash-lite`. The verified Free entitlement is 15 RPM, 250K TPM and 500 RPD. Following the owner's post-Round 7 release adjustment, the app is capped at 8 RPM, 125K input TPM, 450 project attempts/day, and 400 attempts/day per manager. The 50-attempt project headroom allows for other callers. The Round 7 QA budget of 24 attempts remains historical test evidence. Never enable paid billing or change provider merely to bypass a quota. Stop if an allowance is exhausted. The durable DB switch controls dispatch globally, while per-manager and global leases protect expensive work. A rollback preserves the durable budget rather than resetting it.
 
 ### Diagnose and recover
 

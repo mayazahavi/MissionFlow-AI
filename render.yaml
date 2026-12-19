@@ -31,11 +31,13 @@ services:
       - key: AI_MAX_CONCURRENT_WORKFLOWS
         value: "2"
       - key: AI_REQUESTS_PER_MINUTE
-        sync: false
+        value: "8"
       - key: AI_INPUT_TOKENS_PER_MINUTE
-        sync: false
+        value: "125000"
       - key: AI_REQUESTS_PER_DAY
-        sync: false
+        value: "450"
+      - key: AI_REQUESTS_PER_MANAGER_PER_DAY
+        value: "400"
   - type: web
     name: missionflow-web
     runtime: static
