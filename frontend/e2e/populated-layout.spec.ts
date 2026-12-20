@@ -104,6 +104,14 @@ test("populated screens and drawers stay readable across viewport sizes", async 
         await expect(metrics.getByRole("link", { name: /Scheduled activities.*1/ })).toHaveAttribute("href", `${root}/schedule`);
         await expect(metrics.getByRole("link", { name: /Open incidents.*3/ })).toHaveAttribute("href", `${root}/incidents`);
         await expect(metrics.getByRole("link", { name: /Active resources.*4.*2 rooms/ })).toHaveAttribute("href", `${root}/resources`);
+        const resourceChart = page.getByRole("region", { name: "Resource setup" });
+        await expect(resourceChart.locator("dl > div")).toHaveCount(3);
+        await expect(resourceChart.locator("dl > div").filter({ hasText: "Rooms" })).toContainText(/Rooms\s*2/);
+        await expect(resourceChart.locator("dl > div").filter({ hasText: "Staff" })).toContainText(/Staff\s*1/);
+        await expect(resourceChart.locator("dl > div").filter({ hasText: "Equipment" })).toContainText(/Equipment\s*1/);
+        const scheduleStatus = page.getByRole("region", { name: "Schedule status" });
+        await expect(scheduleStatus.locator("dl > div").filter({ has: page.getByText("Scheduled", { exact: true }) })).toContainText(/Scheduled\s*1/);
+        await expect(scheduleStatus.locator("dl > div").filter({ has: page.getByText("Unscheduled", { exact: true }) })).toContainText(/Unscheduled\s*0/);
         const attention = page.getByRole("region", { name: "Needs attention" });
         const readiness = page.getByRole("region", { name: "Event readiness" });
         await expect(attention.getByRole("link", { name: /Review incident/ })).toHaveCount(1);

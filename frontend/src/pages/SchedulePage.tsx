@@ -163,7 +163,7 @@ export function SchedulePage() {
     <div><Button type="submit" className="ai-button" loading={busy}><Sparkles size={17} />{busy && !result ? "Building a schedule…" : "Generate preview"}</Button></div>
   </ValidatedForm>;
   return <>
-    <WorkspaceBanner title="Schedule" icon={CalendarRange} metadata={<span><Clock size={15} aria-hidden />{event.timezone}</span>}
+    <WorkspaceBanner title="Schedule" icon={CalendarRange} tone="blue" metadata={<span><Clock size={15} aria-hidden />{event.timezone}</span>}
       action={!readonly && <Button onClick={() => selectActivity("new")}><Plus size={18} /> Add activity</Button>} />
     {!readonly && <section className="ai-feature workspace-ai-strip">
       <AIToolHeader title="AI Schedule Planner" />
@@ -171,7 +171,7 @@ export function SchedulePage() {
     </section>}
     {changes.length > 0 && <ReviewDisclosure title="Saved scheduling requirements">
       <ul className="item-stack">{changes.map((change, index) => <li key={index}>
-        <span>{change.lines.map(line => <span className="block" key={line}>{line}</span>)}</span>
+        <span className="schedule-rule-lines">{change.lines.map(line => <span className="block" key={line}>{line}</span>)}</span>
         {!readonly && <Button variant="ghost" onClick={() => { setError(null); setRemoval(change); }}>Remove requirement</Button>}
       </li>)}</ul>
     </ReviewDisclosure>}

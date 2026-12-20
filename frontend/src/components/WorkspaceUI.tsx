@@ -1,10 +1,11 @@
-import { Check, ChevronDown, ChevronRight, Sparkles } from "lucide-react";
+import { Activity, ArrowRightLeft, Blocks, CalendarDays, Check, ChevronDown, ChevronRight, Clock, Gauge, MapPin, Sparkles } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "../features/auth/AuthContext";
 import { api, ApiError } from "../lib/api";
+import { eventCover } from "../lib/eventCover";
 import type { ChangeDiff, EventSnapshot, Proposal, ValidationResult } from "../lib/types";
 import { formatDate, formatTime } from "../lib/utils";
 import { Badge } from "./ui/Badge";
@@ -12,10 +13,10 @@ import { Button } from "./ui/Button";
 import { ComparisonTimeline } from "./ComparisonTimeline";
 import "./workspace-banner.css";
 
-export function WorkspaceBanner({ title, icon: Icon, action, metadata, cover }: {
-  title: string; icon: LucideIcon; action?: ReactNode; metadata?: ReactNode; cover?: string;
+export function WorkspaceBanner({ title, icon: Icon, action, metadata, cover, tone = "teal" }: {
+  title: string; icon: LucideIcon; action?: ReactNode; metadata?: ReactNode; cover?: string; tone?: "teal" | "blue" | "violet" | "amber" | "neutral";
 }) {
-  return <div className={cover ? "workspace-banner workspace-banner-with-cover" : "workspace-banner"}>
+  return <div className={cover ? "workspace-banner workspace-banner-with-cover" : "workspace-banner"} data-tone={tone}>
     {cover && <figure className="workspace-banner-cover">
       <img src={cover} alt="" />
       <figcaption>Illustrative cover</figcaption>
@@ -37,12 +38,36 @@ export function WorkspaceSectionTitle({ title, icon: Icon, action, id }: { title
   </header>;
 }
 
+export function WorkflowEventContext({ snapshot }: { snapshot: EventSnapshot }) {
+  const { event, activities, resources } = snapshot;
+  return <aside className="surface-card workflow-event-context" aria-label="Event context">
+    <figure><img src={eventCover(event)} alt="" /><figcaption>Illustrative cover</figcaption></figure>
+    <div className="workflow-context-body">
+      <h2 dir="auto">{event.name}</h2>
+      <p><CalendarDays size={15} aria-hidden />{formatDate(event.starts_at, event.timezone)}</p>
+      {event.venues[0] && <p><MapPin size={15} aria-hidden /><span dir="auto">{event.venues[0].name}</span></p>}
+      <dl className="workflow-context-counts">
+        <div><dt><CalendarDays size={15} aria-hidden />Activities</dt><dd>{activities.filter(activity => activity.status !== "CANCELLED").length}</dd></div>
+        <div><dt><Blocks size={15} aria-hidden />Active resources</dt><dd>{resources.filter(resource => resource.is_active).length}</dd></div>
+      </dl>
+    </div>
+  </aside>;
+}
+
 export function WorkspaceMetric({ label, value, icon: Icon, tone = "teal" }: {
   label: string; value: string | number; icon: LucideIcon; tone?: "teal" | "blue" | "amber" | "green";
 }) {
   return <div className="workspace-metric-content" data-tone={tone}>
     <span className="workspace-metric-icon"><Icon size={21} aria-hidden /></span>
     <div><strong>{value}</strong><span>{label}</span></div>
+  </div>;
+}
+
+export function ReviewMetric({ label, value, icon: Icon = Activity, tone = "teal" }: {
+  label: string; value: number | string; icon?: LucideIcon; tone?: "teal" | "blue" | "violet" | "amber" | "neutral";
+}) {
+  return <div data-tone={tone}>
+    <dt><Icon size={15} aria-hidden />{label}</dt><dd>{value}</dd>
   </div>;
 }
 
@@ -108,7 +133,10 @@ function displayField(value: unknown, field: string, snapshot: EventSnapshot): R
     return value.map(id => snapshot.resources.find(item => item.id === id)?.name ?? "Former resource").join(", ") || "None";
   if (Array.isArray(value) && field === "assignments") return value.map(row =>
     `${snapshot.resources.find(item => item.id === row.resource_id)?.name ?? "Former resource"} × ${row.units}${row.role ? ` (${row.role})` : ""}`).join(", ") || "None";
-  if (typeof value === "object") return <pre>{JSON.stringify(value, null, 2)}</pre>;
+  if (Array.isArray(value)) return <ul className="diff-value-list">{value.map((item, index) => <li key={index}>{displayField(item, field, snapshot)}</li>)}</ul>;
+  if (typeof value === "object") return <dl className="diff-value-record">{Object.entries(value).map(([key, item]) => <div key={key}>
+    <dt>{key.replaceAll("_", " ")}</dt><dd>{displayField(item, key, snapshot)}</dd>
+  </div>)}</dl>;
   return String(value);
 }
 
@@ -118,17 +146,17 @@ export function DiffTable({ diff, snapshot }: { diff: ChangeDiff[]; snapshot: Ev
     assignment_resource_ids: "Assignments", assignments: "Assignments",
   };
   if (!diff.length) return <p className="muted">No timetable changes in this result.</p>;
-  return <div className="table-scroll"><table className="data-table">
+  return <div className="table-scroll review-diff-table"><table className="data-table">
     <thead><tr><th scope="col">Change</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
     <tbody>{diff.flatMap((change, index) => Object.entries(change.fields ?? { record: { before: change.before, after: change.after } })
       .map(([key, value]) => <tr key={`${index}-${key}`}><th scope="row">{change.activity_title && <strong>{change.activity_title}<br /></strong>}{labels[key] ?? key.replaceAll("_", " ")}</th>
-        <td>{displayField(value.before, key, snapshot)}</td><td>{displayField(value.after, key, snapshot)}</td></tr>))}</tbody>
+        <td><div className="review-diff-value" data-side="before">{displayField(value.before, key, snapshot)}</div></td><td><div className="review-diff-value" data-side="after">{displayField(value.after, key, snapshot)}</div></td></tr>))}</tbody>
   </table></div>;
 }
 
-export function ReviewDisclosure({ title, children }: { title: string; children: ReactNode }) {
-  return <details className="review-disclosure">
-    <summary>{title}<ChevronDown size={16} aria-hidden /></summary>
+export function ReviewDisclosure({ title, children, preview }: { title: string; children: ReactNode; preview?: ReactNode }) {
+  return <details className="review-disclosure" data-preview={Boolean(preview)}>
+    <summary><span className="review-disclosure-title"><span>{title}</span>{preview && <span className="review-disclosure-preview">{preview}</span>}</span><ChevronDown size={16} aria-hidden /></summary>
     <div>{children}</div>
   </details>;
 }
@@ -138,10 +166,10 @@ export function ReviewExplanation({ summary, tradeoffs, language }: {
 }) {
   const points = tradeoffs?.filter(point => point.trim());
   return <section className="review-explanation">
-    <Sparkles size={18} aria-hidden />
-    <div><h3>AI explanation</h3><p dir="auto" lang={language}>{summary}</p>
-      {Boolean(points?.length) && <details><summary className="text-link">Trade-offs</summary>
-        <ul>{points?.map(text => <li key={text} dir="auto" lang={language}>{text}</li>)}</ul></details>}
+    <div className="review-explanation-heading"><span className="ai-tool-icon"><Sparkles size={18} aria-hidden /></span><h3>AI explanation</h3></div>
+    <div className="review-explanation-copy"><p dir="auto" lang={language}>{summary}</p>
+      {Boolean(points?.length) && <details><summary className="text-link">Trade-offs<ChevronDown size={15} aria-hidden /></summary>
+        <ul className="review-points">{points?.map(text => <li key={text} dir="auto" lang={language}>{text}</li>)}</ul></details>}
     </div>
   </section>;
 }
@@ -176,18 +204,24 @@ function ProposalBody({ proposal, snapshot }: { proposal: Proposal; snapshot: Ev
         <Badge tone={verified ? "verified" : "warning"}>{verified ? "Constraints verified" : "Verification required"}</Badge>}
       <Badge>Version {proposal.base_version}</Badge>
     </div>
+      <dl className="review-metrics" aria-label="Proposal impact">
+        <ReviewMetric label={impact.activities_scheduled === impact.changed_activities && impact.activities_scheduled ? "Newly scheduled activities" : "Activities in this proposal"} value={impact.changed_activities} icon={CalendarDays} />
+        <ReviewMetric label="Minutes of delay" value={impact.total_delay_minutes} icon={Clock} tone="amber" />
+        <ReviewMetric label="Total shift in minutes" value={impact.absolute_shift_minutes ?? impact.total_delay_minutes} icon={ArrowRightLeft} tone="blue" />
+        <ReviewMetric label="Disruption score" value={proposal.score} icon={Gauge} tone="violet" />
+      </dl>
       <ComparisonTimeline snapshot={snapshot} diff={diff} windows={metadata.outage ? [{
         ...metadata.outage, hypothetical: false,
         label: metadata.outage.unavailable_quantity
           ? `${metadata.outage.unavailable_quantity} ${metadata.outage.unavailable_quantity === 1 ? "unit" : "units"} unavailable`
           : "Reported outage",
       }] : []} />
-      {metadata.decision_summary && <p className="field-hint">{metadata.decision_summary}</p>}
+      {metadata.decision_summary && <div className="review-decision-summary"><Check size={17} aria-hidden /><p dir="auto">{metadata.decision_summary}</p></div>}
       {Boolean(Object.keys(metadata.advisory_errors ?? {}).length) && <p className="field-hint">
         The AI provider could not supply {Object.keys(metadata.advisory_errors ?? {}).join(" or ").toLowerCase()}. The solver verified this proposal against the reviewed constraints.
       </p>}
       {Boolean(metadata.computed_tradeoffs?.length) && <ReviewDisclosure title="Trade-offs against the recommended plan">
-        <ul className="list-disc ps-5">{metadata.computed_tradeoffs?.map(line => <li key={line}>{line}</li>)}</ul>
+        <ul className="review-points">{metadata.computed_tradeoffs?.map(line => <li key={line}>{line}</li>)}</ul>
       </ReviewDisclosure>}
     {current.explanation ? <ReviewExplanation summary={current.explanation} tradeoffs={current.agent_metadata.tradeoffs}
       language={current.agent_metadata.response_preference?.language} /> :
@@ -195,12 +229,6 @@ function ProposalBody({ proposal, snapshot }: { proposal: Proposal; snapshot: Ev
         {canRetry && <Button type="button" variant="secondary" loading={busy} onClick={retry}>Retry AI explanation</Button>}
         <Failure error={error} />
       </div>}
-    <dl className="review-metrics">
-      <div><dt>{impact.activities_scheduled === impact.changed_activities && impact.activities_scheduled ? "Newly scheduled activities" : "Activities in this proposal"}</dt><dd>{impact.changed_activities}</dd></div>
-      <div><dt>Minutes of delay</dt><dd>{impact.total_delay_minutes}</dd></div>
-        <div><dt>Total shift in minutes</dt><dd>{impact.absolute_shift_minutes ?? impact.total_delay_minutes}</dd></div>
-      <div><dt>Disruption score</dt><dd>{proposal.score}</dd></div>
-    </dl>
     <ReviewDisclosure title="Impact and scheduling rules">
         <p className="field-hint">The disruption score combines changed activities, time shifts weighted by priority, room moves and assignment changes. Lower scores are preferred.</p>
       <dl className="review-impact">
@@ -211,7 +239,7 @@ function ProposalBody({ proposal, snapshot }: { proposal: Proposal; snapshot: Ev
         <div><dt>Staff changes</dt><dd>{impact.staff_reassignments}</dd></div>
           <div><dt>Equipment changes</dt><dd>{impact.equipment_reassignments ?? 0}</dd></div>
       </dl>
-      {Boolean(metadata.reviewed_requirements?.length) && <div><h3 className="font-semibold">Required scheduling rules</h3><ul className="list-disc ps-5">{metadata.reviewed_requirements?.map(requirement => <li key={requirement}>{requirement}</li>)}</ul></div>}
+      {Boolean(metadata.reviewed_requirements?.length) && <div><h3 className="font-semibold">Required scheduling rules</h3><ul className="review-points">{metadata.reviewed_requirements?.map(requirement => <li key={requirement}>{requirement}</li>)}</ul></div>}
       {Boolean(metadata.protected_activities?.length) && <p><strong>Stays fixed</strong> · {metadata.protected_activities?.join(", ")}</p>}
     </ReviewDisclosure>
     {diff.length > 0 && <ReviewDisclosure title="Change details"><DiffTable snapshot={snapshot} diff={diff} /></ReviewDisclosure>}

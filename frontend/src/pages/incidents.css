@@ -16,7 +16,7 @@
   padding: 15px clamp(13px, 2.3vw, 25px);
   overflow: hidden;
   border-radius: 15px;
-  background: radial-gradient(ellipse at 86% 0%, #25535a, transparent 65%), linear-gradient(115deg, var(--midnight), #203a47);
+  background: radial-gradient(ellipse at 86% 0%, #3c7470, transparent 65%), linear-gradient(115deg, #102d37, #164751);
   color: white;
 }
 .incident-dashboard-header > div { display: flex; align-items: center; gap: 11px; min-width: 0; }
@@ -44,11 +44,13 @@
   border: 1px solid var(--border);
   border-radius: 12px;
   color: var(--midnight);
-  background: var(--surface);
+  background: linear-gradient(130deg, #fff 48%, var(--stage-fill));
+  box-shadow: var(--shadow-sm);
   text-align: start;
   transition: background-color 150ms, border-color 150ms;
 }
 .incident-stage-grid button:hover, .incident-stage-grid button[aria-pressed="true"] { border-color: var(--stage-color); background: var(--stage-fill); }
+.incident-stage-grid button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--stage-color); }
 .incident-stage-icon { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 10px; color: var(--stage-color); background: var(--stage-fill); }
 .incident-stage-summary { display: grid; min-width: 0; gap: 4px; }
 .incident-stage-summary strong { font: 800 1.5rem/1 "Manrope", system-ui, sans-serif; font-variant-numeric: tabular-nums; }

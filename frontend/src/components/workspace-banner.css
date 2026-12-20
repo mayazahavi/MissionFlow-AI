@@ -1,7 +1,16 @@
 .workspace-banner {
+  --banner-ink: var(--action-ink);
+  --banner-fill: var(--action-soft);
   margin-bottom: 14px;
-  border-bottom: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff linear-gradient(115deg, #fff 35%, var(--banner-fill));
+  box-shadow: var(--shadow-sm);
 }
+.workspace-banner[data-tone="blue"] { --banner-ink: var(--info); --banner-fill: var(--info-soft); }
+.workspace-banner[data-tone="violet"] { --banner-ink: var(--violet-ink); --banner-fill: var(--violet-soft); }
+.workspace-banner[data-tone="amber"] { --banner-ink: var(--warning); --banner-fill: var(--warning-soft); }
+.workspace-banner[data-tone="neutral"] { --banner-ink: var(--midnight-2); --banner-fill: var(--surface-soft); }
 
 .workspace-content .workspace-banner .page-heading {
   position: relative;
@@ -9,8 +18,10 @@
   align-items: center;
   min-height: 56px;
   margin: 0;
-  padding: 2px 0 11px;
+  padding: 11px clamp(12px, 1.7vw, 20px);
 }
+
+.workspace-banner .page-icon { background: var(--banner-fill); color: var(--banner-ink); }
 
 .workspace-banner .page-actions, .workspace-banner .action-link { max-width: 100%; }
 .workspace-banner .page-title-group { min-width: 0; }
@@ -18,6 +29,7 @@
 .workspace-banner-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; margin-top: 7px; color: var(--muted); font-size: .82rem; }
 .workspace-banner-meta > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
 .workspace-banner-meta svg { flex: none; color: var(--action-ink); }
+.workspace-banner-meta .workspace-safe-meta { padding: 3px 7px; border-radius: 6px; color: var(--verified); background: var(--verified-soft); font-weight: 650; }
 
 .workspace-banner-with-cover { display: grid; grid-template-columns: minmax(0, 1fr) minmax(145px, 29%); overflow: hidden; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
 .workspace-content .workspace-banner-with-cover .page-heading { grid-area: 1 / 1; flex-direction: column; align-items: flex-start; justify-content: center; gap: 9px; min-height: 126px; padding: 12px clamp(11px, 1.6vw, 20px); }

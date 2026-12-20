@@ -117,7 +117,7 @@ function EventSettings({ event }: { event: EventSummary }) {
   }
 
   return <>
-    <WorkspaceBanner icon={Settings} title="Event settings" />
+    <WorkspaceBanner icon={Settings} title="Event settings" tone="neutral" />
     <div className="settings-grid">
       <ValidatedForm className="surface-card section-pad workspace-settings-form grid gap-4" onSubmit={save} validate={data => validateEventDetails(data, base)}><WorkspaceSectionTitle title="Event details" icon={ClipboardList} />
         <EventDetailsFields value={fields} onChange={updateFields} disabled={readonly || busy} />

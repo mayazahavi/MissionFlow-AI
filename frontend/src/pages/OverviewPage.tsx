@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, ArrowUpRight, Blocks, CalendarDays, Check, Clock, History, MapPin, Play, Plus, UsersRound } from "lucide-react";
+import { AlertTriangle, ArrowRight, ArrowUpRight, Blocks, CalendarDays, Check, ClipboardCheck, Clock, History, MapPin, Play, Plus, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -9,9 +9,9 @@ import { api } from "../lib/api";
 import { auditAction, auditSubject } from "../lib/auditDisplay";
 import { eventCover } from "../lib/eventCover";
 import { isOpenIncident } from "../lib/incidentDisplay";
-import { eventDay, scheduledActivities } from "../lib/overviewData";
+import { eventDay, overviewReadinessChecks, scheduledActivities } from "../lib/overviewData";
 import { formatDate, formatTime } from "../lib/utils";
-import { OverviewAttention, OverviewLiveSchedule, OverviewReadiness } from "../components/OverviewPanels";
+import { OverviewAttention, OverviewLiveSchedule, OverviewQuickActions, OverviewReadiness, OverviewResourceSetup, OverviewScheduleStatus } from "../components/OverviewPanels";
 import "./overview.css";
 
 const number = new Intl.NumberFormat("en");
@@ -42,16 +42,20 @@ export function OverviewPage() {
   const scheduled = scheduledActivities(activities);
   const activeResources = resources.filter(resource => resource.is_active);
   const roomCount = activeResources.filter(resource => resource.kind === "ROOM").length;
+  const checks = overviewReadinessChecks(snapshot, roomCount, activityCount, scheduled.length);
+  const completedChecks = checks.filter(check => check.done).length;
   const openIncidents = reports.data?.filter(isOpenIncident);
   const incidentCount = operational ? openIncidents?.length : reports.data?.filter(incident => incident.status === "RESOLVED").length;
   const facts = [
-    { label: "Scheduled activities", count: number.format(scheduled.length), total: scheduled.length < activityCount ? number.format(activityCount) : undefined,
+    { label: "Scheduled activities", count: number.format(scheduled.length), total: activityCount ? number.format(activityCount) : undefined,
       Icon: CalendarDays, path: "schedule", tone: "teal" },
     { label: operational ? "Open incidents" : "Resolved incidents", count: incidentCount === undefined ? (reports.isError ? "—" : "…") : number.format(incidentCount),
       detail: reports.isError && incidentCount === undefined ? "Unavailable" : undefined,
       Icon: AlertTriangle, path: "incidents", tone: openIncidents?.length && operational ? "amber" : "neutral" },
     { label: "Active resources", count: number.format(activeResources.length), detail: `${number.format(roomCount)} ${roomCount === 1 ? "room" : "rooms"}`,
       Icon: Blocks, path: "resources", tone: "blue" },
+    ...(planning ? [{ label: "Readiness checks", count: String(completedChecks), total: String(checks.length), Icon: ClipboardCheck,
+      path: checks.find(check => !check.done)?.path ?? "settings", tone: "violet" }] : []),
   ];
   const latest = history.data?.[0];
   const latestSubject = latest && auditSubject(latest);
@@ -69,8 +73,8 @@ export function OverviewPage() {
           {event.status === "READY" ? <><Play size={14} aria-hidden />Review activation</> : <>Continue planning<ArrowRight size={15} aria-hidden /></>}
         </Link> : undefined} />
 
-    <ul className="overview-metrics surface-card" aria-label="Event counts">
-      {facts.map(({ label, count, total, detail, Icon, path, tone }) => <li key={path}>
+    <ul className="overview-metrics" data-columns={facts.length} aria-label="Event counts">
+      {facts.map(({ label, count, total, detail, Icon, path, tone }) => <li key={label}>
         <Link className="overview-metric" to={`${root}/${path}`} data-tone={tone}>
           <span className="overview-metric-icon"><Icon size={19} aria-hidden /></span>
           <span className="overview-metric-copy">
@@ -83,14 +87,16 @@ export function OverviewPage() {
       </li>)}
     </ul>
 
-    {operational && <div className="overview-panels">
-      <OverviewAttention snapshot={snapshot} openIncidents={openIncidents} now={now} remaining={activityCount - scheduled.length}
+    <div className="overview-panels" data-operational={operational}>
+      {operational && <OverviewAttention snapshot={snapshot} openIncidents={openIncidents} now={now} remaining={activityCount - scheduled.length}
         loading={reports.isLoading} error={reports.isError} retry={() => void reports.refetch()} />
-      {live ? <OverviewLiveSchedule event={event} resources={resources} scheduled={scheduled} now={now} /> :
+      }
+      {live ? <OverviewLiveSchedule event={event} resources={resources} scheduled={scheduled} now={now} /> : planning &&
         <OverviewReadiness snapshot={snapshot} roomCount={roomCount} activityCount={activityCount} scheduledCount={scheduled.length} />}
-    </div>}
+      <OverviewResourceSetup resources={activeResources} root={root} />
+      <OverviewScheduleStatus activityCount={activityCount} scheduledCount={scheduled.length} root={root} />
 
-    <section className="overview-update surface-card" aria-labelledby="overview-update-title">
+    <section className="overview-update overview-panel surface-card" aria-labelledby="overview-update-title">
       <div className="overview-update-title"><span className="overview-update-icon"><History size={17} aria-hidden /></span><h2 id="overview-update-title">Latest change</h2></div>
       {latest ? <Link className="overview-update-entry" to={`${root}/history?audit=${latest.id}`}>
         <strong>{auditAction(latest)}</strong>{latestSubject && <span dir="auto">{latestSubject}</span>}
@@ -105,5 +111,7 @@ export function OverviewPage() {
       </div>}
       <Link className="text-link overview-panel-link" to={`${root}/history`}>History <ArrowRight size={15} aria-hidden /></Link>
     </section>
+      <OverviewQuickActions root={root} showSimulation={canManage && operational} />
+    </div>
   </div>;
 }

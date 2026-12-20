@@ -1,8 +1,9 @@
-import { AlertTriangle, ArrowRight, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, ClipboardCheck, Clock, DoorClosed, RadioTower, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowRight, BarChart3, Blocks, Box, CalendarClock, Check, ChevronDown, ChevronRight, CircleAlert, ClipboardCheck, Clock, DoorClosed, FlaskConical, History, RadioTower, UsersRound, Zap, type LucideIcon } from "lucide-react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 
 import { incidentStage, incidentStatusLabel, incidentTitle, plansNeedRefresh } from "../lib/incidentDisplay";
-import { approvedOutages, eventDay, type ScheduledActivity } from "../lib/overviewData";
+import { approvedOutages, eventDay, overviewReadinessChecks, type ScheduledActivity } from "../lib/overviewData";
 import { scheduleIssues } from "../lib/scheduleIssues";
 import type { EventSnapshot, EventSummary, Incident, Resource } from "../lib/types";
 import { formatDate, formatTime } from "../lib/utils";
@@ -87,29 +88,24 @@ export function OverviewReadiness({ snapshot, roomCount, activityCount, schedule
 }) {
   const { event, validation } = snapshot;
   const root = `/events/${event.id}`;
-  const checks = [
-    { label: "Event details", action: "Edit event details", done: Boolean(event.name && event.starts_at && event.ends_at), path: "settings" },
-    { label: "Rooms configured", action: "Configure rooms", done: roomCount > 0, path: "resources" },
-    { label: "Activities defined", action: "Add activities", done: activityCount > 0, path: "schedule" },
-    { label: "Times and rooms assigned", action: "Assign times and rooms", done: activityCount > 0 && scheduledCount === activityCount, path: "schedule" },
-    { label: "Required staff and equipment assigned", action: "Review required assignments",
-      done: activityCount > 0 && scheduledCount === activityCount && !validation.violations.some(issue => ["UNASSIGNED_STAFF", "UNASSIGNED_EQUIPMENT", "REQUIRED_ROLE_MISSING", "REQUIRED_CAPABILITY_MISSING"].includes(issue.code)), path: "schedule" },
-    { label: "Schedule validated", action: "Validate schedule", done: event.status === "READY" && validation.feasible, path: "schedule" },
-  ];
+  const checks = overviewReadinessChecks(snapshot, roomCount, activityCount, scheduledCount);
   const completed = checks.filter(item => item.done).length;
   const next = checks.find(item => !item.done);
 
   return <section className="surface-card overview-panel overview-readiness" aria-labelledby="overview-readiness-title">
     <WorkspaceSectionTitle title="Event readiness" id="overview-readiness-title" icon={ClipboardCheck} />
     <div className="overview-readiness-body">
-      <div className="overview-readiness-score"><span><strong>{completed}</strong> / {checks.length} checks complete</span>
+      <div className="overview-chart-layout">
+        <OverviewRing value={completed} total={checks.length} label="Readiness" display={`${Math.round(completed / checks.length * 100)}%`} />
+        <div className="overview-readiness-score"><span><strong>{completed}</strong> / {checks.length} checks complete</span>
         {event.status === "READY" && validation.feasible && <span className="overview-ready"><Check size={14} aria-hidden />Ready to activate</span>}
-      </div>
-      <div className="overview-readiness-progress" aria-hidden="true">
-        {checks.map(check => <span key={check.label} data-complete={check.done} />)}
+        <div className="overview-readiness-progress" aria-hidden="true">
+          {checks.map(check => <span key={check.label} data-complete={check.done} />)}
+        </div>
+        {next && <Link className="text-link overview-panel-link" to={`${root}/${next.path}`}>{next.action}<ArrowRight size={15} aria-hidden /></Link>}
+        </div>
       </div>
       <div className="overview-readiness-footer">
-        {next && <Link className="text-link overview-panel-link" to={`${root}/${next.path}`}>{next.action}<ArrowRight size={15} aria-hidden /></Link>}
         <details className="overview-checklist">
           <summary>Setup checklist <ChevronDown size={15} aria-hidden /></summary>
           <ul>{checks.map(({ label, done, path }) => <li key={label}>
@@ -120,6 +116,63 @@ export function OverviewReadiness({ snapshot, roomCount, activityCount, schedule
         </details>
       </div>
     </div>
+  </section>;
+}
+
+function OverviewRing({ value, total, label, display, tone = "readiness" }: {
+  value: number; total: number; label: string; display: string; tone?: "readiness" | "schedule";
+}) {
+  const fraction = total > 0 ? value / total * 100 : 0;
+  return <div className="overview-ring" data-tone={tone} data-empty={!total} style={{ "--ring-value": `${fraction}%` } as CSSProperties} aria-hidden="true">
+    <div><strong>{display}</strong><span>{label}</span></div>
+  </div>;
+}
+
+export function OverviewScheduleStatus({ activityCount, scheduledCount, root }: { activityCount: number; scheduledCount: number; root: string }) {
+  return <section className="surface-card overview-panel overview-schedule-status" aria-labelledby="overview-schedule-status-title">
+    <WorkspaceSectionTitle title="Schedule status" id="overview-schedule-status-title" icon={CalendarClock}
+      action={<Link className="text-link overview-panel-link" to={`${root}/schedule`}>View schedule <ArrowRight size={14} aria-hidden /></Link>} />
+    <div className="overview-chart-layout">
+      <OverviewRing value={scheduledCount} total={activityCount} label={activityCount === 1 ? "Activity" : "Activities"} display={String(activityCount)} tone="schedule" />
+      <dl className="overview-chart-legend">
+        <div data-tone="teal"><dt>Scheduled</dt><dd>{scheduledCount}</dd></div>
+        <div data-tone="violet"><dt>Unscheduled</dt><dd>{activityCount - scheduledCount}</dd></div>
+      </dl>
+    </div>
+  </section>;
+}
+
+export function OverviewResourceSetup({ resources, root }: { resources: Resource[]; root: string }) {
+  const categories = [
+    { label: "Rooms", kind: "ROOM", icon: DoorClosed, tone: "teal" },
+    { label: "Staff", kind: "STAFF", icon: UsersRound, tone: "blue" },
+    { label: "Equipment", kind: "EQUIPMENT", icon: Box, tone: "violet" },
+  ] as const;
+  const counts = categories.map(category => ({ ...category, count: resources.filter(resource => resource.kind === category.kind).length }));
+  const scale = Math.max(1, ...counts.map(category => category.count));
+  return <section className="surface-card overview-panel overview-resources" aria-labelledby="overview-resources-title">
+    <WorkspaceSectionTitle title="Resource setup" id="overview-resources-title" icon={BarChart3}
+      action={<Link className="text-link overview-panel-link" to={`${root}/resources`}>View resources <ArrowRight size={14} aria-hidden /></Link>} />
+    <dl className="overview-resource-chart">
+      {counts.map(({ label, icon: Icon, tone, count }) => <div key={label} data-tone={tone}>
+        <dt><Icon size={15} aria-hidden />{label}</dt><dd><span className="overview-bar-track" aria-hidden="true"><span style={{ width: `${count / scale * 100}%` }} /></span><strong>{count}</strong></dd>
+      </div>)}
+    </dl>
+  </section>;
+}
+
+export function OverviewQuickActions({ root, showSimulation }: { root: string; showSimulation: boolean }) {
+  const links = [
+    { label: "Open schedule", path: "schedule", Icon: CalendarClock, tone: "teal" },
+    { label: "Open resources", path: "resources", Icon: Blocks, tone: "blue" },
+    ...(showSimulation ? [{ label: "Run simulation", path: "simulations", Icon: FlaskConical, tone: "violet" }] : []),
+    { label: "View history", path: "history", Icon: History, tone: "neutral" },
+  ];
+  return <section className="surface-card overview-panel overview-quick-actions" aria-labelledby="overview-quick-title">
+    <WorkspaceSectionTitle title="Quick actions" id="overview-quick-title" icon={Zap} />
+    <div className="overview-quick-grid">{links.map(({ label, path, Icon, tone }) => <Link key={path} to={`${root}/${path}`} data-tone={tone}>
+      <Icon size={16} aria-hidden /><span>{label}</span><ChevronRight size={15} aria-hidden />
+    </Link>)}</div>
   </section>;
 }
 

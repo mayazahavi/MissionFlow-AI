@@ -44,7 +44,7 @@ export function HistoryPage() {
   }
 
   return <>
-    <WorkspaceBanner title="History" icon={History} />
+    <WorkspaceBanner title="History" icon={History} tone="violet" />
     <div className="workspace-filter-panel filter-grid mb-4">
       <label><span className="field-label">Origin</span><select className="field-select" value={origin} onChange={e => setOrigin(e.target.value)}><option value="">All origins</option>{Object.entries(origins).map(([id,label]) => <option value={id} key={id}>{label}</option>)}</select></label>
       <DateTimeField label="Date" value={date} onChange={setDate} />
@@ -60,7 +60,7 @@ export function HistoryPage() {
           const Icon = row.action.endsWith("_CREATED") ? Plus : row.action.endsWith("_UPDATED") ? Pencil :
             row.action.endsWith("_DELETED") ? Trash2 : row.action === "PROPOSAL_APPROVED" ? Check : History;
           return <li key={row.id}>
-          <button type="button" className="workspace-history-row" onClick={e => { selectedTrigger.current = e.currentTarget; showAudit(row.id); }}>
+          <button type="button" className="workspace-history-row" data-action={row.action.endsWith("_DELETED") ? "removed" : row.action === "PROPOSAL_APPROVED" ? "approved" : row.action.endsWith("_CREATED") ? "created" : "edited"} onClick={e => { selectedTrigger.current = e.currentTarget; showAudit(row.id); }}>
             <span className="workspace-record-icon"><Icon size={16} aria-hidden /></span>
             <span className="workspace-history-main"><strong>{auditAction(row)}</strong>
               {subject && <span className="workspace-history-subject" dir="auto">{subject}</span>}

@@ -1,11 +1,11 @@
 import { DateTimeField } from "../components/DateTimeField";
 import { ValidatedForm } from "../components/ValidatedForm";
 import { ComparisonTimeline } from "../components/ComparisonTimeline";
-import { Clock, FlaskConical, GitCompareArrows, Plus, Sparkles } from "lucide-react";
+import { Activity, AlertTriangle, ArrowDownLeft, ArrowRightLeft, Box, CalendarDays, CheckCircle2, Clock, DoorOpen, FlaskConical, Gauge, GitCompareArrows, Plus, Sparkles, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { AIToolHeader, DiagnosticList, DiffTable, Failure, ReviewDisclosure, ReviewExplanation, Stepper, WorkspaceBanner, WorkspaceSectionTitle } from "../components/WorkspaceUI";
+import { AIToolHeader, DiagnosticList, DiffTable, Failure, ReviewDisclosure, ReviewExplanation, ReviewMetric, Stepper, WorkflowEventContext, WorkspaceBanner, WorkspaceSectionTitle } from "../components/WorkspaceUI";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { useWorkspace } from "../features/events/WorkspaceContext";
@@ -19,11 +19,14 @@ const hasOffset = (value: string) => /(?:Z|[+-]\d{2}:\d{2})$/i.test(value);
 
 function Metrics({ impact }: { impact: SimulationImpact }) {
   return <dl className="review-metrics" aria-label="Computed plan metrics">
-    {([["Activities changed", impact.changed_activities], ["Minutes delayed", impact.total_delay_minutes],
-      ["Minutes advanced", impact.total_advance_minutes], ["Total shift in minutes", impact.absolute_shift_minutes],
-      ["Room changes", impact.room_moves], ["Staff changes", impact.staff_reassignments],
-      ["Equipment changes", impact.equipment_reassignments], ["Disruption score", impact.disruption_score]] as const)
-      .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    <ReviewMetric label="Activities changed" value={impact.changed_activities} icon={CalendarDays} />
+    <ReviewMetric label="Minutes delayed" value={impact.total_delay_minutes} icon={Clock} tone="amber" />
+    <ReviewMetric label="Minutes advanced" value={impact.total_advance_minutes} icon={ArrowDownLeft} tone="blue" />
+    <ReviewMetric label="Total shift in minutes" value={impact.absolute_shift_minutes} icon={ArrowRightLeft} tone="blue" />
+    <ReviewMetric label="Room changes" value={impact.room_moves} icon={DoorOpen} />
+    <ReviewMetric label="Staff changes" value={impact.staff_reassignments} icon={UsersRound} tone="violet" />
+    <ReviewMetric label="Equipment changes" value={impact.equipment_reassignments} icon={Box} tone="violet" />
+    <ReviewMetric label="Disruption score" value={impact.disruption_score} icon={Gauge} tone="amber" />
   </dl>;
 }
 
@@ -147,7 +150,7 @@ function ScenarioWorkspace() {
         }}>Manual room closure</Button></div>
     </ValidatedForm>;
   return <>
-    <WorkspaceBanner icon={FlaskConical} title="Simulations" metadata={<span>{event.name} · Version {event.version} · Active schedule stays unchanged</span>}
+    <WorkspaceBanner icon={FlaskConical} title="Simulations" tone="violet" metadata={<><span dir="auto">{event.name} · Version {event.version}</span><span className="workspace-safe-meta"><CheckCircle2 size={14} aria-hidden />Active schedule stays unchanged</span></>}
       action={result ? <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setResult(undefined)}>Edit scenario</Button><Button onClick={reset}>New scenario</Button></div> :
       (hypothesis || text || manual || busy) && <Button variant="secondary" onClick={reset}>Reset scenario</Button>} />
     <p className="sr-only" role="status">{stage === "analysis" ? "Analyzing scenario"
@@ -156,7 +159,7 @@ function ScenarioWorkspace() {
     <div className={result ? "workspace-steps" : "workspace-steps narrow-form"}><Stepper steps={["Describe", "Review hypothesis", "Results"]} current={result ? 2 : hypothesis || manual ? 1 : 0} /></div>
     {!result && (hypothesis || manual ? <div className="narrow-form">
       <ReviewDisclosure title="Edit scenario description">{scenarioInput}</ReviewDisclosure>
-    </div> : <section className="surface-card section-pad ai-tool-panel narrow-form">{scenarioInput}</section>)}
+    </div> : <div className="workflow-intake"><section className="surface-card section-pad ai-tool-panel">{scenarioInput}</section><WorkflowEventContext snapshot={snapshot} /></div>)}
     <Failure error={error} />
     {!result && Boolean(hypothesis?.clarification_questions.length) && <ValidatedForm className="surface-card section-pad grid gap-3 narrow-form mt-3" onSubmit={form => interpret(form, true)}>
       <h2 className="font-semibold">Clarify the scenario</h2>
@@ -225,10 +228,15 @@ function ScenarioWorkspace() {
     {result && stale && <p className="inline-error" role="status">This result used version {result.base_version}. The event has changed. Edit or reset the scenario to use the current version.</p>}
     {result && !stale && <section ref={resultSection} tabIndex={-1} className="surface-card section-pad review-content" aria-label="Simulation result">
       <WorkspaceSectionTitle title="Simulation result" icon={GitCompareArrows} action={<Badge tone="verified">Active schedule unchanged</Badge>} />
-      {result.search_status === "NO_IMPACT" && <p role="status">No scheduled activity is affected. No recovery changes are needed.</p>}
-      {result.search_status === "INFEASIBLE" && <p role="status"><strong>No feasible plan.</strong> {result.search_reason}</p>}
-      {["SEARCH_LIMIT", "SEARCH_ERROR", "MISSING_DATA"].includes(result.search_status ?? "") && <p role="status">{result.search_reason}</p>}
+      {result.search_status === "NO_IMPACT" && <div className="review-decision-summary" role="status"><CheckCircle2 size={18} aria-hidden /><p>No scheduled activity is affected. No recovery changes are needed.</p></div>}
+      {result.search_status === "INFEASIBLE" && <div className="review-decision-summary" data-tone="warning" role="status"><AlertTriangle size={18} aria-hidden /><p><strong>No feasible plan.</strong> {result.search_reason}</p></div>}
+      {["SEARCH_LIMIT", "SEARCH_ERROR", "MISSING_DATA"].includes(result.search_status ?? "") && <div className="review-decision-summary" data-tone="warning" role="status"><AlertTriangle size={18} aria-hidden /><p>{result.search_reason}</p></div>}
       {result.search_status === "FEASIBLE" && Boolean(result.alternatives?.length) && <p className="field-hint">The recommended option has the lowest disruption score among the verified alternatives shown.</p>}
+      <dl className="review-metrics" aria-label="Simulation impact">
+        <ReviewMetric label="Affected activities" value={result.affected_activity_ids.length} icon={CalendarDays} />
+        <ReviewMetric label="Violations" value={result.validation.violations.length} icon={AlertTriangle} tone="amber" />
+        <ReviewMetric label="Base version" value={result.base_version} icon={Activity} tone="blue" />
+      </dl>
       <ComparisonTimeline snapshot={snapshot} diff={result.hypothetical_diff} windows={result.outage_windows} />
       {result.explanation && <ReviewExplanation summary={result.explanation.summary} tradeoffs={result.explanation.tradeoffs}
         language={hypothesis?.response_preference?.language} />}
@@ -239,16 +247,12 @@ function ScenarioWorkspace() {
             setResult(previous => previous && { ...previous, explanation, narration_error: null, narration_retry_token: null }));
         }}>Retry AI explanation</Button>}
       </div>}
-      <dl className="review-metrics">
-        <div><dt>Affected activities</dt><dd>{result.affected_activity_ids.length}</dd></div>
-        <div><dt>Violations</dt><dd>{result.validation.violations.length}</dd></div>
-        <div><dt>Base version</dt><dd>{result.base_version}</dd></div>
-      </dl>
       {result.affected_activity_ids.length > 0 && <div><h3 className="font-semibold">Directly affected activities</h3><ul className="workspace-activity-chips">{result.affected_activity_ids.map(id => <li key={id}><Badge>{activities.find(row => row.id === id)?.title ?? "Former activity"}</Badge></li>)}</ul></div>}
       <div><DiagnosticList snapshot={snapshot} result={result.validation} /></div>
       {Boolean(result.alternatives?.length) && <div className="review-content">
         <h3 className="font-semibold">Recovery alternatives</h3>
-        {result.alternatives?.map((diff, index) => <ReviewDisclosure key={index} title={`${result.alternative_titles?.[index] ?? `Alternative ${index + 1}`}${index === 0 ? " · Recommended" : ""}`}>
+        {result.alternatives?.map((diff, index) => <ReviewDisclosure key={index} title={`${result.alternative_titles?.[index] ?? `Alternative ${index + 1}`}${index === 0 ? " · Recommended" : ""}`}
+          preview={result.alternative_impacts?.[index] && <><span>{result.alternative_impacts[index].changed_activities} activities changed</span><span>{result.alternative_impacts[index].absolute_shift_minutes} min total shift</span><span>Score {result.alternative_impacts[index].disruption_score}</span></>}>
           <p className="field-hint">Verified against the reviewed scenario. Remaining violations: 0.</p>
           {result.alternative_impacts?.[index] && <Metrics impact={result.alternative_impacts[index]} />}
           <ComparisonTimeline snapshot={snapshot} diff={diff} windows={result.outage_windows} />

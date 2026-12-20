@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { EmptyState, ErrorState, LoadingState } from "../components/Feedback";
 import { StatusBadge } from "../components/StatusBadge";
-import { AIToolHeader, Failure, PendingCreation, ProposalDetail, ReviewDisclosure, Stepper, WorkspaceBanner, WorkspaceSectionTitle } from "../components/WorkspaceUI";
+import { AIToolHeader, Failure, PendingCreation, ProposalDetail, ReviewDisclosure, Stepper, WorkflowEventContext, WorkspaceBanner, WorkspaceSectionTitle } from "../components/WorkspaceUI";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Dialog } from "../components/ui/Dialog";
@@ -190,16 +190,16 @@ function ReportIncident() {
   }
 
   return <>
-    <WorkspaceBanner title="Report incident" icon={AlertTriangle} />
+    <WorkspaceBanner title="Report incident" icon={AlertTriangle} tone="amber" />
     <div className="workspace-steps narrow-form"><Stepper steps={incidentSteps} current={0} /></div>
     {creation.pending ? <PendingCreation busy={busy} error={error} onRetry={() => void save()} /> :
       readonly ? <EmptyState title="This event is read-only" message="Open an existing incident from the incident list." action={<Link className="text-link" to={root}>Back to incidents</Link>} /> :
-      <ValidatedForm className="surface-card section-pad narrow-form grid gap-3" onSubmit={submit}>
+      <div className="workflow-intake"><ValidatedForm className="surface-card section-pad grid gap-3" onSubmit={submit}>
         <div data-field><label className="field-label" htmlFor="incident-report">What happened?</label><textarea id="incident-report" className="field-textarea" dir="auto" rows={4} name="text" required minLength={3} maxLength={5000} aria-describedby="report-language" placeholder="Describe who or what was affected and when." /><p id="report-language" className="field-hint">Hebrew or English</p></div>
         <label><span className="field-label">Related activity (optional)</span><select className="field-select" name="activity" defaultValue={params.get("activity") ?? ""}><option value="">Select an activity</option>{activities.filter(row => row.status !== "CANCELLED").map(row => <option key={row.id} value={row.id}>{row.title}</option>)}</select></label>
         <Failure error={error} />
         <div className="form-actions"><Link className="text-link" to={root}>Back to incidents</Link><Button type="submit" loading={busy}>Save and review</Button></div>
-      </ValidatedForm>}
+      </ValidatedForm><WorkflowEventContext snapshot={snapshot} /></div>}
   </>;
 }
 
@@ -342,7 +342,7 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
   const retryLabel = refreshPlans ? "Plans need refresh" : incidentStatusLabel(incident);
   return <>
     <div className="mb-1"><Link className="text-link workspace-heading-link" to={root}>All incidents</Link></div>
-    <WorkspaceBanner title={showCompare ? "Compare recovery plans" : "Review incident"} icon={AlertTriangle}
+    <WorkspaceBanner title={showCompare ? "Compare recovery plans" : "Review incident"} icon={AlertTriangle} tone="amber"
       action={retryLabel ? <Badge tone="warning">{retryLabel}</Badge> : <StatusBadge status={incident.status} />} />
     <div className="workspace-steps"><Stepper steps={incidentSteps} current={approve ? 3 : showCompare ? 2 : 1} /></div>
     {stale && !terminal && <p className="inline-error mt-4" role="alert">{incident.analysis_needs_review ? "Analyze this report again using the updated review rules." : "The event version changed. Analyze again before generating or approving a plan."}</p>}
@@ -375,7 +375,7 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
       </section>}
     </section> : <section className="surface-card section-pad grid gap-5 mt-5">
       <AIToolHeader title="Incident interpretation" />
-      {initial.clarification_questions?.length ? <div className="soft-card p-3"><h3 className="font-semibold">Details to confirm</h3><ul className="list-disc pl-5">{initial.clarification_questions.map(text => <li key={text} dir="auto" lang={/\p{Script=Hebrew}/u.test(text) ? "he" : "en"}>{text}</li>)}</ul></div> : null}
+      {initial.clarification_questions?.length ? <div className="soft-card p-3"><h3 className="font-semibold">Details to confirm</h3><ul className="review-points">{initial.clarification_questions.map(text => <li key={text} dir="auto" lang={/\p{Script=Hebrew}/u.test(text) ? "he" : "en"}>{text}</li>)}</ul></div> : null}
       {incident.interpretation && !stale && <>
         <ValidatedForm onSubmit={confirm} className="grid gap-4">
           <fieldset className="field-grid" disabled={terminal || Boolean(pending) || Boolean(generationReady)}>
