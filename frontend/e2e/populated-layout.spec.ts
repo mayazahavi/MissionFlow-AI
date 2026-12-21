@@ -77,6 +77,16 @@ test("populated screens and drawers stay readable across viewport sizes", async 
       await page.goto(route);
       await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeInViewport();
       await fits();
+      if (screen === "schedule") {
+        const schedule = page.locator(".timeline-panel");
+        await expect(schedule).toBeVisible();
+        await expect(schedule.getByLabel("Day", { exact: true })).toBeVisible();
+        const planner = (await page.locator(".workspace-ai-strip").boundingBox())!;
+        const timeline = (await schedule.boundingBox())!;
+        const supportingDetails = (await page.locator(".schedule-support").boundingBox())!;
+        expect(timeline.y).toBeGreaterThanOrEqual(planner.y + planner.height - 1);
+        expect(supportingDetails.y).toBeGreaterThanOrEqual(timeline.y + timeline.height - 1);
+      }
       if (screen === "report" && label === "desktop") {
         await expect(page.getByRole("button", { name: "Save and review", exact: true })).toBeInViewport({ ratio: 1 });
       }
@@ -163,6 +173,11 @@ test("populated screens and drawers stay readable across viewport sizes", async 
     await audit.getByText("Description", { exact: true }).click();
     await audit.getByText("Resources (4)", { exact: true }).click();
     await expect(audit.getByText(hall, { exact: true })).toBeVisible();
+    await expect(audit.locator(".audit-entity[data-kind='ROOM']")).toHaveCount(2);
+    await expect(audit.locator(".audit-entity[data-kind='STAFF']")).toContainText("Assistive listening");
+    await expect(audit.locator(".audit-entity[data-kind='EQUIPMENT']")).toContainText(/Quantity\s*3/);
+    expect(await audit.locator(".dialog-body").evaluate(body => body.scrollWidth - body.clientWidth)).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: testInfo.outputPath(`${label}-audit-resources.png`) });
     await expect(audit.getByText("Code", { exact: true })).toHaveCount(0);
     await expect(audit.getByRole("button", { name: "Close" })).toBeInViewport();
     await page.keyboard.press("Escape");
@@ -188,7 +203,10 @@ test("populated screens and drawers stay readable across viewport sizes", async 
     await fits();
     await page.keyboard.press("Escape");
     if (label === "phone") {
-      await page.getByRole("button", { name: "Timeline", exact: true }).click();
+      const timelineButton = page.getByRole("button", { name: "Timeline", exact: true });
+      await timelineButton.focus();
+      await page.keyboard.press("Enter");
+      await expect(timelineButton).toBeFocused();
       const timeline = page.getByRole("region", { name: "Scrollable room timeline" });
       const room = timeline.getByText(hall, { exact: true });
       const left = (await room.boundingBox())!.x;

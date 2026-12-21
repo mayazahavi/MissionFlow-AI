@@ -521,10 +521,12 @@ button:disabled {
 .calendar-time .field-select { padding-left: 7px; padding-right: 21px; background-position: right 4px center; min-height: 35px; }
 
 /* Timeline chips and independent duration markers */
-.schedule-controls { margin-bottom: 14px; padding: 13px 15px; }
-.schedule-controls > .filter-grid { margin-top: 12px; }
 .timeline-panel { overflow: hidden; margin-bottom: 14px; }
-.timeline-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 16px; }
+.timeline-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 13px 16px; }
+.timeline-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.schedule-filters { padding: 0 12px 10px; }
+.schedule-filters .filter-grid { gap: 8px; }
+.schedule-list-body { padding: 10px 12px; border-top: 1px solid var(--border); }
 .section-label { display: flex; gap: 8px; align-items: center; }
 .section-label > svg { color: var(--action-ink); }
 .timeline-zoom { display: flex; gap: 7px; align-items: center; font-size: .83rem; color: var(--muted); }
@@ -718,8 +720,7 @@ button:disabled {
 .event-description textarea { margin-top: 5px; }
 .page-actions { min-width: 0; max-width: 100%; }
 .ai-feature { padding: 10px 12px; margin-bottom: 10px; }
-.schedule-controls, .timeline-toolbar { padding: 9px 12px; }
-.schedule-controls > .filter-grid { margin-top: 8px; }
+.timeline-toolbar { padding: 9px 12px; }
 .portfolio-empty > div { padding: clamp(16px, 3vw, 36px); }
 .data-table th, .data-table td { padding: 8px 10px; }
 .table-scroll, .schedule-scroll { max-width: 100%; overscroll-behavior-x: contain; }

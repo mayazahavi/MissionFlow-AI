@@ -1,4 +1,4 @@
-import { CalendarRange, DoorOpen, Lock, ZoomIn } from "lucide-react";
+import { DoorOpen, Lock } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Activity, Resource } from "../lib/types";
 import { formatTime, localInput } from "../lib/utils";
@@ -64,7 +64,7 @@ function packActivities(items: TimedActivity[], start: number, end: number, pixe
   return { blocks: positioned, height: Math.max(trackRowHeight + 12, height + 4) };
 }
 
-export function RoomTimeline({ activities, rooms, start, end, timezone, conflicts, onSelect }: {
+export function RoomTimeline({ activities, rooms, start, end, timezone, conflicts, onSelect, zoom }: {
   activities: TimedActivity[];
   rooms: Resource[];
   start: number;
@@ -72,9 +72,9 @@ export function RoomTimeline({ activities, rooms, start, end, timezone, conflict
   timezone: string;
   conflicts: Set<string>;
   onSelect: (id: string) => void;
+  zoom: number;
 }) {
   const axisRef = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
   const [width, setWidth] = useState(660);
   const ticks = timelineTicks(start, end, timezone);
 
@@ -90,13 +90,7 @@ export function RoomTimeline({ activities, rooms, start, end, timezone, conflict
     return () => observer.disconnect();
   }, []);
 
-  return <section className="surface-card timeline-panel">
-    <header className="timeline-toolbar">
-      <div className="section-label"><CalendarRange size={18} aria-hidden /><h2 className="panel-heading">Room timeline</h2></div>
-      <label className="timeline-zoom"><ZoomIn size={17} aria-hidden />Zoom
-        <input type="range" min={1} max={2.5} step={0.25} value={zoom} onChange={e => setZoom(Number(e.target.value))} />
-      </label>
-    </header>
+  return <>
     <div className="schedule-scroll" tabIndex={0} role="region" aria-label="Scrollable room timeline">
       <div className="schedule-grid" style={{ width: `max(${680 * zoom}px, ${100 * zoom}%)` }}>
         <div className="schedule-axis"><strong>Room</strong><div className="schedule-time-axis" ref={axisRef}>
@@ -139,5 +133,5 @@ export function RoomTimeline({ activities, rooms, start, end, timezone, conflict
     </div>
     {!activities.length && <p className="timeline-empty">No scheduled activities match this day and filters.</p>}
     {rooms.some(room => room.outages?.some(outage => Date.parse(outage.starts_at) < end && Date.parse(outage.ends_at) > start)) && <p className="timeline-empty"><span className="schedule-closure-key" /> Approved room outage</p>}
-  </section>;
+  </>;
 }

@@ -1,12 +1,12 @@
 import { DateTimeField } from "../components/DateTimeField";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, Clock, History, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, CalendarDays, Check, Clock, Gauge, GitBranch, History, Layers, Pencil, Plus, Trash2, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { EmptyState, ErrorState, LoadingState } from "../components/Feedback";
 import { AuditChanges } from "../components/AuditChanges";
-import { WorkspaceBanner } from "../components/WorkspaceUI";
+import { ReviewDisclosure, ReviewMetric, WorkspaceBanner } from "../components/WorkspaceUI";
 import { Dialog } from "../components/ui/Dialog";
 import { useWorkspace } from "../features/events/WorkspaceContext";
 import { api } from "../lib/api";
@@ -74,25 +74,28 @@ export function HistoryPage() {
       onCloseAutoFocus={e => { if (selectedTrigger.current?.isConnected) { e.preventDefault(); selectedTrigger.current.focus({ preventScroll: true }); } }}>
       {selected && <div className="audit-detail">
         <dl className="audit-meta">
-          <div><dt>Changed by</dt><dd dir="auto">{selected.actor_name ?? "Former user"}</dd></div>
-          <div><dt>Event-local time</dt><dd><time dateTime={selected.created_at}>{formatDate(selected.created_at, event.timezone)} · {formatTime(selected.created_at, event.timezone)}</time><small>{event.timezone}</small></dd></div>
-          <div><dt>Origin</dt><dd>{origins[selected.origin] ?? auditLabel(selected.origin)}</dd></div>
-          <div><dt>Event version</dt><dd>{selected.old_version} → {selected.new_version}</dd></div>
+          <div><dt><UserRound size={15} aria-hidden />Changed by</dt><dd dir="auto">{selected.actor_name ?? "Former user"}</dd></div>
+          <div><dt><Clock size={15} aria-hidden />Event-local time</dt><dd><time dateTime={selected.created_at}>{formatDate(selected.created_at, event.timezone)} · {formatTime(selected.created_at, event.timezone)}</time><small>{event.timezone}</small></dd></div>
+          <div><dt><History size={15} aria-hidden />Origin</dt><dd>{origins[selected.origin] ?? auditLabel(selected.origin)}</dd></div>
+          <div><dt><GitBranch size={15} aria-hidden />Event version</dt><dd className="audit-version"><span>{selected.old_version}</span><span className="sr-only"> to </span><ArrowRight size={15} aria-hidden /><span>{selected.new_version}</span></dd></div>
         </dl>
         {selected.incident_id && <Link className="text-link" to={`${root}/incidents/${selected.incident_id}`}>View incident</Link>}
-        {(selected.request_id || selected.proposal_id) && <details>
-          <summary>Audit references</summary>
+        {decision && <section className="audit-decision">
+          <h3><span className="workspace-record-icon"><Layers size={18} aria-hidden /></span><span dir="auto">{decision.title}</span></h3>
+          <dl className="review-metrics">
+            <ReviewMetric label="Activities changed" value={decision.impact.changed_activities} icon={CalendarDays} />
+            <ReviewMetric label="Total shift (min)" value={decision.impact.absolute_shift_minutes ?? decision.impact.total_delay_minutes} icon={ArrowRightLeft} tone="blue" />
+            <ReviewMetric label="Disruption score" value={decision.impact.disruption_score} icon={Gauge} tone="violet" />
+          </dl>
+          {decision.explanation && <p dir="auto">{decision.explanation}</p>}
+        </section>}
+        <AuditChanges snapshot={snapshot} diff={selected.diff.filter(row => !row.decision)} />
+        {(selected.request_id || selected.proposal_id) && <ReviewDisclosure title="Audit references">
           <dl className="audit-meta">
             {selected.request_id && <div><dt>Request ID</dt><dd className="break-all">{selected.request_id}</dd></div>}
             {selected.proposal_id && <div><dt>Proposal ID</dt><dd className="break-all">{selected.proposal_id}</dd></div>}
           </dl>
-        </details>}
-        {decision && <section className="soft-card p-3">
-          <h3 dir="auto">{decision.title}</h3>
-          <p>{decision.impact.changed_activities} {decision.impact.changed_activities === 1 ? "activity" : "activities"} changed · {decision.impact.absolute_shift_minutes ?? decision.impact.total_delay_minutes} min total shift · Score {decision.impact.disruption_score}</p>
-          {decision.explanation && <p dir="auto">{decision.explanation}</p>}
-        </section>}
-        <AuditChanges snapshot={snapshot} diff={selected.diff.filter(row => !row.decision)} />
+        </ReviewDisclosure>}
       </div>}
     </Dialog>
   </>;

@@ -179,6 +179,9 @@ test("short timeline activities stay readable without extending their duration",
 
   await page.goto(`/events/${event.id}/schedule`);
   await expect(page.getByRole("heading", { name: "Approved outages" })).toBeVisible();
+  const timeline = (await page.locator(".timeline-panel").boundingBox())!;
+  const outages = (await page.locator(".schedule-outages").boundingBox())!;
+  expect(outages.y).toBeGreaterThanOrEqual(timeline.y + timeline.height - 1);
   await expect(page.getByTitle("Main Hall unavailable 17:30–17:35")).toBeVisible();
   await page.goto(`/events/${event.id}/resources?resource=${main.id}`);
   await expect(page.getByRole("dialog", { name: "Main Hall" }).getByRole("heading", { name: "Approved outages" })).toBeVisible();
