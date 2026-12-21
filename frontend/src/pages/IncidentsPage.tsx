@@ -98,11 +98,7 @@ function IncidentList() {
     [title, row.raw_text, row.id, row.type, kind?.label, activity?.title, status].some(value => value?.toLowerCase().includes(needle)));
   const reportAction = !readonly && <Link className="action-link" to={`${root}/report`}><Plus size={17} aria-hidden />Report incident</Link>;
   return <div className="incident-dashboard">
-    <header className="incident-dashboard-header">
-      <RadioTower className="incident-header-watermark" aria-hidden />
-      <div><span className="incident-dashboard-icon"><RadioTower size={24} aria-hidden /></span><h1>Incidents</h1></div>
-      {reportAction}
-    </header>
+    <WorkspaceBanner title="Incidents" icon={RadioTower} tone="amber" action={reportAction} />
     {query.isLoading ? <LoadingState label="Loading incidents" /> : query.isError ?
       <ErrorState title="Incidents unavailable" message={query.error.message} onRetry={() => query.refetch()} /> : <>
         <div className="incident-stage-grid" role="group" aria-label="Filter by response stage">
