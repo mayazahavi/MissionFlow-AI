@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import (
     Activity,
@@ -32,27 +32,29 @@ from app.services.constraints import ConstraintService, capacity_segments
 TERMINAL = {EventStatus.COMPLETED, EventStatus.ARCHIVED}
 
 
-def load_event(db: Session, event_id: str, owner_id: str | None = None) -> Event | None:
-    query = (
-        select(Event)
-        .where(Event.id == event_id)
-        .options(
-            selectinload(Event.venues),
+def load_event(
+    db: Session, event_id: str, owner_id: str | None = None, *, include_schedule: bool = True
+) -> Event | None:
+    query = select(Event).where(Event.id == event_id).execution_options(populate_existing=True)
+    if include_schedule:
+        # Join small collections only. Keep independent collections separate to
+        # avoid multiplying rows across activities, resources and incidents.
+        query = query.options(
+            joinedload(Event.venues),
             selectinload(Event.resources),
             selectinload(Event.incidents),
-            selectinload(Event.activities).selectinload(Activity.assignments),
+            selectinload(Event.activities).joinedload(Activity.assignments),
             selectinload(Event.activities).selectinload(Activity.predecessors),
-            selectinload(Event.activities).selectinload(Activity.successors),
         )
-        .execution_options(populate_existing=True)
-    )
     if owner_id is not None:
         query = query.where(Event.created_by_id == owner_id)
-    return db.scalar(query)
+    return db.scalars(query).unique().one_or_none()
 
 
-def owned_event(db: Session, event_id: str, owner_id: str) -> Event:
-    event = load_event(db, event_id, owner_id)
+def owned_event(
+    db: Session, event_id: str, owner_id: str, *, include_schedule: bool = True
+) -> Event:
+    event = load_event(db, event_id, owner_id, include_schedule=include_schedule)
     if event is None:
         raise HTTPException(404, detail="Event not found")
     return event
@@ -73,7 +75,7 @@ def unique_slug(_db: Session, name: str) -> str:
     return f"{base[:143]}-{new_id()}"
 
 
-def event_read(event: Event) -> EventRead:
+def event_read(event: Event, *, activity_count: int | None = None) -> EventRead:
     status = event.status
     if status in {EventStatus.DRAFT, EventStatus.READY}:
         status = (
@@ -82,7 +84,7 @@ def event_read(event: Event) -> EventRead:
     return EventRead.model_validate(event).model_copy(
         update={
             "status": status,
-            "activity_count": len(event.activities),
+            "activity_count": len(event.activities) if activity_count is None else activity_count,
         }
     )
 

@@ -5,22 +5,37 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+const formats = {
+  time: { hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+  date: { weekday: "short", month: "short", day: "numeric" },
+  range: { weekday: "short", month: "short", day: "numeric", year: "numeric" },
+  local: { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+} as const;
+const locales = { time: "en-GB", date: "en", range: "en-US", local: "en-CA" };
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatter(kind: keyof typeof formats, timeZone: string) {
+  const key = `${kind}:${timeZone}`;
+  let format = formatters.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locales[kind], { ...formats[kind], timeZone });
+    // Bound the cache even when switching between many event time zones.
+    if (formatters.size >= 64) formatters.clear();
+    formatters.set(key, format);
+  }
+  return format;
+}
+
 export function formatTime(value: string, timeZone = "UTC") {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(value));
+  return formatter("time", timeZone).format(new Date(value));
 }
 
 export function formatDate(value: string, timeZone = "UTC") {
-  return new Intl.DateTimeFormat("en", {
-    timeZone,
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  }).format(new Date(value));
+  return formatter("date", timeZone).format(new Date(value));
+}
+
+export function formatDateRange(start: string, end: string, timeZone: string) {
+  return formatter("range", timeZone).formatRange(new Date(start), new Date(end));
 }
 
 export function initials(name: string) {
@@ -52,10 +67,7 @@ export function localDayStart(day: string, timeZone: string) {
 }
 
 function localParts(value: Date, timeZone: string) {
-  return Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
-    timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit",
-    minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(value).map(part => [part.type, part.value]));
+  return Object.fromEntries(formatter("local", timeZone).formatToParts(value).map(part => [part.type, part.value]));
 }
 
 export function timezoneISO(value: string, timeZone: string) {

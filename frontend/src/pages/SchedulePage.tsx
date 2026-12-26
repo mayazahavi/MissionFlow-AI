@@ -2,7 +2,7 @@ import { DateTimeField } from "../components/DateTimeField";
 import { ValidatedForm } from "../components/ValidatedForm";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CalendarRange, Check, Clock, List, Plus, Sparkles, ZoomIn } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -54,9 +54,13 @@ export function SchedulePage() {
   const startDay = localInput(event.starts_at, event.timezone).slice(0, 10);
   const endDay = localInput(new Date(Date.parse(event.ends_at) - 1).toISOString(), event.timezone).slice(0, 10);
   const activeDay = day < startDay || day > endDay ? startDay : day;
-  const nextDay = new Date(Date.parse(`${activeDay}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-  const axisStart = Math.max(Date.parse(event.starts_at), localDayStart(activeDay, event.timezone));
-  const axisEnd = Math.min(Date.parse(event.ends_at), localDayStart(nextDay, event.timezone));
+  const [axisStart, axisEnd] = useMemo(() => {
+    const nextDay = new Date(Date.parse(`${activeDay}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    return [
+      Math.max(Date.parse(event.starts_at), localDayStart(activeDay, event.timezone)),
+      Math.min(Date.parse(event.ends_at), localDayStart(nextDay, event.timezone)),
+    ];
+  }, [activeDay, event.timezone, event.starts_at, event.ends_at]);
   const dayOutages = resources.flatMap(resource => (resource.outages ?? []).flatMap(outage => {
     const start = Date.parse(outage.starts_at), end = Math.min(Date.parse(outage.ends_at), outage.restored_at ? Date.parse(outage.restored_at) : Infinity);
     return start < end && start < axisEnd && end > axisStart ? [{ resource, outage, end }] : [];
@@ -133,7 +137,8 @@ export function SchedulePage() {
       const preview = await api.plan(event.id, event.version, preferences, responsePreference);
       if (preview.response_preference) setResponsePreference(preview.response_preference);
       setResult(preview);
-      await savedPreviews.refetch();
+      // Refresh the saved list in the background, independently of preview display.
+      void savedPreviews.refetch();
     }
     catch (caught) { setPlannerError(caught); }
     finally { generatingPreview.current = false; setBusy(false); }

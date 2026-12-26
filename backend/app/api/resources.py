@@ -61,7 +61,8 @@ def _validate_published(event: Event) -> None:
 @router.get("", response_model=list[ResourceRead])
 def list_resources(event_id: str, db: DBSession, user: CurrentUser) -> list[ResourceRead]:
     return [
-        ResourceRead.model_validate(item) for item in owned_event(db, event_id, user.id).resources
+        ResourceRead.model_validate(item)
+        for item in owned_event(db, event_id, user.id, include_schedule=False).resources
     ]
 
 

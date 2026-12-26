@@ -5,7 +5,12 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Header, HTTPException, Request, status
 from sqlalchemy import func, select
 
-from app.ai.contracts import INCIDENT_ANALYSIS_VERSION, ConfirmIncident, IncidentFacts, NarrativeInput
+from app.ai.contracts import (
+    INCIDENT_ANALYSIS_VERSION,
+    ConfirmIncident,
+    IncidentFacts,
+    NarrativeInput,
+)
 from app.ai.incident_facts import canonical_incident_locks
 from app.ai.orchestrator import _claim, facts_problems, report_for_gap_review
 from app.ai.providers import AIProviderError
@@ -20,7 +25,9 @@ from app.services.events import creation_receipt, owned_event, require_editable
 router = APIRouter(tags=["incidents"])
 
 
-def _owned_incident(db: DBSession, incident_id: str, user_id: str):
+def _owned_incident(
+    db: DBSession, incident_id: str, user_id: str, *, include_schedule: bool = True
+):
     incident = db.scalar(
         select(Incident)
         .join(Event, Event.id == Incident.event_id)
@@ -32,7 +39,7 @@ def _owned_incident(db: DBSession, incident_id: str, user_id: str):
     )
     if incident is None:
         raise HTTPException(404, detail="Incident not found")
-    return incident, owned_event(db, incident.event_id, user_id)
+    return incident, owned_event(db, incident.event_id, user_id, include_schedule=include_schedule)
 
 
 def _not_closed(incident: Incident) -> None:
@@ -91,7 +98,7 @@ def _incident_reads(db: DBSession, event: Event, incidents: list[Incident]) -> l
 
 @router.get("/events/{event_id}/incidents", response_model=list[IncidentRead])
 def list_incidents(event_id: str, db: DBSession, user: CurrentUser):
-    event = owned_event(db, event_id, user.id)
+    event = owned_event(db, event_id, user.id, include_schedule=False)
     incidents = list(
         db.scalars(
             select(Incident)
@@ -139,7 +146,7 @@ def create_incident(
 
 @router.get("/incidents/{incident_id}", response_model=IncidentRead)
 def read_incident(incident_id: str, db: DBSession, user: CurrentUser):
-    incident, event = _owned_incident(db, incident_id, user.id)
+    incident, event = _owned_incident(db, incident_id, user.id, include_schedule=False)
     return _incident_reads(db, event, [incident])[0]
 
 
@@ -282,7 +289,7 @@ async def generate_incident(
 
 @router.get("/incidents/{incident_id}/proposals", response_model=list[ProposalRead])
 def list_proposals(incident_id: str, db: DBSession, user: CurrentUser):
-    incident, event = _owned_incident(db, incident_id, user.id)
+    incident, event = _owned_incident(db, incident_id, user.id, include_schedule=False)
     if incident.status == IncidentStatus.RESOLVED:
         eligibility = (Proposal.status == ProposalStatus.APPROVED,)
     elif (

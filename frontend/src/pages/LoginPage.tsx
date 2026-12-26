@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, CircleAlert, Eye, EyeOff } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -10,7 +10,7 @@ import { Button } from "../components/ui/Button";
 import { useAuth } from "../features/auth/AuthContext";
 import { GuideButton } from "../features/guidance/Guide";
 import { accountGuides } from "../features/guidance/guides";
-import { ApiError } from "../lib/api";
+import { ApiError, prepareAuthentication } from "../lib/api";
 
 function accountError(error: unknown, isRegister: boolean) {
   if (error instanceof ApiError) {
@@ -32,6 +32,19 @@ export function LoginPage() {
   const [visible, setVisible] = useState(false);
   const from = (location.state as { from?: string } | null)?.from;
   const destination = typeof from === "string" && /^\/events(?:[/?]|$)/.test(from) && !from.includes("\\") ? from : "/events";
+  useEffect(() => {
+    if (!loading && !user) prepareAuthentication();
+  }, [loading, user]);
+
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!saving) {
+      setWaiting(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setWaiting(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [saving]);
   if (loading) return <LoadingState label="Checking your session" />;
   if (user) return <Navigate to={destination} replace />;
 
@@ -44,6 +57,9 @@ export function LoginPage() {
     setError("");
     submitting.current = true;
     setSaving(true);
+    // Fetch the destination's code in parallel with sign-in, without loading
+    // protected data until the session has been established.
+    if (destination === "/events") void import("./AppHomePage").catch(() => {});
     try {
       if (isRegister) await register(String(data.get("name")).trim(), email, password, String(data.get("confirmation")));
       else await login(email, password);
@@ -98,6 +114,7 @@ export function LoginPage() {
             hint={isRegister ? "Create your account and open your new workspace." : "Sign in to access your events."}>
             {isRegister ? "Create account" : "Sign in"}{!saving && <ArrowRight size={17} aria-hidden />}
           </Button>
+          {waiting && <p className="field-hint" role="status">The server may be starting up. Please keep this page open.</p>}
         </ValidatedForm>
         <p className="auth-switch">{isRegister ? "Already have an account?" : "Don’t have an account?"}{" "}
           <Link className="text-link" to={isRegister ? "/login" : "/register"} state={location.state} onClick={() => { setError(""); setVisible(false); }}>

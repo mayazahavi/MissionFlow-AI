@@ -248,7 +248,7 @@ class Activity(Base):
     event: Mapped[Event] = relationship(back_populates="activities")
     room: Mapped[Resource | None] = relationship(foreign_keys=[room_id])
     assignments: Mapped[list[Assignment]] = relationship(
-        back_populates="activity", cascade="all, delete-orphan"
+        back_populates="activity", cascade="all, delete-orphan", order_by="Assignment.id"
     )
     predecessors: Mapped[list[ActivityDependency]] = relationship(
         foreign_keys="ActivityDependency.successor_id",

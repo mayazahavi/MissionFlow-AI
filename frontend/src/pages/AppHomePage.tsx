@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, CalendarDays, Layers3, MapPin, Plus, Search, Settings, Users } from "lucide-react";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { EmptyState, ErrorState } from "../components/Feedback";
@@ -13,14 +13,14 @@ import { Shell } from "../layouts/WorkspaceLayout";
 import { api } from "../lib/api";
 import { eventCover } from "../lib/eventCover";
 import type { EventSummary } from "../lib/types";
+import { formatDateRange } from "../lib/utils";
 import "./portfolio.css";
 
 const states = ["All", "Draft", "Ready", "Live", "Completed", "Archived"];
 const number = new Intl.NumberFormat("en");
 
-function EventCard({ event }: { event: EventSummary }) {
-  const date = new Intl.DateTimeFormat("en-US", { timeZone: event.timezone, weekday: "short", month: "short", day: "numeric", year: "numeric" });
-  const period = date.formatRange(new Date(event.starts_at), new Date(event.ends_at));
+const EventCard = memo(function EventCard({ event }: { event: EventSummary }) {
+  const period = formatDateRange(event.starts_at, event.ends_at, event.timezone);
   const titleId = `portfolio-event-${event.id}`;
   const workspace = `/events/${event.id}`;
 
@@ -52,7 +52,7 @@ function EventCard({ event }: { event: EventSummary }) {
       </div>
     </div>
   </article>;
-}
+});
 
 export function AppHomePage() {
   const canManage = useAuth().user?.role === "MANAGER";

@@ -55,8 +55,12 @@ class DurableAdmission:
         # domain write; the charge survives domain rollback or process restart.
         try:
             with self.sessions.begin() as db:
-                db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": lock})
-                now = db.scalar(select(func.clock_timestamp())).astimezone(UTC)
+                # Read the database clock after acquiring the lock. The next
+                # statement then sees the preceding holder's committed charges.
+                now = db.scalar(
+                    text("SELECT clock_timestamp() FROM pg_advisory_xact_lock(:key)"),
+                    {"key": lock},
+                ).astimezone(UTC)
                 yield db, now
         except SQLAlchemyError:
             logger.warning("durable_admission_unavailable")
@@ -95,23 +99,22 @@ class DurableAdmission:
                 local.date() + timedelta(days=1), time.min, PACIFIC
             ).astimezone(UTC)
             minute_start = now - timedelta(seconds=60)
-            db.execute(
-                delete(OperationalAttempt).where(
-                    OperationalAttempt.scope == "ai",
-                    OperationalAttempt.occurred_at < min(day_start, minute_start),
-                )
-            )
+            expired = delete(OperationalAttempt).where(
+                OperationalAttempt.scope == "ai",
+                OperationalAttempt.occurred_at < min(day_start, minute_start),
+            ).cte()
             daily = (
-                select(func.count())
+                select(func.count(), func.count().filter(OperationalAttempt.actor == manager_id))
                 .select_from(OperationalAttempt)
                 .where(
                     OperationalAttempt.scope == "ai", OperationalAttempt.occurred_at >= day_start
                 )
+                .add_cte(expired)
             )
+            total, per_manager = db.execute(daily).one()
             if (
-                db.scalar(daily) >= s.ai_requests_per_day
-                or db.scalar(daily.where(OperationalAttempt.actor == manager_id))
-                >= s.ai_requests_per_manager_per_day
+                total >= s.ai_requests_per_day
+                or per_manager >= s.ai_requests_per_manager_per_day
             ):
                 raise AdmissionDenied(
                     "AI_QUOTA",
@@ -153,12 +156,17 @@ class DurableAdmission:
             )
 
     def _live_leases(self, db: Session, scope: str, now: datetime) -> list[OperationalLease]:
-        db.execute(
-            delete(OperationalLease).where(
-                OperationalLease.scope == scope, OperationalLease.expires_at <= now
-            )
+        # PostgreSQL reads the same snapshot for the CTE and its parent SELECT.
+        # Apply the expiry predicate explicitly to both.
+        expired = delete(OperationalLease).where(
+            OperationalLease.scope == scope, OperationalLease.expires_at <= now
+        ).cte()
+        live = (
+            select(OperationalLease)
+            .where(OperationalLease.scope == scope, OperationalLease.expires_at > now)
+            .add_cte(expired)
         )
-        return list(db.scalars(select(OperationalLease).where(OperationalLease.scope == scope)))
+        return list(db.scalars(live))
 
     def _make_lease(self, db: Session, scope: str, actor: str, now: datetime) -> str:
         # Provider workflow deadlines are at most 100 seconds. The additional
@@ -168,11 +176,13 @@ class DurableAdmission:
         db.flush()
         return lease.id
 
-    def _release(self, lease: str, lock: int) -> None:
+    def _release(self, lease: str) -> None:
         try:
-            with self._transaction(lock) as (db, _):
+            # Only the holder can release this unique lease. A concurrent
+            # reservation can still see it, which conservatively counts it.
+            with self.sessions.begin() as db:
                 db.execute(delete(OperationalLease).where(OperationalLease.id == lease))
-        except AdmissionDenied:
+        except SQLAlchemyError:
             # A lost connection cannot clear another caller's claim. Expiry
             # recovers the exact lease and existing charges remain durable.
             logger.warning("durable_lease_release_deferred")
@@ -195,7 +205,7 @@ class DurableAdmission:
         try:
             yield
         finally:
-            self._release(lease, _AI_LOCK)
+            self._release(lease)
 
     def _digest(self, value: str) -> str:
         return hmac.new(
@@ -215,17 +225,19 @@ class DurableAdmission:
                         "AUTH_RATE_LIMIT", "Too many authentication requests. Try again shortly.", 1
                     )
                 boundary = now - timedelta(seconds=s.auth_attempt_window_seconds)
-                db.execute(
-                    delete(OperationalAttempt).where(
-                        OperationalAttempt.scope.in_(("login", "register")),
-                        OperationalAttempt.occurred_at <= boundary,
-                    )
-                )
+                expired = delete(OperationalAttempt).where(
+                    OperationalAttempt.scope.in_(("login", "register")),
+                    OperationalAttempt.occurred_at <= boundary,
+                ).cte()
                 rows = list(
                     db.scalars(
                         select(OperationalAttempt)
-                        .where(OperationalAttempt.scope == operation)
+                        .where(
+                            OperationalAttempt.scope == operation,
+                            OperationalAttempt.occurred_at > boundary,
+                        )
                         .order_by(OperationalAttempt.occurred_at)
+                        .add_cte(expired)
                     )
                 )
                 buckets = (
@@ -255,4 +267,4 @@ class DurableAdmission:
         try:
             yield
         finally:
-            self._release(lease, _AUTH_LOCK)
+            self._release(lease)

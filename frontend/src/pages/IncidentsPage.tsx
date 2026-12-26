@@ -274,13 +274,16 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
     setRules(current => ({ ...current, dependencies: current.dependencies.map((row, i) => i === index ? { ...row, ...patch } : row) }));
   }
 
-  async function refresh(updated?: Incident) {
+  async function refresh(updated?: Incident, generated?: typeof plans.data) {
     const queryKey = ["incident", incident.id, event.id];
+    const plansKey = ["proposals", incident.id];
+    // The generation response already contains the validated alternatives.
+    if (generated) queryClient.setQueryData(plansKey, generated);
     if (updated) queryClient.setQueryData(queryKey, updated);
     else await queryClient.invalidateQueries({ queryKey });
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["incidents", event.id] }),
-      queryClient.invalidateQueries({ queryKey: ["proposals", incident.id] }),
+      ...(generated ? [] : [queryClient.invalidateQueries({ queryKey: plansKey })]),
     ]);
   }
 
@@ -326,7 +329,7 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
   function generate() {
     void action("generate", async () => {
       const result = await api.generate(incident.id);
-      await refresh(result.incident);
+      await refresh(result.incident, result.proposals);
       if (result.proposals.length) navigate(`${incidentPath}/plans`);
     });
   }

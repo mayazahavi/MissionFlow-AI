@@ -1,12 +1,29 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Header, HTTPException, Request, status
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy import func, select
+from sqlalchemy.orm import joinedload
 
 from app.dependencies import CurrentUser, DBSession, ManagerUser, request_id
-from app.models import ActivityStatus, AuditEvent, Event, EventStatus, ResourceKind, User, Venue, new_id
-from app.schemas import AuditRead, CrossActivityRules, EventRead, EventSave, EventSnapshot, EventUpdate
+from app.models import (
+    Activity,
+    ActivityStatus,
+    AuditEvent,
+    Event,
+    EventStatus,
+    ResourceKind,
+    User,
+    Venue,
+    new_id,
+)
+from app.schemas import (
+    AuditRead,
+    CrossActivityRules,
+    EventRead,
+    EventSave,
+    EventSnapshot,
+    EventUpdate,
+)
 from app.services.constraints import ConstraintService, as_utc, has_dependency_cycle
 from app.services.events import (
     audit_change,
@@ -47,15 +64,19 @@ def require_version(event: Event, if_match: str | None) -> int:
 
 @router.get("", response_model=list[EventRead])
 def list_events(db: DBSession, user: CurrentUser) -> list[EventRead]:
-    return [
-        event_read(item)
-        for item in db.scalars(
-            select(Event)
-            .where(Event.created_by_id == user.id)
-            .options(selectinload(Event.venues), selectinload(Event.activities))
-            .order_by(Event.starts_at.desc())
-        )
-    ]
+    activity_count = (
+        select(func.count(Activity.id))
+        .where(Activity.event_id == Event.id)
+        .correlate(Event)
+        .scalar_subquery()
+    )
+    query = (
+        select(Event, activity_count)
+        .where(Event.created_by_id == user.id)
+        .options(joinedload(Event.venues))
+        .order_by(Event.starts_at.desc())
+    )
+    return [event_read(item, activity_count=count) for item, count in db.execute(query).unique()]
 
 
 @router.post("", response_model=EventRead, status_code=status.HTTP_201_CREATED)
@@ -284,7 +305,7 @@ def transition_event(
 
 @router.get("/{event_id}/history", response_model=list[AuditRead])
 def history(event_id: str, db: DBSession, user: CurrentUser) -> list[AuditRead]:
-    owned_event(db, event_id, user.id)
+    owned_event(db, event_id, user.id, include_schedule=False)
     return [
         AuditRead.model_validate(row).model_copy(update={"actor_name": name})
         for row, name in db.execute(

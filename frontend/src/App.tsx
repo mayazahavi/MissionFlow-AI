@@ -2,11 +2,11 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 
 import { ProtectedRoute } from "./components/ProtectedRoute";
-import { WorkspaceLayout } from "./layouts/WorkspaceLayout";
-import { AppHomePage } from "./pages/AppHomePage";
-import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 
+const WorkspaceLayout = lazy(() => import("./layouts/WorkspaceLayout").then(module => ({ default: module.WorkspaceLayout })));
+const AppHomePage = lazy(() => import("./pages/AppHomePage").then(module => ({ default: module.AppHomePage })));
+const LandingPage = lazy(() => import("./pages/LandingPage").then(module => ({ default: module.LandingPage })));
 const OverviewPage = lazy(() => import("./pages/OverviewPage").then(module => ({ default: module.OverviewPage })));
 const SchedulePage = lazy(() => import("./pages/SchedulePage").then(module => ({ default: module.SchedulePage })));
 const ResourcesPage = lazy(() => import("./pages/ResourcesPage").then(module => ({ default: module.ResourcesPage })));

@@ -128,7 +128,7 @@ async def plan_schedule(
 
 @router.get("/events/{event_id}/schedule/proposals", response_model=list[ProposalRead])
 def schedule_previews(event_id: str, db: DBSession, manager: ManagerUser):
-    event = owned_event(db, event_id, manager.id)
+    event = owned_event(db, event_id, manager.id, include_schedule=False)
     cutoff = datetime.now(UTC) - timedelta(hours=get_settings().proposal_expiry_hours)
     return list(
         db.scalars(

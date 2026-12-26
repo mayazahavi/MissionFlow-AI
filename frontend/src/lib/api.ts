@@ -24,6 +24,16 @@ const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ?? "/api/v1"
 ).replace(/\/$/, "");
 
+// Start a sleeping web service while the user fills in the form. This is a
+// single, anonymous request. Authentication never waits for it or retries it.
+export function prepareAuthentication() {
+  if (!import.meta.env.PROD || !API_BASE_URL.startsWith("https://")) return;
+  void fetch(new URL("/health", API_BASE_URL), {
+    credentials: "omit",
+    signal: AbortSignal.timeout(90_000),
+  }).catch(() => { /* The actual sign-in request reports connection failures. */ });
+}
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -63,7 +73,7 @@ async function request<T>(
   init: RequestInit & { version?: number } = {},
 ): Promise<T> {
   const headers = new Headers(init.headers);
-  headers.set("Content-Type", "application/json");
+  if (init.body != null) headers.set("Content-Type", "application/json");
   const token = path === "/auth/login" || path === "/auth/register" ? null : getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.version !== undefined) headers.set("If-Match", String(init.version));
