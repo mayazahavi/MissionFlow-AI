@@ -7,6 +7,8 @@ import { EmptyState, ErrorState } from "../components/Feedback";
 import { StatusBadge } from "../components/StatusBadge";
 import { WorkspaceBanner } from "../components/WorkspaceUI";
 import { useAuth } from "../features/auth/AuthContext";
+import { ActionHint } from "../components/ui/ActionHint";
+import { firstEvent, portfolio, viewerPortfolio } from "../features/guidance/guides";
 import { Shell } from "../layouts/WorkspaceLayout";
 import { api } from "../lib/api";
 import { eventCover } from "../lib/eventCover";
@@ -41,8 +43,12 @@ function EventCard({ event }: { event: EventSummary }) {
     <div className="event-card-actions">
       <StatusBadge status={event.status} />
       <div className="event-card-links">
-        <Link className="event-open" to={`${workspace}/overview`}>Open event<ArrowUpRight size={16} aria-hidden /></Link>
-        <Link className="icon-link" aria-label={`Settings for ${event.name}`} to={`${workspace}/settings`}><Settings size={17} aria-hidden /></Link>
+        <ActionHint text="See the event’s readiness, schedule and open incidents.">
+          <Link className="event-open" to={`${workspace}/overview`}>Open event<ArrowUpRight size={16} aria-hidden /></Link>
+        </ActionHint>
+        <ActionHint text="View event details and status.">
+          <Link className="icon-link" aria-label={`Settings for ${event.name}`} to={`${workspace}/settings`}><Settings size={17} aria-hidden /></Link>
+        </ActionHint>
       </div>
     </div>
   </article>;
@@ -61,8 +67,10 @@ export function AppHomePage() {
   const visible = events.filter(event => (status === "All" || status.toUpperCase() === event.status) &&
     [event.name, event.venues[0]?.name].some(value => value?.toLocaleLowerCase().includes(term)));
   return <Shell>
-    <WorkspaceBanner icon={CalendarDays} title="My Events"
-      action={canManage && <Link className="action-link" to="/events/new"><Plus size={18} aria-hidden />New event</Link>} />
+    <WorkspaceBanner icon={CalendarDays} title="My Events" guide={!canManage ? viewerPortfolio : events.length ? portfolio : firstEvent}
+      action={canManage && <ActionHint text="Start a draft manually or with AI.">
+        <Link className="action-link" to="/events/new"><Plus size={18} aria-hidden />New event</Link>
+      </ActionHint>} />
     {query.isLoading ? <div className="portfolio-list" role="status" aria-label="Loading events">{[1,2,3].map(i => <div key={i} className="skeleton portfolio-skeleton" />)}</div> :
       query.isError ? <ErrorState message={query.error.message} onRetry={() => query.refetch()} /> :
       !events.length ? <div className="portfolio-empty"><div><CalendarDays size={36} aria-hidden /><h2>{canManage ? "Your first event starts here" : "No events available"}</h2>

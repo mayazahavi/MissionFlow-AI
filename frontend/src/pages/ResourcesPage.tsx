@@ -11,15 +11,17 @@ import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Dialog } from "../components/ui/Dialog";
 import { useWorkspace } from "../features/events/WorkspaceContext";
+import { resources as resourceGuide, readOnly } from "../features/guidance/guides";
+import { ActionHint } from "../components/ui/ActionHint";
 import { api } from "../lib/api";
 import { queryClient } from "../lib/query";
 import type { Resource, ResourceKind } from "../lib/types";
 import { formatDate, formatTime, splitList } from "../lib/utils";
 
 const tabs = [
-  { kind: "ROOM", title: "Rooms", singular: "room", Icon: DoorOpen },
-  { kind: "STAFF", title: "Staff", singular: "staff member", Icon: UsersRound },
-  { kind: "EQUIPMENT", title: "Equipment", singular: "equipment", Icon: Box },
+  { kind: "ROOM", title: "Rooms", singular: "room", Icon: DoorOpen, hint: "Set the room’s capacity, built-in features and available hours." },
+  { kind: "STAFF", title: "Staff", singular: "staff member", Icon: UsersRound, hint: "Add a team member, their roles, skills and shifts." },
+  { kind: "EQUIPMENT", title: "Equipment", singular: "equipment", Icon: Box, hint: "Enter the number of units and when they are available." },
 ] as const;
 
 export function ResourcesPage() {
@@ -52,8 +54,8 @@ export function ResourcesPage() {
   }
 
   return <>
-    <WorkspaceBanner icon={Blocks} title="Resources" tone="blue"
-      action={!readonly && <Button onClick={() => setCreating(true)}><Plus size={18} />Add {labels.singular}</Button>} />
+    <WorkspaceBanner icon={Blocks} title="Resources" tone="blue" guide={readonly ? readOnly : resourceGuide}
+      action={!readonly && <Button hint={labels.hint} onClick={() => setCreating(true)}><Plus size={18} />Add {labels.singular}</Button>} />
     <div className="toolbar workspace-filter-panel mb-4">
       <div className="segmented" aria-label="Resource type">{tabs.map(({ kind, title, Icon }) => <button aria-pressed={tab === kind} key={kind} onClick={() => { setTab(kind); select(); setEditing(false); }}>
         <Icon size={16} aria-hidden />{title} ({resources.filter(row => row.kind === kind).length})</button>)}</div>
@@ -61,14 +63,15 @@ export function ResourcesPage() {
     </div>
     {rows.length ? <div className="resource-grid">{rows.map(row => {
       const hasOutage = row.outages?.some(outage => !outage.restored_at && Date.parse(outage.ends_at) > Date.now());
-      return <button type="button" className="surface-card workspace-resource-card" data-kind={row.kind} key={row.id} onClick={() => select(row.id)}>
+      return <ActionHint key={row.id} text="View availability, outages and assigned activities.">
+      <button type="button" className="surface-card workspace-resource-card" data-kind={row.kind} onClick={() => select(row.id)}>
         <span className="workspace-record-icon"><labels.Icon size={20} aria-hidden /></span>
         <span className="workspace-resource-content"><strong dir="auto">{row.name}</strong><span className="workspace-resource-chips">
           <Badge>{row.kind === "ROOM" ? `${row.capacity} ${row.capacity === 1 ? "seat" : "seats"}` : row.kind === "EQUIPMENT" ? `${row.quantity} ${row.quantity === 1 ? "unit" : "units"}` : row.capabilities.join(", ") || "Staff member"}</Badge>
           <Badge tone={hasOutage ? "warning" : "neutral"}>{hasOutage ? "Approved outages" : row.availability.length ? `${row.availability.length} availability windows` : "Follows event hours"}</Badge>
         </span></span>
         <ChevronRight size={18} aria-hidden />
-      </button>;
+      </button></ActionHint>;
     })}</div> :
       <EmptyState title={search ? "No matching resources" : `No ${labels.title.toLowerCase()} yet`}
         message={search ? "Try a name, capability or resource code." : "Add resources to use them in the schedule."} />}
@@ -100,7 +103,7 @@ export function ResourcesPage() {
               </p>}
               <div className="toolbar mt-2"><Link className="text-link" to={`/events/${event.id}/incidents/${outage.incident_id}`}>View incident</Link>
                 {outage.restored_at ? <Badge tone="verified">Resource restored</Badge> : Date.parse(outage.ends_at) <= Date.now() ? <Badge>Window ended</Badge> : !readonly &&
-                  <Button size="sm" variant="secondary" disabled={Boolean(restoring)} loading={restoring === outage.incident_id} onClick={() => restore(selected.id, outage.incident_id)}>Restore availability</Button>}
+                  <Button size="sm" variant="secondary" hint="End this outage early so the resource can be used again." disabled={Boolean(restoring)} loading={restoring === outage.incident_id} onClick={() => restore(selected.id, outage.incident_id)}>Restore availability</Button>}
               </div>
             </article>)}<Failure error={restoreError} />
           </section>}
@@ -109,7 +112,7 @@ export function ResourcesPage() {
           </section>
           <div className="form-actions">
             <Link className="text-link" to={`/events/${event.id}/schedule?resource=${selected.id}`}>View schedule</Link>
-            {!readonly && <Button onClick={() => setEditing(true)}>Edit resource</Button>}
+            {!readonly && <Button hint="Change this resource’s details and availability." onClick={() => setEditing(true)}>Edit resource</Button>}
           </div>
         </div>}
     </Dialog>
@@ -169,6 +172,6 @@ function ResourceForm({ resource, kind, saved }: { resource?: Resource; kind: Re
     </section>
     <Failure error={error} />
     <div className="form-actions"><div>{resource && <Button type="button" variant={confirmRemove ? "danger" : "ghost"} disabled={busy} onClick={() => confirmRemove ? void remove() : setConfirmRemove(true)}>{confirmRemove ? "Confirm removal" : "Remove resource"}</Button>}</div>
-      <Button type="submit" loading={busy}>Save resource</Button></div>
+      <Button type="submit" hint="Save these details and availability for the event schedule." loading={busy}>Save resource</Button></div>
   </ValidatedForm>;
 }

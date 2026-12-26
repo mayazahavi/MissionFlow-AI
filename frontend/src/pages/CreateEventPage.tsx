@@ -11,6 +11,7 @@ import { AIToolHeader, Failure, PendingCreation, Stepper, WorkspaceBanner } from
 import { Button } from "../components/ui/Button";
 import { useAuth } from "../features/auth/AuthContext";
 import { useCreationRequest } from "../features/events/useCreationRequest";
+import { creation as creationGuides } from "../features/guidance/guides";
 import { Shell } from "../layouts/WorkspaceLayout";
 import { api } from "../lib/api";
 import { eventCover } from "../lib/eventCover";
@@ -41,9 +42,12 @@ export function CreateEventPage() {
   const [params] = useSearchParams();
   const draftId = params.get("draft");
   const stored = useQuery({ queryKey: ["event-draft", draftId], queryFn: () => api.readDraft(draftId!), enabled: Boolean(draftId) });
-  return <Shell><div className="event-create"><WorkspaceBanner title="Create Event" icon={CalendarPlus} />
-    {stored.isLoading ? <p role="status">Loading event draft…</p> : stored.isError ?
-      <Failure error={stored.error} /> : <EventWizard key={draftId ?? "new"} initial={stored.data} />}</div></Shell>;
+  return <Shell><div className="event-create">
+    {stored.isLoading || stored.isError ? <>
+      <WorkspaceBanner title="Create Event" icon={CalendarPlus} guide={creationGuides.details} />
+      {stored.isLoading ? <p role="status">Loading event draft…</p> : <Failure error={stored.error} />}
+    </> : <EventWizard key={draftId ?? "new"} initial={stored.data} />}
+  </div></Shell>;
 }
 
 function EventWizard({ initial }: { initial?: DraftSession }) {
@@ -199,7 +203,10 @@ function EventWizard({ initial }: { initial?: DraftSession }) {
     }
   }
 
-  if (creation.pending) return <PendingCreation busy={busy} error={error} onRetry={() => void save(true)} />;
+  const firstGuide = mode === "manual" ? creationGuides.details : session ? creationGuides.clarify : creationGuides.brief;
+  const guide = [firstGuide, creationGuides.rooms, creationGuides.staff, creationGuides.activities, creationGuides.review][step];
+  const banner = <WorkspaceBanner title="Create Event" icon={CalendarPlus} guide={guide} />;
+  if (creation.pending) return <>{banner}<PendingCreation busy={busy} error={error} onRetry={() => void save(true)} /></>;
 
   const StepIcon = stepIcons[step];
   const confirmedResources = resources.filter(row => row.confirmed);
@@ -244,7 +251,7 @@ function EventWizard({ initial }: { initial?: DraftSession }) {
       </div>
     </div>
   </aside>;
-  return <div className="wizard-layout">
+  return <>{banner}<div className="wizard-layout">
     {draftPreview}
   <div className="wizard-main">
     {step === 0 && <div className="mode-grid wizard-modes" role="group" aria-label="Creation method">
@@ -257,7 +264,7 @@ function EventWizard({ initial }: { initial?: DraftSession }) {
     </div>}
     <div className="wizard-steps"><Stepper steps={steps} current={step} /></div>
     {mode === "ai" && step === 0 && <section className="surface-card section-pad ai-tool-panel wizard-ai-panel">
-      <AIToolHeader title={session ? "Clarify your draft" : "AI event assistant"} />
+      <AIToolHeader title={session ? "Clarify your draft" : "AI event assistant"} description={guide.intro} />
       {unresolved.length > 0 && <div className="wizard-missing"><strong>Scheduling requirements to resolve</strong><ul className="wizard-questions">
         {unresolved.map(requirement => <li key={requirement} dir="auto">{requirement}</li>)}
       </ul></div>}
@@ -270,17 +277,27 @@ function EventWizard({ initial }: { initial?: DraftSession }) {
         <textarea className="field-textarea" dir="auto" rows={3} maxLength={5000} value={session ? answers : prompt}
           placeholder={session ? "Add any information you have…" : "Describe dates, rooms, attendees and activities…"}
           onChange={e => session ? setAnswers(e.target.value) : setPrompt(e.target.value)} /></label>
-      <div><Button type="button" className="ai-button" loading={busy} disabled={(session ? answers : prompt).trim().length < 3} onClick={generate}><Sparkles size={17} aria-hidden />{busy ? "Understanding your event…" : session ? "Update AI draft" : "Generate event draft"}</Button></div>
+      <div><Button type="button" className="ai-button" loading={busy} disabled={(session ? answers : prompt).trim().length < 3}
+        hint={session ? "Use your answers to update the current draft." : "Extract event details and suggest resources for you to review."}
+        onClick={generate}><Sparkles size={17} aria-hidden />{busy ? "Understanding your event…" : session ? "Update AI draft" : "Generate event draft"}</Button></div>
     </section>}
     <ValidatedForm className="surface-card wizard-form" onSubmit={next} validate={validateEventDetails}>
-      <header className="wizard-form-heading"><span className="wizard-section-icon"><StepIcon size={18} aria-hidden /></span><h2 ref={stepHeading} tabIndex={-1} className="panel-heading">{steps[step]}</h2></header>
+      <header className="wizard-form-heading">
+        <span className="wizard-section-icon"><StepIcon size={18} aria-hidden /></span>
+        <div>
+          <h2 ref={stepHeading} tabIndex={-1} className="panel-heading">{steps[step]}</h2>
+          {(step !== 0 || mode === "manual") && <p className="guide-step-text">{guide.intro}</p>}
+        </div>
+      </header>
       {step === 0 && <EventDetailsFields value={details} onChange={setDetails} disabled={busy}
         onConfirmTimeZone={async fields => { if (await saveProgress(fields, false)) setDetails(fields); }}
         timezoneSuggestion={details.venue === (session?.draft.venue ?? "") ? session?.draft.timezone_suggestion : null} />}
       {(step === 1 || step === 2) && <>
         {mode === "ai" && stepResources.length > 0 && <div className="wizard-missing flex flex-wrap items-center justify-between gap-2">
           <div><strong>{stepResources.filter(item => item.confirmed).length} of {stepResources.length} confirmed</strong><p className="muted text-sm">Only confirmed resources are included in your event.</p></div>
-          {stepResources.some(item => !item.confirmed) && <Button type="button" variant="secondary" disabled={busy} onClick={() => setResources(rows => rows.map(item => stepResources.includes(item) ? { ...item, confirmed: true } : item))}><Check size={16} aria-hidden />Confirm all on this step</Button>}
+          {stepResources.some(item => !item.confirmed) && <Button type="button" variant="secondary" disabled={busy}
+            hint="Include all resources on this step. Check that each one is available first."
+            onClick={() => setResources(rows => rows.map(item => stepResources.includes(item) ? { ...item, confirmed: true } : item))}><Check size={16} aria-hidden />Confirm all on this step</Button>}
         </div>}
         {!resources.some(item => step === 1 ? item.kind === "ROOM" : item.kind !== "ROOM") && <p className="wizard-empty">{step === 1 ? "No rooms added" : "No staff or equipment added"}</p>}
         {resources.map((item, index) => (step === 1 ? item.kind === "ROOM" : item.kind !== "ROOM") &&
@@ -341,7 +358,8 @@ function EventWizard({ initial }: { initial?: DraftSession }) {
             setRules(previous => ({ ...previous, dependencies: previous.dependencies.filter(row => row.predecessor_id !== item.id && row.successor_id !== item.id), exclusive_activity_ids: previous.exclusive_activity_ids.filter(id => id !== item.id), non_overlap: previous.non_overlap.filter(row => row.activity_id !== item.id && row.other_activity_id !== item.id), constraints: previous.constraints?.filter(row => row.activity_id !== item.id) }));
           }}><Trash2 size={16} />Remove</Button>
         </fieldset>)}
-        <div><Button type="button" variant="secondary" onClick={() => setActivities([...activities, { id: crypto.randomUUID(), title: "", duration: "", attendance: "", requirements: "", resourceRequirements: [] }])}><Plus size={16} />Add activity</Button></div>
+        <div><Button type="button" variant="secondary" hint="Add a session to the draft. You can choose its time and room later."
+          onClick={() => setActivities([...activities, { id: crypto.randomUUID(), title: "", duration: "", attendance: "", requirements: "", resourceRequirements: [] }])}><Plus size={16} />Add activity</Button></div>
       </>}
       {step === 4 && <div className="wizard-review">
         <div className="wizard-review-intro">
@@ -386,12 +404,15 @@ function EventWizard({ initial }: { initial?: DraftSession }) {
       <footer className="wizard-actions">
         {step > 0 ? <Button type="button" variant="ghost" onClick={() => setStep(step - 1)} disabled={busy}><ArrowLeft size={16} aria-hidden />Back</Button> : <Link className="text-link" to="/events">Cancel</Link>}
         <div className="wizard-action-group">
-          <Button type="submit" loading={busy && step === 4} disabled={busy}>{step === 4 ? "Create draft" : "Continue"}{!busy && <ArrowRight size={16} aria-hidden />}</Button>
-          {step !== 4 && <Button type="submit" value="save-draft" variant="secondary" loading={busy && step > 0} disabled={!details.name || !details.starts || !details.ends || busy}>Save draft</Button>}
-          {session && <Button type="button" variant="ghost" onClick={() => saveProgress()} disabled={busy}><Save size={15} aria-hidden />Save progress</Button>}
+          <Button type="submit" loading={busy && step === 4} disabled={busy}
+            hint={step === 4 ? "Create the event and open its schedule." : `Go to ${steps[step + 1]} and keep your entries.`}>
+            {step === 4 ? "Create draft" : "Continue"}{!busy && <ArrowRight size={16} aria-hidden />}
+          </Button>
+          {step !== 4 && <Button type="submit" value="save-draft" variant="secondary" hint="Create the event now with your confirmed resources and open Schedule." loading={busy && step > 0} disabled={!details.name || !details.starts || !details.ends || busy}>Save draft</Button>}
+          {session && <Button type="button" variant="ghost" hint="Save your AI draft to continue editing it later." onClick={() => saveProgress()} disabled={busy}><Save size={15} aria-hidden />Save progress</Button>}
         </div>
       </footer>
     </ValidatedForm>
   </div>
-  </div>;
+  </div></>;
 }

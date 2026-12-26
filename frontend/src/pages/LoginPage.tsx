@@ -8,6 +8,8 @@ import { LoadingState } from "../components/Feedback";
 import { ValidatedForm } from "../components/ValidatedForm";
 import { Button } from "../components/ui/Button";
 import { useAuth } from "../features/auth/AuthContext";
+import { GuideButton } from "../features/guidance/Guide";
+import { accountGuides } from "../features/guidance/guides";
 import { ApiError } from "../lib/api";
 
 function accountError(error: unknown, isRegister: boolean) {
@@ -60,7 +62,10 @@ export function LoginPage() {
     <header className="auth-bar"><Logo light /><Link className="auth-home-link" to="/"><ArrowLeft size={16} aria-hidden />Back to home</Link></header>
     <main className="auth-content">
       <section className="auth-card" aria-labelledby="auth-title">
-        <h1 id="auth-title">{isRegister ? "Create your account" : "Sign in"}</h1>
+        <div className="auth-heading">
+          <h1 id="auth-title">{isRegister ? "Create your account" : "Sign in"}</h1>
+          <GuideButton guide={isRegister ? accountGuides.register : accountGuides.login} />
+        </div>
         <p className="auth-intro">{isRegister ? "Set up your MissionFlow AI workspace." : "Welcome back to your event workspace."}</p>
         <ValidatedForm className="auth-form" key={location.pathname} onSubmit={submit}
           onInput={() => { if (error) setError(""); }}
@@ -89,7 +94,10 @@ export function LoginPage() {
             <input className="field-input" id="confirm-password" name="confirmation" type="password" data-required-message="Confirm your password." required minLength={12} maxLength={200} autoComplete="new-password" />
           </div>}
           {error && <div className="auth-error" role="alert"><CircleAlert size={18} aria-hidden /><span>{error}</span></div>}
-          <Button className="auth-submit" type="submit" size="lg" loading={saving}>{isRegister ? "Create account" : "Sign in"}{!saving && <ArrowRight size={17} aria-hidden />}</Button>
+          <Button className="auth-submit" type="submit" size="lg" loading={saving}
+            hint={isRegister ? "Create your account and open your new workspace." : "Sign in to access your events."}>
+            {isRegister ? "Create account" : "Sign in"}{!saving && <ArrowRight size={17} aria-hidden />}
+          </Button>
         </ValidatedForm>
         <p className="auth-switch">{isRegister ? "Already have an account?" : "Don’t have an account?"}{" "}
           <Link className="text-link" to={isRegister ? "/login" : "/register"} state={location.state} onClick={() => { setError(""); setVisible(false); }}>

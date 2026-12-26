@@ -3,6 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import type { ComponentPropsWithRef } from "react";
 
 import { cn } from "../../lib/utils";
+import { ActionHint } from "./ActionHint";
 
 const buttonVariants = cva(
   "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:pointer-events-none",
@@ -31,6 +32,7 @@ const buttonVariants = cva(
 type ButtonProps = ComponentPropsWithRef<"button"> &
   VariantProps<typeof buttonVariants> & {
     loading?: boolean;
+    hint?: string;
   };
 
 export function Button({
@@ -38,11 +40,12 @@ export function Button({
   variant,
   size,
   loading,
+  hint,
   children,
   disabled,
   ...props
 }: ButtonProps) {
-  return (
+  const button = (
     <button
       className={cn(buttonVariants({ variant, size }), className)}
       disabled={disabled || loading}
@@ -53,5 +56,6 @@ export function Button({
       {children}
     </button>
   );
+  return hint ? <ActionHint text={hint}>{button}</ActionHint> : button;
 }
 

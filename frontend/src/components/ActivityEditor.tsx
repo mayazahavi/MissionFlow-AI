@@ -76,6 +76,9 @@ export function ActivityEditor({ item, snapshot, saved, readonly }: {
   const assignable = snapshot.resources.filter(r => r.kind !== "ROOM" && r.is_active);
   return <ValidatedForm onSubmit={save} className="activity-form grid gap-3">
     {locked && <p className="success-note">This activity is locked.</p>}
+    {editable && <p className="field-hint">{scheduled
+      ? "Set the start and end time. Lock the activity to keep its time, room and assignments fixed."
+      : "Enter a duration for AI Planner. Choose Scheduled to set exact times yourself."}</p>}
     <fieldset className="field-grid" disabled={!editable || busy}>
       <label className="field-wide"><span className="field-label">Title</span><input name="title" dir="auto" className="field-input" required minLength={2} maxLength={200} defaultValue={item?.title} /></label>
       <label><span className="field-label">Timing</span><select value={scheduled ? "scheduled" : "backlog"} onChange={change => timing(change.target.value === "scheduled")} className="field-select">
@@ -149,7 +152,9 @@ export function ActivityEditor({ item, snapshot, saved, readonly }: {
           <Button type="button" variant="danger" loading={busy} onClick={remove}>Confirm removal</Button> :
           <Button type="button" variant="ghost" onClick={() => setConfirmDelete(true)}>Remove activity</Button>)}
       </div>
-      {editable && <Button type="submit" loading={busy}>{item ? "Save activity" : "Add activity"}</Button>}
+      {editable && <Button type="submit" loading={busy}
+        hint={scheduled ? "Save the activity with the selected times and assignments." : "Save this activity for later scheduling."}>
+        {item ? "Save activity" : "Add activity"}</Button>}
     </div>
   </ValidatedForm>;
 }

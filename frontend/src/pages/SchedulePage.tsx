@@ -14,6 +14,8 @@ import { AIToolHeader, DiagnosticList, Failure, ProposalDetail, ReviewDisclosure
 import { Button } from "../components/ui/Button";
 import { Dialog } from "../components/ui/Dialog";
 import { useWorkspace } from "../features/events/WorkspaceContext";
+import { GuideButton } from "../features/guidance/Guide";
+import { schedule, planner as plannerGuide, preview as previewGuide, readOnly } from "../features/guidance/guides";
 import { api } from "../lib/api";
 import { summarizePlanningRules } from "../lib/planningRules";
 import { scheduleIssues } from "../lib/scheduleIssues";
@@ -161,7 +163,7 @@ export function SchedulePage() {
   const plannerForm = <ValidatedForm className="grid gap-3" onSubmit={form => { form.preventDefault(); void generate(); }}>
     <label><span className="field-label">Scheduling preferences</span><textarea className="field-textarea" dir="auto" rows={4} minLength={3} maxLength={5000} required value={preferences}
       placeholder="Choose times and rooms automatically. Keep the panel separate from other sessions." onChange={e => setPreferences(e.target.value)} /></label>
-    <div><Button type="submit" className="ai-button" loading={busy}><Sparkles size={17} />{busy && !result ? "Building a schedule…" : "Generate preview"}</Button></div>
+    <div><Button type="submit" className="ai-button" loading={busy} hint="Check your rules and build a preview. Your schedule changes only when you apply it."><Sparkles size={17} />{busy && !result ? "Building a schedule…" : "Generate preview"}</Button></div>
   </ValidatedForm>;
   const filters = <div className="schedule-filters">
     <div className="filter-grid">
@@ -173,11 +175,11 @@ export function SchedulePage() {
     {requestedResource && <Button className="mt-2" variant="ghost" onClick={() => { const next = new URLSearchParams(params); next.delete("resource"); setParams(next); }}>Clear resource filter</Button>}
   </div>;
   return <>
-    <WorkspaceBanner title="Schedule" icon={CalendarRange} tone="blue" metadata={<span><Clock size={15} aria-hidden />{event.timezone}</span>}
-      action={!readonly && <Button onClick={() => selectActivity("new")}><Plus size={18} /> Add activity</Button>} />
+    <WorkspaceBanner title="Schedule" guide={readonly ? readOnly : schedule} icon={CalendarRange} tone="blue" metadata={<span><Clock size={15} aria-hidden />{event.timezone}</span>}
+      action={!readonly && <Button hint="Create a session with a duration, or assign its time and room now." onClick={() => selectActivity("new")}><Plus size={18} /> Add activity</Button>} />
     {!readonly && <section className="ai-feature workspace-ai-strip">
-      <AIToolHeader title="AI Schedule Planner" />
-      <Button className="ai-button" onClick={() => { setPlanner(true); setPlannerError(null); }}><Sparkles size={17} /> AI Planner</Button>
+      <AIToolHeader title="AI Schedule Planner" description="Preview a timetable based on your activities and available resources." />
+      <Button className="ai-button" hint="Describe your scheduling rules or let the planner choose times and rooms." onClick={() => { setPlanner(true); setPlannerError(null); }}><Sparkles size={17} /> AI Planner</Button>
     </section>}
     <section className="surface-card timeline-panel workspace-schedule-list">
       <header className="timeline-toolbar">
@@ -208,11 +210,11 @@ export function SchedulePage() {
     <div className="schedule-support">
       <section className="surface-card section-pad schedule-check-panel">
         <div className="toolbar">
-          <Button variant="ghost" onClick={() => setShowDiagnostics(!showDiagnostics)} aria-expanded={showDiagnostics}>
+          <Button variant="ghost" hint={showDiagnostics ? "Hide the current schedule checks." : "See missing assignments and conflicts, with links to the affected items."} onClick={() => setShowDiagnostics(!showDiagnostics)} aria-expanded={showDiagnostics}>
             {issueLabels.length ? <AlertTriangle size={16} aria-hidden /> : <Check size={16} aria-hidden />}
             {issueLabels.length ? issueLabels.join(" · ") : "Schedule checks"}
           </Button>
-          {!readonly && <Button variant="secondary" loading={busy && !planner} onClick={validate}><Check size={17} /> Validate schedule</Button>}
+          {!readonly && <Button variant="secondary" hint="Check the whole event for conflicts and missing assignments. A valid draft becomes Ready." loading={busy && !planner} onClick={validate}><Check size={17} /> Validate schedule</Button>}
         </div>
         <Failure error={error} />
         {showDiagnostics && <div className="schedule-check-results"><WorkspaceSectionTitle title="Schedule checks" icon={Check} /><DiagnosticList snapshot={snapshot} result={snapshot.validation} onActivity={selectActivity} /></div>}
@@ -238,6 +240,10 @@ export function SchedulePage() {
     </Dialog>
     <Dialog open={planner && !readonly} onOpenChange={open => !busy && setPlanner(open)} title="AI Schedule Planner"
       description={`${activities.length} ${activities.length === 1 ? "activity" : "activities"} · ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"} · ${resources.filter(r => r.kind === "STAFF").length} staff`} placement="side" className="ai-dialog">
+      <div className="guide-shortcut mb-3">
+        <p>{proposal ? previewGuide.intro : plannerGuide.intro}</p>
+        <GuideButton guide={proposal ? previewGuide : plannerGuide} />
+      </div>
       {!proposal && plannerForm}
       <Failure error={plannerError} />
       {!result && !busy && Boolean(savedPreviews.data?.length) && <div className="mt-4">
@@ -257,12 +263,12 @@ export function SchedulePage() {
           <li key={item.id}><strong>{item.title}</strong><span>{item.starts_at && item.ends_at && `${formatDate(item.starts_at, event.timezone)} · ${formatTime(item.starts_at, event.timezone)}–${formatTime(item.ends_at, event.timezone)}`}</span><span>{rooms.find(r => r.id === item.room_id)?.name}</span></li>)}</ul></ReviewDisclosure>}
         <ReviewDisclosure title="Adjust scheduling preferences">{plannerForm}</ReviewDisclosure>
         {proposal.base_version !== event.version && <p className="inline-error">This preview is stale. Generate it again.</p>}
-        <div className="form-actions"><Button variant="secondary" disabled={busy} onClick={async () => {
+        <div className="form-actions"><Button variant="secondary" hint="Discard this preview and keep the current schedule." disabled={busy} onClick={async () => {
           setBusy(true); setPlannerError(null);
           try { if (proposal.base_version === event.version) await api.rejectProposal(proposal.id); setResult(undefined); await queryClient.invalidateQueries({ queryKey: ["schedule-previews", event.id] }); toast.success("Schedule preview discarded"); }
           catch (error) { setPlannerError(error); } finally { setBusy(false); }
         }}>Discard preview</Button>
-          <Button loading={busy} disabled={proposal.base_version !== event.version || !proposal.validation.feasible} onClick={approve}>Apply schedule</Button></div>
+          <Button hint="Recheck and save the proposed timetable as a new event version." loading={busy} disabled={proposal.base_version !== event.version || !proposal.validation.feasible} onClick={approve}>Apply schedule</Button></div>
       </div>}
     </Dialog>
   </>;

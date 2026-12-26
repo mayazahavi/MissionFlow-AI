@@ -11,10 +11,12 @@ import { StatusBadge } from "../components/StatusBadge";
 import { AIToolHeader, Failure, PendingCreation, ProposalDetail, ReviewDisclosure, Stepper, WorkflowEventContext, WorkspaceBanner, WorkspaceSectionTitle } from "../components/WorkspaceUI";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
+import { ActionHint } from "../components/ui/ActionHint";
 import { Dialog } from "../components/ui/Dialog";
 import { useAuth } from "../features/auth/AuthContext";
 import { useWorkspace } from "../features/events/WorkspaceContext";
 import { useCreationRequest } from "../features/events/useCreationRequest";
+import { incidents as incidentGuides, readOnly } from "../features/guidance/guides";
 import { api } from "../lib/api";
 import { incidentStage, incidentStatusLabel, incidentTitle, isOpenIncident, plansNeedRefresh } from "../lib/incidentDisplay";
 import { incidentWorkload } from "../lib/overviewData";
@@ -96,9 +98,11 @@ function IncidentList() {
   const visible = reports.filter(({ row, stage, title, kind, activity, status }) =>
     (filter === "all" || (filter === "open" ? isOpenIncident(row) : stage === filter)) &&
     [title, row.raw_text, row.id, row.type, kind?.label, activity?.title, status].some(value => value?.toLowerCase().includes(needle)));
-  const reportAction = !readonly && <Link className="action-link" to={`${root}/report`}><Plus size={17} aria-hidden />Report incident</Link>;
+  const reportAction = !readonly && <ActionHint text="Start a report for a speaker delay or a room, staff or equipment outage.">
+    <Link className="action-link" to={`${root}/report`}><Plus size={17} aria-hidden />Report incident</Link>
+  </ActionHint>;
   return <div className="incident-dashboard">
-    <WorkspaceBanner title="Incidents" icon={RadioTower} tone="amber" action={reportAction} />
+    <WorkspaceBanner title="Incidents" guide={readonly ? readOnly : incidentGuides.list} icon={RadioTower} tone="amber" action={reportAction} />
     {query.isLoading ? <LoadingState label="Loading incidents" /> : query.isError ?
       <ErrorState title="Incidents unavailable" message={query.error.message} onRetry={() => query.refetch()} /> : <>
         <div className="incident-stage-grid" role="group" aria-label="Filter by response stage">
@@ -186,15 +190,15 @@ function ReportIncident() {
   }
 
   return <>
-    <WorkspaceBanner title="Report incident" icon={AlertTriangle} tone="amber" />
+    <WorkspaceBanner title="Report incident" guide={readonly ? readOnly : incidentGuides.report} icon={AlertTriangle} tone="amber" />
     <div className="workspace-steps narrow-form"><Stepper steps={incidentSteps} current={0} /></div>
     {creation.pending ? <PendingCreation busy={busy} error={error} onRetry={() => void save()} /> :
       readonly ? <EmptyState title="This event is read-only" message="Open an existing incident from the incident list." action={<Link className="text-link" to={root}>Back to incidents</Link>} /> :
       <div className="workflow-intake"><ValidatedForm className="surface-card section-pad grid gap-3" onSubmit={submit}>
-        <div data-field><label className="field-label" htmlFor="incident-report">What happened?</label><textarea id="incident-report" className="field-textarea" dir="auto" rows={4} name="text" required minLength={3} maxLength={5000} aria-describedby="report-language" placeholder="Describe who or what was affected and when." /><p id="report-language" className="field-hint">Hebrew or English</p></div>
+        <div data-field><label className="field-label" htmlFor="incident-report">What happened?</label><textarea id="incident-report" className="field-textarea" dir="auto" rows={4} name="text" required minLength={3} maxLength={5000} aria-describedby="report-language" placeholder="Describe who or what was affected and when." /><p id="report-language" className="field-hint">Hebrew or English · Include any activities that must stay fixed.</p></div>
         <label><span className="field-label">Related activity (optional)</span><select className="field-select" name="activity" defaultValue={params.get("activity") ?? ""}><option value="">Select an activity</option>{activities.filter(row => row.status !== "CANCELLED").map(row => <option key={row.id} value={row.id}>{row.title}</option>)}</select></label>
         <Failure error={error} />
-        <div className="form-actions"><Link className="text-link" to={root}>Back to incidents</Link><Button type="submit" loading={busy}>Save and review</Button></div>
+        <div className="form-actions"><Link className="text-link" to={root}>Back to incidents</Link><Button type="submit" hint="Save the report and open its review screen. Analysis is the next step." loading={busy}>Save and review</Button></div>
       </ValidatedForm><WorkflowEventContext snapshot={snapshot} /></div>}
   </>;
 }
@@ -258,6 +262,9 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
   const savedLocks = new Set(snapshot.planning_rules?.constraints?.filter(row => row.preserve ||
     (row.fixed_start && row.fixed_end && row.room_id)).map(row => row.activity_id) ?? []);
   const showCompare = hasPlans && plansScreen;
+  const guide = terminal ? incidentGuides.closed : showCompare ? incidentGuides.compare :
+    generationReady ? (hasPlans ? incidentGuides.plansReady : incidentGuides.confirmed) :
+    !incident.interpretation || stale ? incidentGuides.analyze : incidentGuides.facts;
   const reviewedRequirements = [...active.filter(row => preserve.includes(row.id) || row.locked || savedLocks.has(row.id))
     .map(row => `Keep ${row.title} at its current time and room.`), ...summarizePlanningRules(rules, event.timezone,
     id => active.find(row => row.id === id)?.title ?? "Missing activity",
@@ -338,7 +345,7 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
   const retryLabel = refreshPlans ? "Plans need refresh" : incidentStatusLabel(incident);
   return <>
     <div className="mb-1"><Link className="text-link workspace-heading-link" to={root}>All incidents</Link></div>
-    <WorkspaceBanner title={showCompare ? "Compare recovery plans" : "Review incident"} icon={AlertTriangle} tone="amber"
+    <WorkspaceBanner title={showCompare ? "Compare recovery plans" : "Review incident"} guide={guide} icon={AlertTriangle} tone="amber"
       action={retryLabel ? <Badge tone="warning">{retryLabel}</Badge> : <StatusBadge status={incident.status} />} />
     <div className="workspace-steps"><Stepper steps={incidentSteps} current={approve ? 3 : showCompare ? 2 : 1} /></div>
     {stale && !terminal && <p className="inline-error mt-4" role="alert">{incident.analysis_needs_review ? "Analyze this report again using the updated review rules." : "The event version changed. Analyze again before generating or approving a plan."}</p>}
@@ -364,13 +371,13 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
       {current && <section className="surface-card section-pad review-content"><WorkspaceSectionTitle title={current.title} icon={Layers3} /><ProposalDetail snapshot={snapshot} proposal={current} />
         <ReviewDisclosure title="Original report">{report}</ReviewDisclosure>
         <div className="form-actions"><Link className="text-link" to={incidentPath}>View incident facts</Link>
-          {!terminal && !stale && <Button variant="secondary" disabled={Boolean(pending)} onClick={() => void action("reject", async () => {
+          {!terminal && !stale && <Button variant="secondary" hint="Dismiss this option and keep the current schedule." disabled={Boolean(pending)} onClick={() => void action("reject", async () => {
             await api.rejectProposal(current.id); await refresh(); toast.success("Recovery option rejected");
           })}>Reject this option</Button>}
-          {!terminal && <Button disabled={stale || current.base_version !== event.version} onClick={() => { setError(null); setApprove(true); }}>Review and approve</Button>}</div>
+          {!terminal && <Button hint="Open a final review of the changes before applying them." disabled={stale || current.base_version !== event.version} onClick={() => { setError(null); setApprove(true); }}>Review and approve</Button>}</div>
       </section>}
     </section> : <section className="surface-card section-pad grid gap-5 mt-5">
-      <AIToolHeader title="Incident interpretation" />
+      <AIToolHeader title="Incident interpretation" description={guide.intro} />
       {initial.clarification_questions?.length ? <div className="soft-card p-3"><h3 className="font-semibold">Details to confirm</h3><ul className="review-points">{initial.clarification_questions.map(text => <li key={text} dir="auto" lang={/\p{Script=Hebrew}/u.test(text) ? "he" : "en"}>{text}</li>)}</ul></div> : null}
       {incident.interpretation && !stale && <>
         <ValidatedForm onSubmit={confirm} className="grid gap-4">
@@ -423,7 +430,7 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
               <ul className="list-disc ps-5">{reviewedRequirements.map((line, index) => <li key={index}>{line}</li>)}</ul>
             </section>}
           </fieldset>
-          {!terminal && !generationReady && <div><Button type="submit" loading={pending === "confirm"} disabled={Boolean(pending) || type === "UNKNOWN" || Boolean(initial.unsupported_requirements?.length)}>Confirm facts</Button></div>}
+          {!terminal && !generationReady && <div><Button type="submit" hint="Save the reviewed facts so you can search for recovery plans." loading={pending === "confirm"} disabled={Boolean(pending) || type === "UNKNOWN" || Boolean(initial.unsupported_requirements?.length)}>Confirm facts</Button></div>}
         </ValidatedForm>
       </>}
       {!terminal && <div className="grid gap-4">
@@ -432,14 +439,14 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
             <textarea id="incident-clarification" className="field-textarea" rows={2} dir="auto" value={clarification} onChange={e => setClarification(e.target.value)} required minLength={3} maxLength={5000} aria-describedby="clarification-hint" />
             <p id="clarification-hint" className="field-hint">Hebrew or English</p>
           </div>
-          <div><Button type="submit" variant="secondary" disabled={Boolean(pending) || clarification.trim().length < 3} loading={pending === "analyze"}>Analyze with updated details</Button></div>
+          <div><Button type="submit" variant="secondary" hint="Use your answers to update this incident’s interpretation." disabled={Boolean(pending) || clarification.trim().length < 3} loading={pending === "analyze"}>Analyze with updated details</Button></div>
         </ValidatedForm>}
         <div className="flex flex-wrap gap-3">
-          {(!incident.interpretation || stale || (incident.status === "FAILED" && !generationReady)) && <Button className="ai-button" loading={pending === "analyze"} disabled={Boolean(pending)} onClick={() => analyze()}><Sparkles size={17} />{incident.status === "FAILED" ? "Retry analysis" : "Analyze report"}</Button>}
-          {generationReady && !hasPlans && <Button className="ai-button" loading={pending === "generate"} disabled={Boolean(pending)} onClick={generate}><Sparkles size={17} />Find recovery plans</Button>}
+          {(!incident.interpretation || stale || (incident.status === "FAILED" && !generationReady)) && <Button className="ai-button" hint="Identify the disruption, affected resources and timing for your review." loading={pending === "analyze"} disabled={Boolean(pending)} onClick={() => analyze()}><Sparkles size={17} />{incident.status === "FAILED" ? "Retry analysis" : "Analyze report"}</Button>}
+          {generationReady && !hasPlans && <Button className="ai-button" hint="Search for up to three verified options using the confirmed facts." loading={pending === "generate"} disabled={Boolean(pending)} onClick={generate}><Sparkles size={17} />Find recovery plans</Button>}
           {generationReady && <Button variant="ghost" disabled={Boolean(pending)} onClick={() => setEditingFacts(true)}>Review facts again</Button>}
           {hasPlans && <Link className="action-link" to={`${incidentPath}/plans`}>View plans</Link>}
-          <Button variant="ghost" disabled={Boolean(pending)} onClick={() => setCancel(true)}>Cancel incident</Button>
+          <Button variant="ghost" hint="Review cancellation. Closing the report keeps the current schedule." disabled={Boolean(pending)} onClick={() => setCancel(true)}>Cancel incident</Button>
         </div>
       </div>}
       {terminal && hasPlans && <Link className="text-link" to={`${incidentPath}/plans`}>{incident.status === "RESOLVED" ? "View approved plan" : "View plans"}</Link>}
@@ -448,7 +455,7 @@ function IncidentFlow({ incident, plansScreen, clarification, setClarification }
       description="Apply only the verified changes shown below to the event. Approval records a new plan version in History.">
       {current && <><ProposalDetail snapshot={snapshot} proposal={current} /><Failure error={error} />
         <div className="form-actions mt-4"><Button variant="secondary" disabled={Boolean(pending)} onClick={() => setApprove(false)}>Back</Button>
-          <Button loading={pending === "approve"} disabled={current.base_version !== event.version} onClick={() => apply(current)}>Approve changes</Button></div></>}
+          <Button hint="Apply this plan to the event and record the decision in History." loading={pending === "approve"} disabled={current.base_version !== event.version} onClick={() => apply(current)}>Approve changes</Button></div></>}
     </Dialog>
     <Dialog open={cancel} onOpenChange={open => !pending && setCancel(open)} title="Cancel incident?" description="This closes the incident and keeps the current schedule.">
       <Failure error={error} />

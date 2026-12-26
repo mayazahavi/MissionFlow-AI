@@ -6,6 +6,9 @@ import { Link } from "react-router-dom";
 
 import { Logo } from "../components/Logo";
 import { useAuth } from "../features/auth/AuthContext";
+import { ActionHint } from "../components/ui/ActionHint";
+import { GuideButton } from "../features/guidance/Guide";
+import { welcome } from "../features/guidance/guides";
 
 const capabilities = [
   { theme: "brief", icon: MessageSquareText, title: "AI Event Creator", detail: "Turn a brief into an event draft you can edit and approve." },
@@ -70,6 +73,7 @@ export function LandingPage() {
         <Logo light />
         <nav aria-label="Product"><a href="#features">Capabilities</a><a href="#how-it-works">How it works</a></nav>
         <div className="marketing-account">
+          <GuideButton guide={welcome} />
           {loading ? <span role="status">Checking your session…</span> : <>
             <Link className="marketing-enter" to={destination}>{user ? "My Events" : "Sign in"}</Link>
             {!user && <Link className="marketing-enter marketing-register" to="/register">Sign up</Link>}
@@ -88,7 +92,9 @@ export function LandingPage() {
           <h1 id="landing-title">Plan the event.<br /><span>Run the show.</span></h1>
           <p className="marketing-intro">Build schedules, respond to disruptions, and test changes before they go live.</p>
           <div className="landing-actions">
-            {!loading && <Link className="action-link" to={user ? "/events" : "/register"}>{user ? "Open workspace" : "Get started"}<ArrowRight size={18} aria-hidden /></Link>}
+            {!loading && <ActionHint text={user ? "Open your event portfolio." : "Create your account to start planning an event."}>
+              <Link className="action-link" to={user ? "/events" : "/register"}>{user ? "Open workspace" : "Get started"}<ArrowRight size={18} aria-hidden /></Link>
+            </ActionHint>}
             <a className="landing-secondary" href="#how-it-works">See how it works<ArrowDown size={16} aria-hidden /></a>
           </div>
         </div>

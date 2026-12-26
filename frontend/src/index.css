@@ -71,6 +71,11 @@ select {
   --error-text: var(--conflict);
 }
 
+.missionflow-toaster [data-sonner-toast][data-styled='true'] [data-close-button] {
+  width: 26px;
+  height: 26px;
+}
+
 button,
 a,
 input,

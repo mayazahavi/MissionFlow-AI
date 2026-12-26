@@ -5,6 +5,8 @@ import { Link } from "react-router-dom";
 
 import { WorkspaceBanner } from "../components/WorkspaceUI";
 import { useWorkspace } from "../features/events/WorkspaceContext";
+import { ActionHint } from "../components/ui/ActionHint";
+import { overview, readOnly } from "../features/guidance/guides";
 import { api } from "../lib/api";
 import { auditAction, auditSubject } from "../lib/auditDisplay";
 import { eventCover } from "../lib/eventCover";
@@ -48,33 +50,38 @@ export function OverviewPage() {
   const incidentCount = operational ? openIncidents?.length : reports.data?.filter(incident => incident.status === "RESOLVED").length;
   const facts = [
     { label: "Scheduled activities", count: number.format(scheduled.length), total: activityCount ? number.format(activityCount) : undefined,
-      Icon: CalendarDays, path: "schedule", tone: "teal" },
+      Icon: CalendarDays, path: "schedule", tone: "teal", hint: "See scheduled activities and any that still need an assignment." },
     { label: operational ? "Open incidents" : "Resolved incidents", count: incidentCount === undefined ? (reports.isError ? "—" : "…") : number.format(incidentCount),
       detail: reports.isError && incidentCount === undefined ? "Unavailable" : undefined,
-      Icon: AlertTriangle, path: "incidents", tone: openIncidents?.length && operational ? "amber" : "neutral" },
+      Icon: AlertTriangle, path: "incidents", tone: openIncidents?.length && operational ? "amber" : "neutral", hint: "Open the incident queue to check reports and recovery plans." },
     { label: "Active resources", count: number.format(activeResources.length), detail: `${number.format(roomCount)} ${roomCount === 1 ? "room" : "rooms"}`,
-      Icon: Blocks, path: "resources", tone: "blue" },
+      Icon: Blocks, path: "resources", tone: "blue", hint: "See rooms, staff and equipment and check their availability." },
     ...(planning ? [{ label: "Readiness checks", count: String(completedChecks), total: String(checks.length), Icon: ClipboardCheck,
-      path: checks.find(check => !check.done)?.path ?? "settings", tone: "violet" }] : []),
+      path: checks.find(check => !check.done)?.path ?? "settings", tone: "violet",
+      hint: completedChecks === checks.length ? "All checks complete. Review the event in Settings." : "Go to the next incomplete readiness check." }] : []),
   ];
   const latest = history.data?.[0];
   const latestSubject = latest && auditSubject(latest);
 
   return <div className="operations-overview">
-    <WorkspaceBanner title={event.name} icon={CalendarDays} cover={eventCover(event)} metadata={<>
+    <WorkspaceBanner title={event.name} guide={operational && canManage ? overview : readOnly} icon={CalendarDays} cover={eventCover(event)} metadata={<>
       <span><CalendarDays size={14} aria-hidden />{dates}</span>
       {event.venues[0] && <span><MapPin size={14} aria-hidden /><span dir="auto">{event.venues[0].name}</span></span>}
       <span><Clock size={14} aria-hidden />{event.timezone}</span>
       {event.expected_attendance != null && <span><UsersRound size={14} aria-hidden />{number.format(event.expected_attendance)} expected</span>}
       <Link className="overview-plan-version" to={`${root}/settings`}>Plan v{event.version}</Link>
     </>}
-      action={live && canManage ? <Link className="action-link" to={`${root}/incidents/report`}><Plus size={15} aria-hidden />Report incident</Link> :
-        planning && canManage ? <Link className="action-link" to={`${root}/${event.status === "READY" ? "settings" : "schedule"}`}>
+      action={live && canManage ? <ActionHint text="Describe an actual delay or outage for this event.">
+        <Link className="action-link" to={`${root}/incidents/report`}><Plus size={15} aria-hidden />Report incident</Link>
+      </ActionHint> :
+        planning && canManage ? <ActionHint text={event.status === "READY" ? "Open Settings to review the event before going live." : "Open Schedule to assign activities and check the plan."}>
+        <Link className="action-link" to={`${root}/${event.status === "READY" ? "settings" : "schedule"}`}>
           {event.status === "READY" ? <><Play size={14} aria-hidden />Review activation</> : <>Continue planning<ArrowRight size={15} aria-hidden /></>}
-        </Link> : undefined} />
+        </Link></ActionHint> : undefined} />
 
     <ul className="overview-metrics" data-columns={facts.length} aria-label="Event counts">
-      {facts.map(({ label, count, total, detail, Icon, path, tone }) => <li key={label}>
+      {facts.map(({ label, count, total, detail, Icon, path, tone, hint }) => <li key={label}>
+        <ActionHint text={hint}>
         <Link className="overview-metric" to={`${root}/${path}`} data-tone={tone}>
           <span className="overview-metric-icon"><Icon size={19} aria-hidden /></span>
           <span className="overview-metric-copy">
@@ -84,6 +91,7 @@ export function OverviewPage() {
           </span>
           <ArrowUpRight className="overview-metric-arrow" size={15} aria-hidden />
         </Link>
+        </ActionHint>
       </li>)}
     </ul>
 

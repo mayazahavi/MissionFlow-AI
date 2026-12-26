@@ -4,19 +4,23 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "../features/auth/AuthContext";
+import { PageGuide, type Guide } from "../features/guidance/Guide";
 import { api, ApiError } from "../lib/api";
 import { eventCover } from "../lib/eventCover";
 import type { ChangeDiff, EventSnapshot, Proposal, ValidationResult } from "../lib/types";
 import { formatDate, formatTime } from "../lib/utils";
 import { Badge } from "./ui/Badge";
+import { ActionHint } from "./ui/ActionHint";
 import { Button } from "./ui/Button";
 import { ComparisonTimeline } from "./ComparisonTimeline";
 import "./workspace-banner.css";
 
-export function WorkspaceBanner({ title, icon: Icon, action, metadata, cover, tone = "teal" }: {
+export function WorkspaceBanner({ title, icon: Icon, action, metadata, cover, tone = "teal", guide }: {
   title: string; icon: LucideIcon; action?: ReactNode; metadata?: ReactNode; cover?: string; tone?: "teal" | "blue" | "violet" | "amber" | "neutral";
+  guide: Guide;
 }) {
   return <div className={cover ? "workspace-banner workspace-banner-with-cover" : "workspace-banner"} data-tone={tone}>
+    <PageGuide guide={guide} />
     {cover && <figure className="workspace-banner-cover">
       <img src={cover} alt="" />
       <figcaption>Illustrative cover</figcaption>
@@ -63,13 +67,17 @@ export function WorkspaceMetric({ label, value, icon: Icon, tone = "teal" }: {
   </div>;
 }
 
-export function ReviewMetric({ label, value, icon: Icon = Activity, tone = "teal" }: {
+export function ReviewMetric({ label, value, icon: Icon = Activity, tone = "teal", hint }: {
   label: string; value: number | string; icon?: LucideIcon; tone?: "teal" | "blue" | "violet" | "amber" | "neutral";
+  hint?: string;
 }) {
-  return <div data-tone={tone}>
+  const metric = <div data-tone={tone} className={hint ? "metric-hint" : undefined} tabIndex={hint ? 0 : undefined}>
     <dt><Icon size={15} aria-hidden />{label}</dt><dd>{value}</dd>
   </div>;
+  return hint ? <ActionHint text={hint}>{metric}</ActionHint> : metric;
 }
+
+export const disruptionHint = "A lower score means less disruption. The score weighs timing changes, activity priorities, room moves and resource reassignments.";
 
 export function AIToolHeader({ title, description }: { title: string; description?: string }) {
   return <div className="ai-tool-heading">
@@ -208,7 +216,7 @@ function ProposalBody({ proposal, snapshot }: { proposal: Proposal; snapshot: Ev
         <ReviewMetric label={impact.activities_scheduled === impact.changed_activities && impact.activities_scheduled ? "Newly scheduled activities" : "Activities in this proposal"} value={impact.changed_activities} icon={CalendarDays} />
         <ReviewMetric label="Minutes of delay" value={impact.total_delay_minutes} icon={Clock} tone="amber" />
         <ReviewMetric label="Total shift in minutes" value={impact.absolute_shift_minutes ?? impact.total_delay_minutes} icon={ArrowRightLeft} tone="blue" />
-        <ReviewMetric label="Disruption score" value={proposal.score} icon={Gauge} tone="violet" />
+        <ReviewMetric label="Disruption score" value={proposal.score} icon={Gauge} tone="violet" hint={disruptionHint} />
       </dl>
       <ComparisonTimeline snapshot={snapshot} diff={diff} windows={metadata.outage ? [{
         ...metadata.outage, hypothetical: false,

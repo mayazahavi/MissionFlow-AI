@@ -40,7 +40,9 @@ export function ResourceAvailabilityFields({ value, onChange, timezone, required
       })}
       <div><Button variant="ghost" type="button" onClick={() => onChange(value.filter((_, i) => i !== index))}>Remove window</Button></div>
     </div>)}
-    <div><Button type="button" variant="secondary" disabled={value.length >= 50} onClick={() => onChange([...value, { start: "", end: "" }])}><Plus size={15} aria-hidden />Add window</Button></div>
+    <div><Button type="button" variant="secondary" disabled={value.length >= 50}
+      hint="Specify a period when this resource is available. Add a window for each shift or time range."
+      onClick={() => onChange([...value, { start: "", end: "" }])}><Plus size={15} aria-hidden />Add window</Button></div>
   </fieldset>;
 }
 
@@ -57,7 +59,9 @@ export function ResourceRequirementFields({ value, onChange, disabled }: {
         <label><span className="field-label">{kind === "STAFF" ? "People" : "Units"}</span><input className="field-input" type="number" min={1} max={kind === "STAFF" ? 100 : 100000} required value={row.units || ""} onChange={e => update(index, { units: Number(e.target.value) })} /></label>
         <div><Button variant="ghost" type="button" onClick={() => onChange(value.filter((_, i) => i !== index))}><Trash2 size={15} aria-hidden />Remove requirement</Button></div>
       </div>)}
-      <div><Button type="button" variant="secondary" disabled={value.length >= 25} onClick={() => onChange([...value, { kind, role: "", capability: "", units: 1 }])}>
+      <div><Button type="button" variant="secondary" disabled={value.length >= 25}
+        hint={kind === "STAFF" ? "Specify a role or skill and how many people are needed." : "Specify an equipment capability and the number of units needed."}
+        onClick={() => onChange([...value, { kind, role: "", capability: "", units: 1 }])}>
         <Plus size={15} aria-hidden />{kind === "STAFF" ? "Add staff requirement" : "Add equipment requirement"}
       </Button></div>
     </fieldset>)}

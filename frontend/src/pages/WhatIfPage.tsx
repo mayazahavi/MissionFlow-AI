@@ -5,10 +5,11 @@ import { Activity, AlertTriangle, ArrowDownLeft, ArrowRightLeft, Box, CalendarDa
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { AIToolHeader, DiagnosticList, DiffTable, Failure, ReviewDisclosure, ReviewExplanation, ReviewMetric, Stepper, WorkflowEventContext, WorkspaceBanner, WorkspaceSectionTitle } from "../components/WorkspaceUI";
+import { AIToolHeader, DiagnosticList, DiffTable, Failure, ReviewDisclosure, ReviewExplanation, ReviewMetric, Stepper, WorkflowEventContext, WorkspaceBanner, WorkspaceSectionTitle, disruptionHint } from "../components/WorkspaceUI";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { useWorkspace } from "../features/events/WorkspaceContext";
+import { simulations } from "../features/guidance/guides";
 import { ApiError, api } from "../lib/api";
 import { summarizePlanningRules } from "../lib/planningRules";
 import type { Hypothesis, PlanningRules, SimulationImpact, SimulationResult, Unavailability } from "../lib/types";
@@ -26,13 +27,13 @@ function Metrics({ impact }: { impact: SimulationImpact }) {
     <ReviewMetric label="Room changes" value={impact.room_moves} icon={DoorOpen} />
     <ReviewMetric label="Staff changes" value={impact.staff_reassignments} icon={UsersRound} tone="violet" />
     <ReviewMetric label="Equipment changes" value={impact.equipment_reassignments} icon={Box} tone="violet" />
-    <ReviewMetric label="Disruption score" value={impact.disruption_score} icon={Gauge} tone="amber" />
+    <ReviewMetric label="Disruption score" value={impact.disruption_score} icon={Gauge} tone="amber" hint={disruptionHint} />
   </dl>;
 }
 
 export function WhatIfPage() {
   const { canManage } = useWorkspace();
-  if (!canManage) return <><WorkspaceBanner title="Simulations" icon={FlaskConical} /><p className="workspace-context-note">An event manager can run a simulation.</p></>;
+  if (!canManage) return <><WorkspaceBanner title="Simulations" guide={simulations.viewer} icon={FlaskConical} /><p className="workspace-context-note">An event manager can run a simulation.</p></>;
   return <ScenarioWorkspace />;
 }
 
@@ -139,20 +140,21 @@ function ScenarioWorkspace() {
   }
 
   const scenarioInput = <ValidatedForm className="grid gap-3" onSubmit={form => interpret(form)}>
-      <AIToolHeader title="AI scenario simulator" />
+      <AIToolHeader title="AI scenario simulator" description="Describe a possible change and when it would happen." />
       <label><span className="field-label">What would you like to simulate?</span><textarea ref={description} className="field-textarea" required minLength={3} maxLength={5000}
         dir="auto" rows={3} placeholder="If Main Hall becomes unavailable on the event day from 11:00 to 14:00…" value={text} onChange={e => setText(e.target.value)} /></label>
-      <div className="flex flex-wrap gap-2"><Button type="submit" className="ai-button" loading={stage === "analysis"} disabled={busy}><Sparkles size={17} />Review AI hypothesis</Button>
-        <Button type="button" variant="secondary" disabled={busy} onClick={click => {
+      <div className="flex flex-wrap gap-2"><Button type="submit" className="ai-button" hint="Turn your description into editable changes for review before you run the simulation." loading={stage === "analysis"} disabled={busy}><Sparkles size={17} />Review AI hypothesis</Button>
+        <Button type="button" variant="secondary" hint="Select a room and enter the closure times yourself." disabled={busy} onClick={click => {
           click.preventDefault();
           setManual(true); setBaseVersion(event.version); setHypothesis(undefined); setRules(undefined); setResult(undefined); setError(null); setChanges([]);
           setClosures([{ resource_id: "", starts_at: "", ends_at: "" }]);
         }}>Manual room closure</Button></div>
     </ValidatedForm>;
   return <>
-    <WorkspaceBanner icon={FlaskConical} title="Simulations" tone="violet" metadata={<><span dir="auto">{event.name} · Version {event.version}</span><span className="workspace-safe-meta"><CheckCircle2 size={14} aria-hidden />Active schedule stays unchanged</span></>}
-      action={result ? <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setResult(undefined)}>Edit scenario</Button><Button onClick={reset}>New scenario</Button></div> :
-      (hypothesis || text || manual || busy) && <Button variant="secondary" onClick={reset}>Reset scenario</Button>} />
+    <WorkspaceBanner icon={FlaskConical} title="Simulations" tone="violet" guide={result ? simulations.results : hypothesis || manual ? simulations.review : simulations.describe}
+      metadata={<><span dir="auto">{event.name} · Version {event.version}</span><span className="workspace-safe-meta"><CheckCircle2 size={14} aria-hidden />Active schedule stays unchanged</span></>}
+      action={result ? <div className="flex flex-wrap gap-2"><Button variant="secondary" hint="Return to the reviewed changes and adjust this scenario." onClick={() => setResult(undefined)}>Edit scenario</Button><Button hint="Clear the current scenario and start a new one." onClick={reset}>New scenario</Button></div> :
+      (hypothesis || text || manual || busy) && <Button variant="secondary" hint="Clear your scenario inputs and return to the first step." onClick={reset}>Reset scenario</Button>} />
     <p className="sr-only" role="status">{stage === "analysis" ? "Analyzing scenario"
       : stage === "computation" ? "Running simulation" : stage === "explanation" ? "Retrying AI explanation"
         : result?.search_status === "FEASIBLE" && !stale ? "Simulation result ready. Active schedule unchanged." : ""}</p>
@@ -166,10 +168,11 @@ function ScenarioWorkspace() {
       <ul className="list-disc pl-5">{hypothesis?.clarification_questions.map(question => <li key={question} dir="auto">{question}</li>)}</ul>
       <label><span className="field-label">Clarification answer</span><textarea className="field-textarea" dir="auto" value={answer}
         onChange={e => setAnswer(e.target.value)} maxLength={1500} required rows={2} /></label>
-      <div><Button type="submit" loading={stage === "analysis"} disabled={busy}>Analyze with updated details</Button></div>
+      <div><Button type="submit" hint="Use your answer to refine the scenario before running it." loading={stage === "analysis"} disabled={busy}>Analyze with updated details</Button></div>
     </ValidatedForm>}
     {!result && (hypothesis || manual) && <ValidatedForm className="surface-card section-pad narrow-form workspace-review-card grid gap-3 mt-3" onSubmit={run}>
       <WorkspaceSectionTitle title="Review hypothetical changes" icon={GitCompareArrows} />
+      <p className="field-hint">{simulations.review.intro}</p>
       <div className="workspace-review-meta"><Badge tone="action">Simulation only</Badge><span className="workspace-inline-meta"><Clock size={15} aria-hidden />{event.timezone} · Version {baseVersion}</span></div>
       {requirements.length > 0 && <section className="workspace-context-note">
         <h3 className="font-semibold">Hypothetical requirements</h3>
@@ -219,11 +222,11 @@ function ScenarioWorkspace() {
           </label>)}
         </fieldset>
       </ReviewDisclosure>
-      <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={() => setClosures(rows => [...rows, { resource_id: "", starts_at: "", ends_at: "" }])}><Plus size={16} />Add outage</Button>
-        <Button type="button" variant="secondary" onClick={() => setChanges(rows => [...rows, { activity_id: "" }])}><Plus size={16} />Add activity change</Button></div>
+      <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" hint="Include another resource outage in this scenario." onClick={() => setClosures(rows => [...rows, { resource_id: "", starts_at: "", ends_at: "" }])}><Plus size={16} />Add outage</Button>
+        <Button type="button" variant="secondary" hint="Try a different time, room or assignment for an activity." onClick={() => setChanges(rows => [...rows, { activity_id: "" }])}><Plus size={16} />Add activity change</Button></div>
       {stale && <p className="inline-error" role="status">Event version changed. Interpret the description again, or reset and review a new manual scenario.</p>}
       {needsReanalysis && <p className="field-hint" role="status">Review the edited description before running the simulation.</p>}
-      <div><Button type="submit" loading={stage === "computation"} disabled={busy || stale || needsReanalysis || (!changes.length && !closures.length && !requirements.length) || Boolean(hypothesis?.clarification_questions.length)}>Run simulation</Button></div>
+      <div><Button type="submit" hint="Check the impact and possible alternatives on a copy of the current plan." loading={stage === "computation"} disabled={busy || stale || needsReanalysis || (!changes.length && !closures.length && !requirements.length) || Boolean(hypothesis?.clarification_questions.length)}>Run simulation</Button></div>
     </ValidatedForm>}
     {result && stale && <p className="inline-error" role="status">This result used version {result.base_version}. The event has changed. Edit or reset the scenario to use the current version.</p>}
     {result && !stale && <section ref={resultSection} tabIndex={-1} className="surface-card section-pad review-content" aria-label="Simulation result">

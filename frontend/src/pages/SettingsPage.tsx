@@ -10,6 +10,7 @@ import { StatusBadge } from "../components/StatusBadge";
 import { Button } from "../components/ui/Button";
 import { Dialog } from "../components/ui/Dialog";
 import { useWorkspace } from "../features/events/WorkspaceContext";
+import { settings, readOnly } from "../features/guidance/guides";
 import { useAuth } from "../features/auth/AuthContext";
 import { api, ApiError } from "../lib/api";
 import { queryClient } from "../lib/query";
@@ -117,23 +118,23 @@ function EventSettings({ event }: { event: EventSummary }) {
   }
 
   return <>
-    <WorkspaceBanner icon={Settings} title="Event settings" tone="neutral" />
+    <WorkspaceBanner icon={Settings} title="Event settings" tone="neutral" guide={readonly ? readOnly : settings} />
     <div className="settings-grid">
       <ValidatedForm className="surface-card section-pad workspace-settings-form grid gap-4" onSubmit={save} validate={data => validateEventDetails(data, base)}><WorkspaceSectionTitle title="Event details" icon={ClipboardList} />
         <EventDetailsFields value={fields} onChange={updateFields} disabled={readonly || busy} />
         {!readonly && <p className="field-hint">Changing the time zone keeps the same instants. Edit the clock fields to move the event.</p>}
         {!action && stale && <p role="status">The event changed. <button type="button" className="text-link" disabled={busy} onClick={() => void reviewLatest()}>Review latest version</button> and check your edits before saving.</p>}
         {!action && <Failure error={error} />}
-        {!readonly && <div className="flex justify-end"><Button type="submit" loading={busy} disabled={stale}><Save size={16} aria-hidden />Save event details</Button></div>}
+        {!readonly && <div className="flex justify-end"><Button type="submit" hint="Save the event details and record the change in History." loading={busy} disabled={stale}><Save size={16} aria-hidden />Save event details</Button></div>}
       </ValidatedForm>
       <section className="surface-card section-pad workspace-status-panel self-start"><WorkspaceSectionTitle title="Event status" icon={Check} />
         <div className="mt-3 flex items-center gap-3"><StatusBadge status={event.status} /><span className="version-pill">Version {event.version}</span></div>
         {event.status === "ARCHIVED" && <p className="workspace-context-note text-sm">Archived events are read-only.</p>}
         {event.status === "DRAFT" && <p className="workspace-context-note text-sm">Assign activities and <Link className="text-link" to={`/events/${event.id}/schedule`}>validate the schedule</Link> before activation.</p>}
         {canManage && <div className="flex items-start flex-col gap-3 mt-5">
-          {event.status === "READY" && <Button onClick={event => openTransition("activate", event.currentTarget)}><Play size={16} />Activate event</Button>}
-          {event.status === "LIVE" && <Button onClick={event => openTransition("complete", event.currentTarget)}><Check size={16} />Complete event</Button>}
-          {event.status !== "ARCHIVED" && event.status !== "LIVE" && <Button variant="secondary" onClick={event => openTransition("archive", event.currentTarget)}><Archive size={16} />Archive event</Button>}
+          {event.status === "READY" && <Button hint="Review the final checks before making the event live." onClick={event => openTransition("activate", event.currentTarget)}><Play size={16} />Activate event</Button>}
+          {event.status === "LIVE" && <Button hint="Finish this event and make its records read-only." onClick={event => openTransition("complete", event.currentTarget)}><Check size={16} />Complete event</Button>}
+          {event.status !== "ARCHIVED" && event.status !== "LIVE" && <Button variant="secondary" hint="Keep this event in My Events as a read-only record." onClick={event => openTransition("archive", event.currentTarget)}><Archive size={16} />Archive event</Button>}
         </div>}
       </section>
     </div>

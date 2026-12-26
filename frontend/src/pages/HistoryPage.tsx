@@ -6,9 +6,10 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { EmptyState, ErrorState, LoadingState } from "../components/Feedback";
 import { AuditChanges } from "../components/AuditChanges";
-import { ReviewDisclosure, ReviewMetric, WorkspaceBanner } from "../components/WorkspaceUI";
+import { ReviewDisclosure, ReviewMetric, WorkspaceBanner, disruptionHint } from "../components/WorkspaceUI";
 import { Dialog } from "../components/ui/Dialog";
 import { useWorkspace } from "../features/events/WorkspaceContext";
+import { history } from "../features/guidance/guides";
 import { api } from "../lib/api";
 import { auditAction, auditLabel, auditSubject } from "../lib/auditDisplay";
 import { incidentTitle } from "../lib/incidentDisplay";
@@ -44,7 +45,7 @@ export function HistoryPage() {
   }
 
   return <>
-    <WorkspaceBanner title="History" icon={History} tone="violet" />
+    <WorkspaceBanner title="History" icon={History} tone="violet" guide={history} />
     <div className="workspace-filter-panel filter-grid mb-4">
       <label><span className="field-label">Origin</span><select className="field-select" value={origin} onChange={e => setOrigin(e.target.value)}><option value="">All origins</option>{Object.entries(origins).map(([id,label]) => <option value={id} key={id}>{label}</option>)}</select></label>
       <DateTimeField label="Date" value={date} onChange={setDate} />
@@ -85,7 +86,7 @@ export function HistoryPage() {
           <dl className="review-metrics">
             <ReviewMetric label="Activities changed" value={decision.impact.changed_activities} icon={CalendarDays} />
             <ReviewMetric label="Total shift (min)" value={decision.impact.absolute_shift_minutes ?? decision.impact.total_delay_minutes} icon={ArrowRightLeft} tone="blue" />
-            <ReviewMetric label="Disruption score" value={decision.impact.disruption_score} icon={Gauge} tone="violet" />
+            <ReviewMetric label="Disruption score" value={decision.impact.disruption_score} icon={Gauge} tone="violet" hint={disruptionHint} />
           </dl>
           {decision.explanation && <p dir="auto">{decision.explanation}</p>}
         </section>}
