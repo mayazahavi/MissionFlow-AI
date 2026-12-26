@@ -1115,7 +1115,11 @@ test("R5-010C/D History date filters use event-local days and do not alter the l
     await expect(rows.first()).toContainText(expectedClock);
     await rows.first().click();
     await expect(page).toHaveURL(new RegExp(`audit=${expectedId}$`));
-    await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+    const drawer = page.getByRole("dialog", { name: "Audit details" });
+    await expect(drawer).toContainText(expectedClock);
+    await drawer.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(drawer).toHaveCount(0);
+    await expect(rows.first()).toBeFocused();
   }
   await page.getByLabel("Date", { exact: true }).fill("2027-05-22");
   await expect(page.getByRole("heading", { name: "No matching changes" })).toBeVisible();

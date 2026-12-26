@@ -53,10 +53,21 @@ async function interpret(page: Page, prompt: string, answer?: string) {
   return (await received.json()).hypothesis as Hypothesis;
 }
 
-async function compute(page: Page) {
+async function compute(page: Page, concurrent = false): Promise<SimulationResult> {
   const pending = page.waitForResponse(row => row.url().endsWith("/simulate") && row.request().method() === "POST", { timeout: 85000 });
   await page.getByRole("button", { name: "Run simulation" }).click();
   const response = await pending;
+  if (concurrent && response.status() === 429) {
+    // Two tabs share the manager's single workflow slot. Only the rejected
+    // request may be retried, and the reviewed scenario must still be intact.
+    expect((await response.json()).detail.code).toBe("AI_WORKFLOW_BUSY");
+    const retryAfter = Number(response.headers()["retry-after"]);
+    expect(retryAfter).toBeGreaterThan(0);
+    await expect(page.getByRole("alert")).toContainText("AI is busy");
+    await expect(page.getByRole("heading", { name: "Review hypothetical changes" })).toBeVisible();
+    await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
+    return compute(page);
+  }
   expect(response.ok(), await response.text()).toBe(true);
   await expect(page.getByRole("heading", { name: "Simulation result" })).toBeVisible();
   await expect(page.getByText("Active schedule unchanged", { exact: true })).toBeVisible();
@@ -335,7 +346,8 @@ test("SIM-000A/C empty input, auth deep link and no automatic provider call", as
   page.on("request", row => { if (/\/simulate(?:\/|$)/.test(row.url())) calls.push(row.url()); });
   await page.goto(`${root}/schedule`);
   await page.getByRole("link", { name: "Simulations", exact: true }).click();
-  await expect(page.getByText(new RegExp(`Version ${baseline.event.version} · Active schedule stays unchanged`))).toBeVisible();
+  await expect(page.getByText(new RegExp(`Version ${baseline.event.version}\\b`))).toBeVisible();
+  await expect(page.getByText("Active schedule stays unchanged", { exact: true })).toBeVisible();
   await page.reload();
   await page.getByLabel("What would you like to simulate?", { exact: true }).fill("      ");
   await page.getByRole("button", { name: "Review AI hypothesis" }).click();
@@ -403,7 +415,7 @@ test("SIM-015A/B/C independent tabs, repeated scenarios and concurrent edit", as
   await tab.addInitScript(token => sessionStorage.setItem("missionflow_token", token), headers.Authorization.slice(7));
   await Promise.all([page.goto(`${root}/simulations`), tab.goto(`${root}/simulations`)]);
   await Promise.all([interpret(page, partial), interpret(tab, complete)]);
-  const [first, second] = await Promise.all([compute(page), compute(tab)]);
+  const [first, second] = await Promise.all([compute(page, true), compute(tab, true)]);
   expect(first.search_status).toBe("FEASIBLE");
   expect(second.search_status).toBe("INFEASIBLE");
   await check("concurrent-tabs");
@@ -484,7 +496,7 @@ test("SIM-018E/F/G responsive reflow, keyboard, and input as text", async ({ pag
   const result = await received.json() as SimulationResult;
   await expect(page.getByRole("region", { name: "Simulation result" })).toBeFocused();
   expect(result.alternatives?.length).toBeGreaterThan(0);
-  const toggle = page.getByText(`${result.alternative_titles![0]} · Recommended`, { exact: true });
+  const toggle = page.locator("summary").filter({ hasText: `${result.alternative_titles![0]} · Recommended` });
   await toggle.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("definition").filter({ hasText: "60" }).first()).toBeVisible();
@@ -528,7 +540,7 @@ test("SIM-019A fresh account, activated schedule, real approved outage and isola
   await page.getByLabel("Password", { exact: true }).fill("Round4BrowserFixture123!");
   await page.getByLabel("Confirm password", { exact: true }).fill("Round4BrowserFixture123!");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("link", { name: "Create your first event" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create your first event" })).toBeVisible({ timeout: 30_000 });
   const token = await page.evaluate(() => sessionStorage.getItem("missionflow_token"));
   const headers = { Authorization: `Bearer ${token}` };
   expect(await (await request.get("/api/v1/events", { headers })).json()).toEqual([]);

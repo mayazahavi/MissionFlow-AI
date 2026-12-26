@@ -444,8 +444,9 @@ for (const scenario of cases) test(`INC-E2E-${scenario.id} ${scenario.key}`, asy
   const approvalResponse = await approval;
   expect(approvalResponse.ok()).toBe(true);
   expect(new URL(approvalResponse.url()).pathname).toBe(`/api/v1/proposals/${selected.id}/approve`);
+  await expect(page).toHaveURL(`${root}/schedule`, { timeout: 30_000 });
   await page.goto(factsUrl);
-  await expect(page.getByText(/^resolved$/i).first()).toBeVisible();
+  await expect(page.getByText(/^resolved$/i).first()).toBeVisible({ timeout: 25_000 });
   const after = await snapshot();
   expect(after.event.version).toBe(baseline.event.version + 1);
   verifySchedule(after.activities, baseline, outage);
@@ -710,7 +711,10 @@ test("QA3-GAP verifies 10, 15 and 20 minutes against a persisted 15-minute rule"
       const proposedClosing = proposal.changes.find(row => row.activity_id === closing.id)!;
       expect(Date.parse(proposedPanel.starts_at!)).toBe(Date.parse(at("14:00")));
       expect(Date.parse(proposedClosing.starts_at!) - Date.parse(proposedPanel.ends_at!)).toBe(gap * 60000);
+      const rejected = page.waitForResponse(response =>
+        response.url().endsWith(`/proposals/${proposal.id}/reject`) && response.request().method() === "POST");
       await page.getByRole("button", { name: "Discard preview" }).click();
+      expect((await rejected).ok()).toBe(true);
       const invalidApproval = await request.post(`/api/v1/schedule-proposals/${proposal.id}/approve`, {
         headers, data: { base_version: baseline.event.version },
       });

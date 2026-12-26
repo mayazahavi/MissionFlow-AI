@@ -226,11 +226,38 @@ def test_live_gemini_workflows(client, monkeypatch):
     )
     assert not hypothetical["hypothesis"]["clarification_questions"]
     simulation = call("POST", f"{root}/simulate", json=hypothetical)
-    assert {panel, keynote}.issubset(simulation["affected_activity_ids"]) and simulation[
-        "explanation"
-    ]
+    assert {panel, keynote}.issubset(simulation["affected_activity_ids"])
     assert len(simulation["outage_windows"]) == 3
+    # Approval saved the panel's exact room and slot as a hard requirement.
+    # Blocking that room makes this scenario infeasible even with free time later.
+    protected = next(
+        row for row in baseline["planning_rules"]["constraints"] if row["activity_id"] == panel
+    )
+    assert protected["room_id"] == rooms["ROOM-A"]
+    assert protected["fixed_start"] and protected["fixed_end"]
+    assert simulation["search_status"] == "INFEASIBLE"
+    assert simulation["search_reason"] and not simulation["alternatives"]
+    assert simulation["active_plan_unchanged"]
+    assert call("GET", f"{root}/snapshot") == baseline
+
+    # Isolate the movable session to exercise the actual explanation path.
+    hypothetical = call(
+        "POST",
+        f"{root}/simulate/interpret",
+        json={
+            "text": "What if Room B alone is unavailable on 20 December 2026 from 17:30 "
+            "to 19:00 UTC+02:00? Allow rescheduling while keeping existing requirements."
+        },
+    )
+    assert not hypothetical["hypothesis"]["clarification_questions"]
+    simulation = call("POST", f"{root}/simulate", json=hypothetical)
+    assert simulation["search_status"] == "FEASIBLE", simulation["search_reason"]
+    assert simulation["explanation"], simulation["narration_error"]
+    assert len(simulation["outage_windows"]) == 2
+    assert simulation["active_plan_unchanged"] and simulation["alternatives"]
     for alternative in simulation["alternatives"]:
+        assert panel not in {row["activity_id"] for row in alternative}
+        assert keynote in {row["activity_id"] for row in alternative}
         for row in alternative:
             original = next(
                 item for item in baseline["activities"] if item["id"] == row["activity_id"]
