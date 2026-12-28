@@ -97,6 +97,50 @@ test("a mobile user can retry a failed question and delete the conversation", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
+test("signing back in starts an empty chat with saved conversations available", async ({ page }) => {
+  test.skip(process.env.MISSIONFLOW_E2E_LIVE_AI === "1", "Controlled provider only.");
+  const email = `chat-login-${Date.now()}@example.com`;
+  const password = "WorkspaceChatTest123!";
+  const trigger = page.getByRole("button", { name: "Ask AI", exact: true });
+  const panel = page.getByRole("dialog", { name: "MissionFlow Assistant" });
+  const log = panel.getByRole("log");
+  const question = "How can I start planning?";
+  const requests: string[] = [];
+  page.on("request", req => {
+    if (req.url().includes("/assistant")) requests.push(req.method() + " " + new URL(req.url()).pathname);
+  });
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill("Chat reviewer");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await trigger.click();
+  await panel.getByRole("textbox").fill(question);
+  await panel.getByRole("button", { name: "Send question" }).click();
+  await expect(log).toContainText("Test fixture guidance.");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  const beforeLogin = requests.length;
+  await page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await trigger.click();
+  const saved = panel.getByRole("button", { name: question, exact: true });
+  await expect(saved).toBeVisible();
+  await expect(saved).toHaveAttribute("aria-pressed", "false");
+  await expect(log.getByRole("heading", { name: "How can I help?" })).toBeVisible();
+  await expect(log).not.toContainText(question);
+  await expect(panel.getByRole("textbox")).toHaveValue("");
+  expect(requests.slice(beforeLogin).filter(row => row.includes("/assistant/conversations/"))).toHaveLength(0);
+  await saved.click();
+  await expect(log).toContainText(question);
+  await expect(log).toContainText("Test fixture guidance.");
+  expect(requests.filter(row => row.startsWith("POST"))).toHaveLength(1);
+});
+
 test("saved chats survive reload and event switches, and delete independently", async ({ page, request }, info) => {
   test.skip(process.env.MISSIONFLOW_E2E_LIVE_AI === "1", "Controlled provider only.");
   test.setTimeout(90_000);

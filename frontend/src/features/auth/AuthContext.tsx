@@ -9,6 +9,7 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   signedOut: boolean;
+  signedInHere: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (name: string, email: string, password: string, confirmation: string) => Promise<User>;
   logout: () => void;
@@ -20,6 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(Boolean(sessionStorage.getItem("missionflow_token")));
   const [signedOut, setSignedOut] = useState(false);
+  const [signedInHere, setSignedInHere] = useState(false);
   const attempt = useRef(0);
 
   const endSession = useCallback((explicit: boolean) => {
@@ -28,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
     clearCreationRequests();
     setSignedOut(explicit);
+    setSignedInHere(false);
     setUser(null);
     setLoading(false);
   }, []);
@@ -54,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearCreationRequests();
     sessionStorage.setItem("missionflow_token", response.access_token);
     setSignedOut(false);
+    setSignedInHere(true);
     setUser(response.user);
     setLoading(false);
     return response.user;
@@ -64,11 +68,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       signedOut,
+      signedInHere,
       login: (email, password) => startSession(() => api.login(email, password)),
       register: (name, email, password, confirmation) => startSession(() => api.register(name, email, password, confirmation)),
       logout: () => endSession(true),
     }),
-    [endSession, loading, signedOut, startSession, user],
+    [endSession, loading, signedOut, signedInHere, startSession, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

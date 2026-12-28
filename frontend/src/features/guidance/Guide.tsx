@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 
 import { Dialog } from "../../components/ui/Dialog";
 import type { EventSummary } from "../../lib/types";
+import { useAuth } from "../auth/AuthContext";
 import { AssistantButton } from "./Assistant";
 import "./guide.css";
 
@@ -52,7 +53,9 @@ const GuideSlot = createContext<{
 export function WorkspaceGuidance({ slot, event, canAsk, children }: {
   slot: HTMLElement | null; event?: EventSummary; canAsk: boolean; children: ReactNode;
 }) {
-  const [selected, select] = useState<string | null>();
+  const { signedInHere } = useAuth();
+  // A new login starts with a blank chat. A restored session can resume the latest one.
+  const [selected, select] = useState<string | null | undefined>(signedInHere ? null : undefined);
   return <GuideSlot.Provider value={{ slot, event, canAsk, selected, select }}>{children}</GuideSlot.Provider>;
 }
 
