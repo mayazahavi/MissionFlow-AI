@@ -1,15 +1,16 @@
-import { ArrowUp, ArrowUpRight, CircleAlert, CornerDownLeft, RotateCcw, Sparkles, Square, Trash2 } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowUp, ArrowUpRight, CircleAlert, CornerDownLeft, MessagesSquare, RotateCcw, Sparkles, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { ActionHint } from "../../components/ui/ActionHint";
 import { Dialog } from "../../components/ui/Dialog";
 import { api, ApiError } from "../../lib/api";
-import type { AssistantAnswer, EventSummary } from "../../lib/types";
+import type { AssistantAnswer, AssistantConversation, AssistantHistory, EventSummary } from "../../lib/types";
+import { useAuth } from "../auth/AuthContext";
+import { ConversationList } from "./ConversationList";
 import type { Guide } from "./Guide";
 import "./assistant.css";
-
-export type Message = AssistantAnswer & { question: string };
 
 const destinations = {
   events: "My Events", create: "Create Event", overview: "Overview",
@@ -29,19 +30,35 @@ function NextStep({ target, event, close }: {
   </Link>;
 }
 
-export function AssistantButton({ guide, event, messages, setMessages }: {
+export function AssistantButton({ guide, event, selected, select }: {
   guide: Guide;
   event?: EventSummary;
-  messages: Message[];
-  setMessages: (messages: Message[]) => void;
+  selected?: string | null;
+  select: (id: string | null) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [showList, setShowList] = useState(false);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
+  const cache = useQueryClient();
+  const scope = ["assistant", user?.id, event?.id] as const;
+  const list = useQuery({
+    queryKey: scope, enabled: open, staleTime: 0,
+    queryFn: ({ signal }) => api.conversations(event?.id, signal),
+  });
+  const active = selected === undefined ? list.data?.[0]?.id : selected ?? undefined;
+  const detail = useQuery({
+    queryKey: [...scope, active], enabled: open && !!active, staleTime: 0,
+    queryFn: ({ signal }) => api.conversation(active!, event?.id, signal),
+  });
+  const messages = detail.data?.messages ?? [];
+  const loading = list.isLoading || detail.isLoading;
+  const loadError = list.error ?? detail.error;
   const questions = [
     "What should I do on this page?",
     event ? "What needs attention in this event?" : "Which of my events are ready?",
@@ -52,7 +69,7 @@ export function AssistantButton({ guide, event, messages, setMessages }: {
   useEffect(() => {
     const log = transcript.current;
     if (open && log) log.scrollTop = log.scrollHeight;
-  }, [open, messages, pending, error]);
+  }, [open, detail.data, pending, error]);
 
   function stop() {
     request.current?.abort();
@@ -63,12 +80,27 @@ export function AssistantButton({ guide, event, messages, setMessages }: {
 
   function toggle(visible: boolean) {
     if (!visible) stop();
+    setShowList(false);
     setOpen(visible);
+  }
+
+  function choose(id: string | null) {
+    setInput("");
+    setError("");
+    setShowList(false);
+    select(id);
+  }
+
+  async function remove(id: string) {
+    await api.deleteConversation(id, event?.id);
+    if (id === active) choose(null);
+    cache.setQueryData<AssistantConversation[]>(scope, rows => rows?.filter(row => row.id !== id));
+    cache.removeQueries({ queryKey: [...scope, id], exact: true });
   }
 
   async function send(text: string) {
     const question = text.trim();
-    if (!question || request.current) return;
+    if (!question || request.current || loading || loadError) return;
     const controller = new AbortController();
     request.current = controller;
     setError("");
@@ -78,13 +110,23 @@ export function AssistantButton({ guide, event, messages, setMessages }: {
       const response = await api.askAssistant({
         question, page: guide.title, event_id: event?.id,
         guide: [guide.intro, ...guide.steps.map(([title, step]) => title + " — " + step)].join("\n").slice(0, 1800),
-        history: messages.slice(-3).map(({ question, answer }) => ({ question, answer })),
+        conversation_id: active, base_version: detail.data?.version ?? 0,
       }, controller.signal);
-      if (!controller.signal.aborted) setMessages([...messages, { question, ...response }]);
+      if (controller.signal.aborted) return;
+      const { conversation, answer, destination } = response;
+      cache.setQueryData<AssistantHistory>([...scope, conversation.id], {
+        ...conversation, messages: [...messages, { question, answer, destination }],
+      });
+      cache.setQueryData<AssistantConversation[]>(scope, rows =>
+        [conversation, ...(rows ?? []).filter(row => row.id !== conversation.id)]);
+      select(conversation.id);
     } catch (err) {
       if (controller.signal.aborted) return;
       setInput(question);
-      if (err instanceof ApiError && err.code === "AI_PROVIDER_ERROR") {
+      if (err instanceof ApiError && (err.status === 409 || err.status === 404)) {
+        setError("The conversation changed. Check the latest messages before sending again.");
+        void cache.invalidateQueries({ queryKey: scope });
+      } else if (err instanceof ApiError && err.code === "AI_PROVIDER_ERROR") {
         setError("Gemini is temporarily unavailable. Your question is saved below. Try again shortly.");
       } else {
         setError(err instanceof ApiError ? err.message : "Couldn’t get an answer. Please try again.");
@@ -98,13 +140,6 @@ export function AssistantButton({ guide, event, messages, setMessages }: {
     }
   }
 
-  function clear() {
-    setMessages([]);
-    setInput("");
-    setError("");
-    composer.current?.focus();
-  }
-
   return <>
     <ActionHint side="bottom" text="Ask about this page, your events or what to do next.">
       <button type="button" className="guide-trigger assistant-trigger" aria-label="Ask AI"
@@ -115,14 +150,25 @@ export function AssistantButton({ guide, event, messages, setMessages }: {
     <Dialog open={open} onOpenChange={toggle} placement="side" title="MissionFlow Assistant"
       description={guide.title} className="assistant-panel"
       onOpenAutoFocus={e => { e.preventDefault(); composer.current?.focus(); }}>
+      <div className="assistant-layout" data-list-open={showList}>
+      <ConversationList chats={list.data ?? []} active={active} disabled={!!pending} choose={choose}
+        remove={remove} hide={() => setShowList(false)} />
+      <div className="assistant-chat">
       <div className="assistant-context">
+        <button type="button" className="assistant-chats-toggle" aria-label="Show conversations"
+          disabled={!!pending} onClick={() => setShowList(true)}>
+          <MessagesSquare size={17} aria-hidden /> Chats
+        </button>
         <span dir="auto">{event?.name ?? "Your workspace"}</span>
         {event && <span className="assistant-status">{event.status.toLowerCase()}</span>}
-        {messages.length > 0 && <button type="button" disabled={!!pending} onClick={clear}
-          aria-label="Clear conversation" title="Clear conversation"><Trash2 size={16} aria-hidden /></button>}
       </div>
       <div className="assistant-log" ref={transcript} role="log" aria-label="Conversation" aria-live="polite">
-        {!messages.length && !pending && !error && <div className="assistant-welcome">
+        {loading && <div role="status" className="assistant-thinking">Loading conversations…</div>}
+        {loadError && <div role="alert" className="assistant-error">
+          <span>Couldn’t load this conversation.</span>
+          <button type="button" onClick={() => void cache.invalidateQueries({ queryKey: scope })}>Retry</button>
+        </div>}
+        {!loading && !loadError && !messages.length && !pending && !error && <div className="assistant-welcome">
           <div className="assistant-mark"><Sparkles size={25} aria-hidden /></div>
           <h3>How can I help?</h3>
           <p>Ask about this screen or your events in English or Hebrew.</p>
@@ -159,15 +205,17 @@ export function AssistantButton({ guide, event, messages, setMessages }: {
               }
             }} />
           {pending ? <button type="button" aria-label="Stop waiting" onClick={stop}><Square size={16} fill="currentColor" aria-hidden /></button>
-            : <button type="submit" disabled={!input.trim()} aria-label={error ? "Retry question" : "Send question"}>
+            : <button type="submit" disabled={!input.trim() || loading || !!loadError} aria-label={error ? "Retry question" : "Send question"}>
               {error ? <RotateCcw size={18} aria-hidden /> : <ArrowUp size={20} aria-hidden />}
             </button>}
         </div>
         <div className="assistant-note">
-          <span>Read-only · One AI request per question</span>
+          <span>Saved privately · One AI request per question</span>
           <span><CornerDownLeft size={13} aria-hidden /> Send</span>
         </div>
       </form>
+      </div>
+      </div>
     </Dialog>
   </>;
 }

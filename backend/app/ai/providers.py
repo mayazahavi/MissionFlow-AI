@@ -100,6 +100,9 @@ class MockAIProvider(AIProvider):
             return schema.from_legacy(result)
         if schema is ImpactNarrative:
             return schema(summary="Test fixture narration.")
+        if role == "workspace_assistant":
+            destination = "schedule" if "current_event" in data["workspace"] else "create"
+            return schema(answer="Test fixture guidance.", destination=destination)
         return schema.model_validate({})
 
     async def interpret_incident(

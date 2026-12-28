@@ -49,7 +49,7 @@ from tests.test_qa_round3 import at, equipment_event
 from tests.test_qa_round4_simulations import authoritative_state, run_scenario
 from tests.test_v4_workflows import register
 
-HEAD = "v4_operational_admission"
+HEAD = "v4_assistant_conversations"
 BACKEND = Path(__file__).resolve().parents[1]
 
 

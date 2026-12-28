@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
-from pydantic import Field
+from pydantic import ConfigDict, Field, model_validator
 
 from app.ai.contracts import Contract
 from app.ai.language import ResponsePreference, prose_instruction, select_response_language
@@ -20,6 +21,20 @@ class AssistantQuestion(Contract):
     page: str = Field(min_length=1, max_length=120)
     guide: str = Field(default="", max_length=1800)
     history: list[Exchange] = Field(default_factory=list, max_length=3)
+    conversation_id: str | None = Field(default=None, min_length=1, max_length=36)
+    base_version: int | None = Field(default=None, ge=0, strict=True)
+
+    @model_validator(mode="after")
+    def check_conversation(self):
+        # Stateless clients can still submit their own short history. Saved chats
+        # always use the server's copy, starting at version zero for a new chat.
+        if self.conversation_id and not self.base_version:
+            raise ValueError("A saved conversation requires its current version.")
+        if not self.conversation_id and self.base_version:
+            raise ValueError("Select a conversation or start a new one.")
+        if self.base_version is not None and self.history:
+            raise ValueError("Saved conversations use their own history.")
+        return self
 
 
 class AssistantAnswer(Contract):
@@ -36,6 +51,27 @@ class AssistantAnswer(Contract):
         "history",
         "settings",
     ]
+
+
+class ConversationSummary(Contract):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    title: str
+    updated_at: datetime
+    version: int
+
+
+class SavedExchange(AssistantAnswer):
+    model_config = ConfigDict(from_attributes=True)
+    question: str
+
+
+class ConversationDetail(ConversationSummary):
+    messages: list[SavedExchange]
+
+
+class AssistantReply(AssistantAnswer):
+    conversation: ConversationSummary | None = None
 
 
 _INSTRUCTIONS = """

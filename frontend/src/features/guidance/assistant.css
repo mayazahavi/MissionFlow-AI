@@ -13,7 +13,7 @@
 .guide-shortcut .assistant-trigger { margin-left: auto; }
 .assistant-panel.side-dialog {
   --dialog-pad: clamp(15px, 4vw, 23px);
-  width: min(465px, 100%);
+  width: min(710px, 100%);
   background: #f8fbfb;
 }
 .assistant-panel > .dialog-header {
@@ -24,11 +24,68 @@
 .assistant-panel .dialog-description { font-size: .84rem; color: var(--action-ink); font-weight: 600; }
 .assistant-panel.side-dialog > .dialog-body {
   padding: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
   scrollbar-gutter: auto;
 }
+.assistant-layout {
+  display: grid;
+  grid-template-columns: 225px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+.assistant-chat {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.assistant-list {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 0;
+  gap: 12px;
+  border-right: 1px solid var(--border);
+  background: #eef4f3;
+  padding: 16px 12px;
+}
+.assistant-list-header { display: flex; align-items: center; justify-content: space-between; }
+.assistant-list-header h3 { padding-inline: 4px; font-size: .85rem; font-weight: 700; }
+.assistant-list > button { color: var(--action-ink); border-color: var(--action-border); }
+.assistant-list-rows { display: grid; align-content: start; gap: 5px; overflow: auto; }
+.assistant-list-rows p { color: var(--muted); font-size: .82rem; line-height: 1.5; padding: 5px; }
+.assistant-list-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--midnight);
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+.assistant-list-row:hover { background: #ffffffb3; }
+.assistant-list-row[data-active="true"] {
+  background: white;
+  border-color: var(--action-border);
+  color: var(--action-ink);
+  font-weight: 650;
+}
+.assistant-list-row button { display: flex; align-items: center; gap: 7px; padding: 9px; }
+.assistant-list-row button:first-child { flex: 1; min-width: 0; text-align: start; font-size: .82rem; }
+.assistant-list-row button:last-child { color: var(--muted); border-radius: 8px; }
+.assistant-list-row button:last-child:hover { color: var(--conflict); background: #fff1f2; }
+.assistant-list-row svg { flex: none; }
+.assistant-chat-label { display: grid; gap: 3px; min-width: 0; line-height: 1.35; }
+.assistant-chat-label span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.assistant-chat-label time { font-size: .72rem; font-weight: 450; color: var(--muted); }
+.assistant-list-close, .assistant-chats-toggle { display: none; }
+.assistant-delete { width: min(390px, calc(100% - 28px)); }
+.assistant-delete .dialog-body { display: grid; gap: 16px; }
+.assistant-delete-actions { display: flex; justify-content: flex-end; gap: 9px; }
 .assistant-context {
   display: flex;
   align-items: center;
@@ -40,8 +97,6 @@
   font-weight: 650;
 }
 .assistant-context span:first-child { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
-.assistant-context button { margin-left: auto; padding: 6px; border-radius: 7px; color: var(--muted); }
-.assistant-context button:hover { color: var(--conflict); background: #fff1f2; }
 .assistant-status {
   font-size: .74rem;
   background: var(--action-wash);
@@ -166,6 +221,23 @@
 .assistant-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: .74rem; color: var(--muted); }
 .assistant-note span:last-child { display: flex; gap: 4px; align-items: center; }
 .assistant-panel :is(a, button):focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
+@media (max-width: 700px) {
+  .assistant-layout { grid-template-columns: minmax(0, 1fr); }
+  .assistant-layout[data-list-open="false"] .assistant-list,
+  .assistant-layout[data-list-open="true"] .assistant-chat { display: none; }
+  .assistant-list { border: 0; padding-inline: var(--dialog-pad); }
+  .assistant-list-close, .assistant-chats-toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px;
+    color: var(--action-ink);
+    background: var(--action-wash);
+    flex: none;
+    border-radius: 8px;
+  }
+  .assistant-list-row button { min-height: 44px; }
+}
 @media (max-width: 650px) {
   .assistant-panel.side-dialog { border-radius: 0; }
   .workspace-guide-slot { gap: 5px; }

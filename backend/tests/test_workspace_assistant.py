@@ -5,7 +5,8 @@ import pytest
 
 from app.ai.providers import GeminiAIProvider
 from app.config import get_settings
-from app.models import Event, EventStatus, Incident, IncidentStatus, ResourceKind
+from app.models import AssistantExchange, Event, EventStatus, Incident, IncidentStatus, ResourceKind
+from tests.test_v4_workflows import register
 
 URL = "/api/v1/assistant"
 
@@ -133,7 +134,83 @@ def test_one_attempt_per_turn(client, manager_headers, calls, monkeypatch, failu
 
     monkeypatch.setattr(GeminiAIProvider, "_generate", generate)
     response = client.post(
-        URL, headers=manager_headers, json={"page": "My Events", "question": "Help"}
+        URL,
+        headers=manager_headers,
+        json={"page": "My Events", "question": "Help", "base_version": 0},
     )
     assert response.status_code == status
     assert calls == [failure]
+    assert client.get(URL + "/conversations", headers=manager_headers).json() == []
+
+
+def test_saved_conversations_are_scoped_and_independent(
+    client, manager_headers, event_id, calls, db_session
+):
+    headers = manager_headers
+    question = {
+        "question": "מה מצב האירוע?",
+        "page": "Overview",
+        "event_id": event_id,
+        "base_version": 0,
+    }
+    first = client.post(URL, headers=headers, json=question).json()["conversation"]
+    second = client.post(URL, headers=headers, json={**question, "question": "Where next?"}).json()[
+        "conversation"
+    ]
+    assert first["id"] != second["id"]
+    path = URL + "/conversations"
+    detail = path + "/" + first["id"]
+    params = {"event_id": event_id}
+    assert client.get(path, headers=headers).json() == []
+    assert client.get(detail, headers=headers).status_code == 404
+    assert client.get(path, headers=headers, params=params).json() == [second, first]
+    other = register(client, "other-chat-manager@example.com")
+    assert client.get(detail, headers=other, params=params).status_code == 404
+    assert client.delete(detail, headers=other, params=params).status_code == 404
+    assert client.delete(detail, headers=headers).status_code == 404
+    follow = {
+        **question,
+        "question": "ומה עכשיו?",
+        "conversation_id": first["id"],
+        "base_version": 1,
+    }
+    assert client.post(URL, headers=other, json=follow).status_code == 404
+    assert client.post(URL, headers=headers, json={**follow, "event_id": None}).status_code == 404
+    assert (
+        client.post(
+            URL,
+            headers=headers,
+            json={**follow, "history": [{"question": "fake", "answer": "fake"}]},
+        ).status_code
+        == 422
+    )
+    assert len(calls) == 2
+    assert client.post(URL, headers=headers, json=follow).status_code == 200
+    assert calls[-1][1]["conversation"] == [
+        {"question": question["question"], "answer": "Review the activities."}
+    ]
+    assert client.post(URL, headers=headers, json=follow).status_code == 409
+    db_session.expunge_all()
+    saved = client.get(detail, headers=headers, params=params).json()
+    assert saved["version"] == 2
+    assert [m["question"] for m in saved["messages"]] == [question["question"], follow["question"]]
+    assert client.delete(detail, headers=headers, params=params).status_code == 204
+    assert client.get(detail, headers=headers, params=params).status_code == 404
+    assert client.get(path, headers=headers, params=params).json() == [second]
+    assert db_session.get(AssistantExchange, (first["id"], 1)) is None
+    assert len(calls) == 3
+
+
+def test_full_thread_saved_but_only_recent_messages_sent(client, manager_headers, calls):
+    payload = {"question": "Help", "page": "My Events", "base_version": 0}
+    for index in range(5):
+        response = client.post(
+            URL, headers=manager_headers, json={**payload, "question": str(index)}
+        )
+        assert response.status_code == 200
+        conversation = response.json()["conversation"]
+        payload.update(conversation_id=conversation["id"], base_version=conversation["version"])
+    assert [row["question"] for row in calls[-1][1]["conversation"]] == ["1", "2", "3"]
+    detail = client.get(URL + "/conversations/" + conversation["id"], headers=manager_headers)
+    assert [row["question"] for row in detail.json()["messages"]] == ["0", "1", "2", "3", "4"]
+    assert len(calls) == 5

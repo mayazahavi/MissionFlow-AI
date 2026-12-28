@@ -3,6 +3,8 @@ import type {
   AnalyzeResponse,
   ApiErrorShape,
   AssistantAnswer,
+  AssistantConversation,
+  AssistantHistory,
   AssistantQuestion,
   AuditEvent,
   EventSnapshot,
@@ -110,6 +112,11 @@ async function request<T>(
 
 type TokenResponse = { access_token: string; token_type: "bearer"; user: User };
 
+function conversationPath(eventId?: string, id?: string) {
+  const path = "/assistant/conversations" + (id ? "/" + encodeURIComponent(id) : "");
+  return eventId ? path + "?event_id=" + encodeURIComponent(eventId) : path;
+}
+
 function send<T>(path: string, payload?: unknown, version?: number, method = "POST") {
   return request<T>(path, { method, version, body: payload === undefined ? undefined : JSON.stringify(payload) });
 }
@@ -121,7 +128,15 @@ export const api = {
     send<EventSummary>(`/events/${id}/${action}`, undefined, version),
   interpretDraft: (text: string) => send<DraftSession>("/event-drafts/interpret", { text }),
   askAssistant: (payload: AssistantQuestion, signal: AbortSignal) =>
-    request<AssistantAnswer>("/assistant", { method: "POST", body: JSON.stringify(payload), signal }),
+    request<AssistantAnswer & { conversation: AssistantConversation }>("/assistant", {
+      method: "POST", body: JSON.stringify(payload), signal,
+    }),
+  conversations: (eventId: string | undefined, signal: AbortSignal) =>
+    request<AssistantConversation[]>(conversationPath(eventId), { signal }),
+  conversation: (id: string, eventId: string | undefined, signal: AbortSignal) =>
+    request<AssistantHistory>(conversationPath(eventId, id), { signal }),
+  deleteConversation: (id: string, eventId?: string) =>
+    request<void>(conversationPath(eventId, id), { method: "DELETE" }),
   clarifyDraft: (id: string, base_version: number, draft: DraftContent, text: string) =>
     send<DraftSession>(`/event-drafts/${id}/clarify`, { text, base_version, draft }),
   readDraft: (id: string) => request<DraftSession>(`/event-drafts/${id}`),

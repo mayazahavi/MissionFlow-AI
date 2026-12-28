@@ -9,13 +9,25 @@ from app.ai.contracts import ClarifyDraft, DraftContent, DraftUpdate, NarrativeI
 from app.ai.draft_merge import refresh_draft_checks
 from app.ai.orchestrator import AIOrchestrator
 from app.ai.providers import build_provider, execution_scope
-from app.ai.workspace_assistant import AssistantAnswer, AssistantQuestion
+from app.ai.workspace_assistant import (
+    AssistantQuestion,
+    AssistantReply,
+    ConversationDetail,
+    ConversationSummary,
+)
 from app.api.events import list_events, require_version
 from app.config import get_settings
 from app.dependencies import AIWorkflowUser, DBSession, ManagerUser
-from app.models import EventDraft, Proposal, ProposalStatus
+from app.models import AssistantConversation, EventDraft, Proposal, ProposalStatus
 from app.schemas import ProposalRead
 from app.services.assistant_context import event_context, portfolio_context
+from app.services.assistant_history import (
+    conversation_history,
+    conversations_for,
+    messages_for,
+    owned_conversation,
+    save_exchange,
+)
 from app.services.constraints import ConstraintService
 from app.services.events import owned_event, require_editable
 
@@ -42,16 +54,57 @@ def orchestrator(
     return pipeline
 
 
-@router.post("/assistant", response_model=AssistantAnswer)
+@router.get("/assistant/conversations", response_model=list[ConversationSummary])
+def list_conversations(db: DBSession, manager: ManagerUser, event_id: str | None = None):
+    if event_id is not None:
+        owned_event(db, event_id, manager.id, include_schedule=False)
+    return db.scalars(
+        conversations_for(manager.id, event_id).order_by(
+            AssistantConversation.updated_at.desc(), AssistantConversation.id.desc()
+        )
+    ).all()
+
+
+@router.get("/assistant/conversations/{conversation_id}", response_model=ConversationDetail)
+def read_conversation(
+    conversation_id: str, db: DBSession, manager: ManagerUser, event_id: str | None = None
+):
+    conversation = owned_conversation(db, manager.id, event_id, conversation_id)
+    return {
+        **ConversationSummary.model_validate(conversation).model_dump(),
+        "messages": messages_for(db, conversation.id),
+    }
+
+
+@router.delete("/assistant/conversations/{conversation_id}", status_code=204)
+def delete_conversation(
+    conversation_id: str, db: DBSession, manager: ManagerUser, event_id: str | None = None
+):
+    conversation = owned_conversation(db, manager.id, event_id, conversation_id)
+    db.delete(conversation)
+    db.commit()
+
+
+@router.post("/assistant", response_model=AssistantReply, response_model_exclude_none=True)
 async def ask_assistant(
     payload: AssistantQuestion, db: DBSession, manager: AIWorkflowUser, request: Request
-) -> AssistantAnswer:
+) -> AssistantReply:
     event = owned_event(db, payload.event_id, manager.id) if payload.event_id else None
+    conversation = conversation_history(db, manager.id, payload)
     pipeline = orchestrator(request, "workspace_assistant", event)
     facts = portfolio_context(list_events(db, manager))
     if event is not None:
         facts["current_event"] = event_context(event, pipeline.constraints)
-    return await pipeline.workspace_assistant.respond(payload, facts)
+    # Release the read transaction while Gemini is working. The versioned write
+    # rejects a conversation changed or deleted during the model call.
+    db.commit()
+    answer = await pipeline.workspace_assistant.respond(payload, facts)
+    if payload.base_version is None:
+        return AssistantReply(**answer.model_dump())
+    conversation = save_exchange(db, manager.id, payload, answer, conversation)
+    return AssistantReply(
+        **answer.model_dump(), conversation=ConversationSummary.model_validate(conversation)
+    )
 
 
 def _draft(db: DBSession, draft_id: str, owner_id: str) -> EventDraft:

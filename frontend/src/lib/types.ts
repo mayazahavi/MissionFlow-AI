@@ -1,13 +1,16 @@
 export type UserRole = "MANAGER" | "VIEWER";
 export type EventStatus = "DRAFT" | "READY" | "LIVE" | "COMPLETED" | "ARCHIVED";
 export type ResourceKind = "ROOM" | "STAFF" | "EQUIPMENT";
-export type AssistantTurn = { question: string; answer: string };
+export type AssistantConversation = { id: string; title: string; updated_at: string; version: number };
+export type AssistantTurn = AssistantAnswer & { question: string };
+export type AssistantHistory = AssistantConversation & { messages: AssistantTurn[] };
 export type AssistantQuestion = {
   page: string;
   guide: string;
   event_id?: string;
   question: string;
-  history: AssistantTurn[];
+  conversation_id?: string;
+  base_version: number;
 };
 export type AssistantAnswer = {
   answer: string;
