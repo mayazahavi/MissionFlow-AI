@@ -1,6 +1,19 @@
 export type UserRole = "MANAGER" | "VIEWER";
 export type EventStatus = "DRAFT" | "READY" | "LIVE" | "COMPLETED" | "ARCHIVED";
 export type ResourceKind = "ROOM" | "STAFF" | "EQUIPMENT";
+export type AssistantTurn = { question: string; answer: string };
+export type AssistantQuestion = {
+  page: string;
+  guide: string;
+  event_id?: string;
+  question: string;
+  history: AssistantTurn[];
+};
+export type AssistantAnswer = {
+  answer: string;
+  destination: "none" | "events" | "create" | "overview" | "schedule" | "resources"
+    | "incidents" | "simulations" | "history" | "settings";
+};
 export type IncidentStatus =
   | "OPEN"
   | "ANALYZING"

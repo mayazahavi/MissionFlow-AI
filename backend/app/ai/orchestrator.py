@@ -36,6 +36,7 @@ from app.ai.planning_input import ground_planning_intent, preference_context
 from app.ai.incident_facts import ground_incident, ground_scenario, speaker_delay_start
 from app.ai.language import ResponsePreference, prose, response_preference, select_response_language
 from app.ai.providers import AIProvider, AIProviderError, trace_id, workflow_deadline
+from app.ai.workspace_assistant import WorkspaceAssistant
 from app.config import Settings
 from app.models import (
     ActivityStatus,
@@ -265,6 +266,7 @@ class AIOrchestrator:
         self.logistics_agent = LogisticsAgent(provider)
         self.scenario_agent = ScenarioAgent(provider)
         self.impact_agent = ImpactNarrator(provider)
+        self.workspace_assistant = WorkspaceAssistant(provider)
 
     def start(self, correlation: str | None = None) -> None:
         trace_id.set(correlation or uuid4().hex)

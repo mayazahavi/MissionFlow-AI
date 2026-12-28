@@ -9,11 +9,13 @@ from app.ai.contracts import ClarifyDraft, DraftContent, DraftUpdate, NarrativeI
 from app.ai.draft_merge import refresh_draft_checks
 from app.ai.orchestrator import AIOrchestrator
 from app.ai.providers import build_provider, execution_scope
-from app.api.events import require_version
+from app.ai.workspace_assistant import AssistantAnswer, AssistantQuestion
+from app.api.events import list_events, require_version
 from app.config import get_settings
 from app.dependencies import AIWorkflowUser, DBSession, ManagerUser
 from app.models import EventDraft, Proposal, ProposalStatus
 from app.schemas import ProposalRead
+from app.services.assistant_context import event_context, portfolio_context
 from app.services.constraints import ConstraintService
 from app.services.events import owned_event, require_editable
 
@@ -32,9 +34,24 @@ def orchestrator(
         }
     )
     settings = get_settings()
+    if workflow == "workspace_assistant":
+        # A chat turn has a single shared quota charge. Only the user can retry it.
+        settings = settings.model_copy(update={"ai_max_retries": 0})
     pipeline = AIOrchestrator(build_provider(settings), ConstraintService(), settings)
     pipeline.start(request.state.request_id)
     return pipeline
+
+
+@router.post("/assistant", response_model=AssistantAnswer)
+async def ask_assistant(
+    payload: AssistantQuestion, db: DBSession, manager: AIWorkflowUser, request: Request
+) -> AssistantAnswer:
+    event = owned_event(db, payload.event_id, manager.id) if payload.event_id else None
+    pipeline = orchestrator(request, "workspace_assistant", event)
+    facts = portfolio_context(list_events(db, manager))
+    if event is not None:
+        facts["current_event"] = event_context(event, pipeline.constraints)
+    return await pipeline.workspace_assistant.respond(payload, facts)
 
 
 def _draft(db: DBSession, draft_id: str, owner_id: str) -> EventDraft:

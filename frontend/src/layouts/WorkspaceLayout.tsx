@@ -12,7 +12,7 @@ import { Crumb } from "../components/WorkspaceUI";
 import { Button } from "../components/ui/Button";
 import { ActionHint } from "../components/ui/ActionHint";
 import { useAuth } from "../features/auth/AuthContext";
-import { GuideSlot } from "../features/guidance/Guide";
+import { WorkspaceGuidance } from "../features/guidance/Guide";
 import { api, ApiError } from "../lib/api";
 import type { EventSummary } from "../lib/types";
 import { initials } from "../lib/utils";
@@ -142,7 +142,8 @@ export function Shell({ event, children }: { event?: EventSummary; children: Rea
         </div>
       </header>
       <main className="workspace-content" id="main-content">
-        <GuideSlot.Provider value={guideSlot}>{children}</GuideSlot.Provider>
+        <WorkspaceGuidance key={`${user?.id}:${event?.id ?? "portfolio"}`} slot={guideSlot}
+          event={event} canAsk={user?.role === "MANAGER"}>{children}</WorkspaceGuidance>
       </main>
     </div>
   </div></Dialog.Root>;

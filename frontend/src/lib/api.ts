@@ -2,6 +2,8 @@ import type {
   Activity,
   AnalyzeResponse,
   ApiErrorShape,
+  AssistantAnswer,
+  AssistantQuestion,
   AuditEvent,
   EventSnapshot,
   DraftContent,
@@ -118,6 +120,8 @@ export const api = {
   lifecycle: (id: string, action: "activate" | "complete" | "archive", version: number) =>
     send<EventSummary>(`/events/${id}/${action}`, undefined, version),
   interpretDraft: (text: string) => send<DraftSession>("/event-drafts/interpret", { text }),
+  askAssistant: (payload: AssistantQuestion, signal: AbortSignal) =>
+    request<AssistantAnswer>("/assistant", { method: "POST", body: JSON.stringify(payload), signal }),
   clarifyDraft: (id: string, base_version: number, draft: DraftContent, text: string) =>
     send<DraftSession>(`/event-drafts/${id}/clarify`, { text, base_version, draft }),
   readDraft: (id: string) => request<DraftSession>(`/event-drafts/${id}`),
