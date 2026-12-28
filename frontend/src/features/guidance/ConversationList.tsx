@@ -38,7 +38,7 @@ export function ConversationList({ chats, active, disabled, choose, remove, hide
         <X size={18} aria-hidden />
       </button>
     </div>
-    <Button size="sm" variant="secondary" onClick={() => choose(null)} disabled={disabled}>
+    <Button size="sm" onClick={() => choose(null)} disabled={disabled}>
       <Plus size={16} aria-hidden /> New chat
     </Button>
     <div className="assistant-list-rows">

@@ -1,5 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, ArrowUpRight, CircleAlert, CornerDownLeft, MessagesSquare, RotateCcw, Sparkles, Square } from "lucide-react";
+import {
+  ArrowUp, ArrowUpRight, CalendarDays, CircleAlert, Compass, CornerDownLeft, ListChecks,
+  MessagesSquare, Plus, RotateCcw, ShieldCheck, Sparkles, Square,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -60,10 +63,10 @@ export function AssistantButton({ guide, event, selected, select }: {
   const loading = list.isLoading || detail.isLoading;
   const loadError = list.error ?? detail.error;
   const questions = [
-    "What should I do on this page?",
-    event ? "What needs attention in this event?" : "Which of my events are ready?",
-    event ? "How do I check my schedule?" : "How do I create an event with AI?",
-  ];
+    [Compass, "What should I do on this page?"],
+    [ListChecks, event ? "What needs attention in this event?" : "Which of my events are ready?"],
+    [event ? CalendarDays : Plus, event ? "How do I check my schedule?" : "How do I create an event with AI?"],
+  ] as const;
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
@@ -147,7 +150,8 @@ export function AssistantButton({ guide, event, selected, select }: {
         <Sparkles size={17} aria-hidden /><span>Ask AI</span>
       </button>
     </ActionHint>
-    <Dialog open={open} onOpenChange={toggle} placement="side" title="MissionFlow Assistant"
+    <Dialog open={open} onOpenChange={toggle} placement="side"
+      title={<><span className="assistant-emblem"><Sparkles size={23} aria-hidden /></span>MissionFlow Assistant</>}
       description={guide.title} className="assistant-panel"
       onOpenAutoFocus={e => { e.preventDefault(); composer.current?.focus(); }}>
       <div className="assistant-layout" data-list-open={showList}>
@@ -159,7 +163,7 @@ export function AssistantButton({ guide, event, selected, select }: {
           disabled={!!pending} onClick={() => setShowList(true)}>
           <MessagesSquare size={17} aria-hidden /> Chats
         </button>
-        <span dir="auto">{event?.name ?? "Your workspace"}</span>
+        <span className="assistant-scope" dir="auto">{event?.name ?? "Your workspace"}</span>
         {event && <span className="assistant-status">{event.status.toLowerCase()}</span>}
       </div>
       <div className="assistant-log" ref={transcript} role="log" aria-label="Conversation" aria-live="polite">
@@ -169,12 +173,11 @@ export function AssistantButton({ guide, event, selected, select }: {
           <button type="button" onClick={() => void cache.invalidateQueries({ queryKey: scope })}>Retry</button>
         </div>}
         {!loading && !loadError && !messages.length && !pending && !error && <div className="assistant-welcome">
-          <div className="assistant-mark"><Sparkles size={25} aria-hidden /></div>
           <h3>How can I help?</h3>
-          <p>Ask about this screen or your events in English or Hebrew.</p>
+          <p>Ask in English or Hebrew.</p>
           <div className="assistant-prompts">
-            {questions.map(question => <button key={question} type="button" onClick={() => void send(question)}>
-              {question}<ArrowUpRight size={17} aria-hidden />
+            {questions.map(([Icon, question]) => <button key={question} type="button" onClick={() => void send(question)}>
+              <span><Icon size={18} aria-hidden /></span>{question}<ArrowUpRight size={16} aria-hidden />
             </button>)}
           </div>
         </div>}
@@ -210,7 +213,7 @@ export function AssistantButton({ guide, event, selected, select }: {
             </button>}
         </div>
         <div className="assistant-note">
-          <span>Saved privately · One AI request per question</span>
+          <span><ShieldCheck size={14} aria-hidden /> Private · One AI request per question</span>
           <span><CornerDownLeft size={13} aria-hidden /> Send</span>
         </div>
       </form>
